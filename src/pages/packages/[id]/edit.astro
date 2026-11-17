@@ -1,0 +1,137 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { api, ApiError, type PackageItem, type Tool, TOOLS } from '../../../lib/api';
+import { failureSentence, refusalSentence, TOOL_LABELS } from '../../../lib/format';
+import { signInHref } from '../../../lib/session';
+
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const { token, user } = Astro.locals;
+const id = Number(Astro.params.id);
+if (!token) return Astro.redirect(signInHref(`/packages/${id}/edit`), 303);
+
+let pkg: PackageItem | undefined;
+let problem: string | undefined;
+let saved = false;
+let confirmDelete = false;
+try {
+  if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
+  pkg = await api.package(id, token);
+} catch (e) {
+  Astro.response.status = e instanceof ApiError && e.status === 404 ? 404 : 502;
+  problem = Astro.response.status === 404 ? t('This package does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
+}
+
+if (pkg && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  try {
+    if (action === 'delete') {
+      confirmDelete = true;
+    } else if (action === 'delete-confirmed') {
+      await api.remove(token, id);
+      return Astro.redirect('/mine?deleted=1', 303);
+    } else {
+      const description = String(form.get('description') ?? '').trim();
+      const tags = String(form.get('tags') ?? '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+      const declared = form.get('tools-mode') === 'declared';
+      const tools = form.getAll('tools').map(String).filter((x): x is Tool => (TOOLS as string[]).includes(x));
+      if (!declared && tools.length === 0) throw new Error('tools');
+      pkg = await api.edit(token, id, {
+        description: description === '' ? null : description.slice(0, 300),
+        tags,
+        tools: declared ? null : tools,
+        ...(user?.role === 'admin' ? { featured: form.get('featured') === 'on' } : {}),
+      });
+      saved = true;
+    }
+  } catch (e) {
+    problem = e instanceof Error && e.message === 'tools' ? t('Choose at least one tool.') : refusalSentence(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 400;
+  }
+}
+---
+
+<Base title={pkg ? t('Edit {0}', [pkg.name]) : t('Package not found')} current="mine">
+  <div class="wrap page-head">
+    <h1>{pkg ? t('Edit {0}', [pkg.name]) : t('Package not found')}</h1>
+    <p>{t('These changes are kept when the repository is read again. The content of the package itself comes from its repository.')}</p>
+  </div>
+  <div class="wrap">
+    {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+    {saved && <div class="notice ok" role="status"><p>{t('Changes saved.')} <a href={`/packages/${id}`}>{t('See the package')}</a></p></div>}
+    {
+      pkg && confirmDelete && (
+        <form class="panel step" method="post">
+          <div class="inner">
+            <h2>{t('Delete {0} from the catalog?', [pkg.name])}</h2>
+            <p>{t('The package disappears from the catalog. Your repository is not touched, and people who installed it keep their files.')}</p>
+            <input type="hidden" name="action" value="delete-confirmed" />
+            <button class="button danger" type="submit">{t('Delete')}</button>
+            <a class="button secondary" href={`/packages/${id}/edit`}>{t('Cancel')}</a>
+          </div>
+        </form>
+      )
+    }
+    {
+      pkg && !confirmDelete && (
+        <div class="two-columns">
+          <form class="panel step" method="post">
+            <div class="inner">
+              <div class="field">
+                <label for="description">{t('Short description')}</label>
+                <textarea id="description" name="description" maxlength="300">{pkg.description ?? ''}</textarea>
+                <p class="help">{t('Leave empty to show the description of the manifest.')}</p>
+              </div>
+              <div class="field">
+                <label for="tags">{t('Tags')}</label>
+                <input type="text" id="tags" name="tags" value={pkg.tags.join(', ')} />
+                <p class="help">{t('Separated by commas, for example: review, quality.')}</p>
+              </div>
+              <fieldset class="field">
+                <legend>{t('Compatible tools')}</legend>
+                <label style="display:flex;gap:8px;align-items:center;margin:4px 0">
+                  <input type="radio" name="tools-mode" value="declared" /> {t('As the package declares them')}
+                </label>
+                <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px">
+                  <input type="radio" name="tools-mode" value="chosen" checked /> {t('These ones:')}
+                </label>
+                <div class="tool-select">
+                  {TOOLS.map((name) => (
+                    <label>
+                      <input type="checkbox" name="tools" value={name} checked={pkg!.tools.includes(name)} />
+                      <span class={`dot ${name}`} aria-hidden="true" />
+                      {TOOL_LABELS[name]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {user?.role === 'admin' && (
+                <div class="field">
+                  <label style="display:flex;gap:8px;align-items:center">
+                    <input type="checkbox" name="featured" checked={pkg.featured} /> {t('Show on the home page (featured)')}
+                  </label>
+                </div>
+              )}
+              <div class="field">
+                <button class="button" type="submit" name="action" value="save">{t('Save')}</button>
+                <a class="button secondary" href={`/packages/${id}`}>{t('Back to the package')}</a>
+              </div>
+            </div>
+          </form>
+          <aside class="panel side-card">
+            <h2>{t('Delete the package')}</h2>
+            <p class="muted">{t('Removes it from the catalog. You can add it again later.')}</p>
+            <form method="post">
+              <button class="button danger" type="submit" name="action" value="delete">{t('Delete…')}</button>
+            </form>
+          </aside>
+        </div>
+      )
+    }
+  </div>
+</Base>

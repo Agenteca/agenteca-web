@@ -1,16 +1,26 @@
 ---
+import { cachedProviders } from '../lib/api';
 import { HTML_LANG, LOCALE_NAMES, LOCALES } from '../lib/i18n';
+import { signInHref } from '../lib/session';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description?: string;
+  /** The header sits on the coloured band of the home page, without the small search field. */
+  hero?: boolean;
+  current?: 'explore' | 'publish' | 'mine' | 'moderation';
 }
 const { t, locale } = Astro.locals.i18n;
+const { user, theme } = Astro.locals;
 const {
   title,
   description = t('Catalog of AI agents for Claude Code, Codex, GitHub Copilot and Cursor.'),
+  hero = false,
+  current,
 } = Astro.props;
+const providers = await cachedProviders();
+const here = `${Astro.url.pathname}${Astro.url.search}`;
 
 /** The page being read, in another language. */
 const inLanguage = (code: string): string => {
@@ -18,10 +28,16 @@ const inLanguage = (code: string): string => {
   params.set('lang', code);
   return `${Astro.url.pathname}?${params}`;
 };
+const nav = [
+  { key: 'explore', href: '/', label: t('Explore') },
+  { key: 'publish', href: '/publish', label: t('Publish a package') },
+  ...(user ? [{ key: 'mine', href: '/mine', label: t('My packages') }] : []),
+  ...(user?.role === 'admin' ? [{ key: 'moderation', href: '/moderation', label: t('Moderation') }] : []),
+];
 ---
 
 <!doctype html>
-<html lang={HTML_LANG[locale]}>
+<html lang={HTML_LANG[locale]} data-theme={theme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,22 +45,92 @@ const inLanguage = (code: string): string => {
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={inLanguage(code)} />)}
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
   </head>
   <body>
-    <a class="skip-link" href="#contenu">{t('Skip to content')}</a>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="site-title" href="/">Agenteca</a>
-        <p class="site-tagline">
-          {t('AI agents ready to install, for Claude Code, Codex, GitHub Copilot and Cursor.')}
-        </p>
-      </div>
-    </header>
-    <main id="contenu" class="wrap" tabindex="-1">
+    <a class="skip-link" href="#content">{t('Skip to content')}</a>
+    <div class:list={['topband', { 'hero-band': hero }]}>
+      <header class="wrap bar">
+        <a class="logo" href="/"><span class="mark" aria-hidden="true">A</span>Agenteca</a>
+        <nav class="site-nav" aria-label={t('Main menu')}>
+          <ul>
+            {
+              nav.map((item) => (
+                <li>
+                  <a href={item.href} aria-current={item.key === current ? 'page' : undefined}>
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="bar-end">
+          {
+            !hero && (
+              <form class="mini-search" method="get" action="/" role="search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="search" name="q" maxlength="200" placeholder={t('Search the catalog')} aria-label={t('Search the catalog')} />
+              </form>
+            )
+          }
+          <button class="icon-button" type="button" data-theme-toggle hidden aria-label={t('Switch between light and dark theme')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
+          </button>
+          {
+            user ? (
+              <details class="user-menu">
+                <summary>
+                  {user.avatarUrl ? <img class="avatar" src={user.avatarUrl} alt="" width="32" height="32" /> : <span class="avatar" />}
+                  <span>{user.login ?? user.name ?? user.email}</span>
+                </summary>
+                <ul>
+                  <li>
+                    <a href="/mine">{t('My packages')}</a>
+                  </li>
+                  <li>
+                    <a href="/publish">{t('Publish a package')}</a>
+                  </li>
+                  {user.role === 'admin' && (
+                    <li>
+                      <a href="/moderation">{t('Moderation')}</a>
+                    </li>
+                  )}
+                  <li>
+                    <form method="post" action="/auth/logout">
+                      <button type="submit">{t('Sign out')}</button>
+                    </form>
+                  </li>
+                </ul>
+              </details>
+            ) : (
+              providers?.github && (
+                <a class="button dark" href={signInHref(here)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z" />
+                  </svg>
+                  <span class="gh-label">{t('Sign in with GitHub')}</span>
+                </a>
+              )
+            )
+          }
+        </div>
+      </header>
+      <slot name="band" />
+    </div>
+    <main id="content" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">
       <div class="wrap">
+        <span class="logo"><span class="mark" aria-hidden="true">A</span>Agenteca</span>
         <p>
           {
             t(
@@ -57,12 +143,7 @@ const inLanguage = (code: string): string => {
             {
               LOCALES.map((code) => (
                 <li>
-                  <a
-                    href={inLanguage(code)}
-                    lang={HTML_LANG[code]}
-                    hreflang={HTML_LANG[code]}
-                    aria-current={code === locale ? 'true' : undefined}
-                  >
+                  <a href={inLanguage(code)} lang={HTML_LANG[code]} hreflang={HTML_LANG[code]} aria-current={code === locale ? 'true' : undefined}>
                     {LOCALE_NAMES[code]}
                   </a>
                 </li>
@@ -72,5 +153,20 @@ const inLanguage = (code: string): string => {
         </nav>
       </div>
     </footer>
+    <script is:inline>
+      // Theme switch: remembered in a cookie so that the next page is drawn in the same theme.
+      (() => {
+        const button = document.querySelector('[data-theme-toggle]');
+        if (!button) return;
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          const root = document.documentElement;
+          const now = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          const next = now === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`;
+        });
+      })();
+    </script>
   </body>
 </html>

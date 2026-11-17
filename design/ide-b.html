@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette B — Extension IDE</title>
+<link rel="stylesheet" href="vitrine.css">
+<style>
+/* IDE chrome: neutral colors follow the editor theme; Agenteca content keeps the Vitrine accents. */
+:root { --ide-bg: #ffffff; --ide-side: #f8f8f8; --ide-bar: #f0f0f0; --ide-line: #e5e5e5; --ide-ink: #3b3b3b; --ide-muted: #767676; --ide-hover: #ebebeb; --ide-input: #ffffff; --ide-status: #5646ff; }
+:root[data-theme="dark"] { --ide-bg: #1f1f1f; --ide-side: #181818; --ide-bar: #181818; --ide-line: #2b2b2b; --ide-ink: #cccccc; --ide-muted: #9d9d9d; --ide-hover: #2a2d2e; --ide-input: #313131; --ide-status: #3d35a8; }
+body { background: var(--surface-2); }
+.stage { padding: 24px; display: grid; place-items: center; }
+.ide { width: 100%; max-width: 1280px; height: 780px; border-radius: 12px; overflow: hidden; border: 1px solid var(--ide-line); box-shadow: 0 30px 80px rgba(14,16,32,.25); display: grid; grid-template-rows: 34px 1fr 24px; background: var(--ide-bg); color: var(--ide-ink); font-size: 13px; }
+.title { background: var(--ide-bar); border-bottom: 1px solid var(--ide-line); display: flex; align-items: center; padding: 0 12px; gap: 8px; color: var(--ide-muted); font-size: 12px; }
+.title .lights { display: flex; gap: 7px; }
+.title .lights i { width: 11px; height: 11px; border-radius: 99px; background: var(--ide-line); display: block; }
+.title .t { flex: 1; text-align: center; }
+.main { display: grid; grid-template-columns: 48px 340px 1fr; min-height: 0; }
+.activity { background: var(--ide-bar); border-right: 1px solid var(--ide-line); display: flex; flex-direction: column; align-items: center; padding-top: 6px; gap: 4px; }
+.activity span { width: 48px; height: 44px; display: grid; place-items: center; color: var(--ide-muted); border-left: 2px solid transparent; }
+.activity span.on { color: var(--ide-ink); border-left-color: var(--accent); }
+.activity .agm { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+
+.side { background: var(--ide-side); border-right: 1px solid var(--ide-line); display: flex; flex-direction: column; min-height: 0; }
+.side .h { height: 35px; display: flex; align-items: center; padding: 0 12px 0 20px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ide-muted); }
+.side .h .sp { flex: 1; }
+.side .pad { padding: 2px 12px 10px; display: grid; gap: 10px; }
+.sbox { position: relative; }
+.sbox input { width: 100%; height: 30px; border-radius: 8px; border: 1px solid var(--ide-line); background: var(--ide-input); color: var(--ide-ink); padding: 0 10px 0 30px; font-size: 13px; }
+.sbox svg { position: absolute; left: 9px; top: 8px; color: var(--ide-muted); }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--ide-line); background: transparent; color: var(--ide-ink); font-size: 12px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.pill[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.stabs { display: grid; grid-template-columns: auto auto 1fr; background: color-mix(in srgb, var(--ide-ink) 7%, transparent); border-radius: 9px; padding: 3px; gap: 3px; }
+.stabs button { padding: 0 10px; white-space: nowrap; border: 0; background: none; color: var(--ide-muted); height: 26px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.stabs button[aria-selected="true"] { background: var(--ide-bg); color: var(--ide-ink); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.stabs .n { font-size: 10.5px; background: var(--accent); color: #fff; border-radius: 99px; padding: 0 6px; }
+.list { overflow: auto; padding: 4px 8px 12px; display: grid; gap: 6px; align-content: start; }
+.item { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; padding: 10px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; text-align: left; background: none; color: inherit; width: 100%; }
+.item:hover { background: var(--ide-hover); }
+.item[aria-current="true"] { background: var(--ide-hover); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.item .ic { width: 34px; height: 34px; border-radius: 9px; font-size: 12.5px; }
+.item b { font-size: 13px; display: block; }
+.item p { margin: 2px 0 6px; color: var(--ide-muted); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item .dots { display: flex; gap: 4px; align-items: center; font-size: 11px; color: var(--ide-muted); }
+.item .act { align-self: center; }
+.mini { height: 24px; padding: 0 10px; border-radius: 99px; font-size: 11.5px; font-weight: 650; border: 1px solid var(--ide-line); background: transparent; color: var(--ide-ink); cursor: pointer; white-space: nowrap; }
+.mini.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mini.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+
+.editor { display: grid; grid-template-rows: 35px 1fr; min-width: 0; min-height: 0; }
+.etabs { background: var(--ide-bar); border-bottom: 1px solid var(--ide-line); display: flex; }
+.etab { padding: 0 14px; display: flex; align-items: center; gap: 8px; border-right: 1px solid var(--ide-line); font-size: 12.5px; color: var(--ide-muted); }
+.etab.on { background: var(--ide-bg); color: var(--ide-ink); border-top: 2px solid var(--accent); }
+.etab .agm { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.view { overflow: auto; padding: 28px 36px; }
+.phead { display: flex; gap: 18px; align-items: flex-start; }
+.phead .ic { width: 64px; height: 64px; border-radius: 17px; font-size: 22px; }
+.phead h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; color: var(--ide-ink); }
+.phead .sub { color: var(--ide-muted); font-size: 12.5px; margin: 4px 0 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.phead .actions { display: flex; gap: 8px; margin-top: 4px; }
+.ibtn { height: 32px; padding: 0 16px; border-radius: 99px; font-size: 13px; font-weight: 650; border: 1px solid var(--ide-line); background: transparent; color: var(--ide-ink); cursor: pointer; }
+.ibtn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+.idesc { color: var(--ide-ink); font-size: 14px; max-width: 720px; margin: 18px 0; }
+.vt { display: flex; gap: 2px; border-bottom: 1px solid var(--ide-line); margin-top: 8px; }
+.vt button { background: none; border: 0; color: var(--ide-muted); padding: 9px 12px; font-size: 13px; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.vt button[aria-selected="true"] { color: var(--ide-ink); border-bottom-color: var(--accent); }
+.vpanel { padding: 16px 0; max-width: 820px; }
+.vpanel p { color: var(--ide-ink); }
+.vpanel code { font: 12.5px var(--mono); background: color-mix(in srgb, var(--ide-ink) 9%, transparent); padding: 1px 5px; border-radius: 5px; }
+
+.plan { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--ide-line)); border-radius: 14px; overflow: hidden; margin-top: 18px; max-width: 820px; }
+.plan > header { padding: 14px 18px; background: color-mix(in srgb, var(--accent) 12%, transparent); display: flex; gap: 10px; align-items: center; }
+.plan > header b { font-size: 14px; }
+.plan > header .sp { flex: 1; }
+.plan section { padding: 12px 18px; border-top: 1px solid var(--ide-line); }
+.plan h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ide-muted); }
+.plan .targets { display: flex; gap: 14px; flex-wrap: wrap; }
+.plan .targets label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.plan .targets input { accent-color: var(--accent); }
+.plan .fl { font: 12.5px/1.8 var(--mono); }
+.plan .fl .add { color: var(--ok); }
+.plan .fl .mod { color: var(--warn); }
+.plan .ex { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 13px; padding: 6px 0; }
+.plan .ex svg { color: var(--warn); margin-top: 2px; }
+.plan .ex code { display: inline-block; margin-top: 4px; }
+.plan footer { padding: 12px 18px; border-top: 1px solid var(--ide-line); display: flex; gap: 8px; align-items: center; }
+.plan footer .sp { flex: 1; }
+.plan footer small { color: var(--ide-muted); }
+.toast { position: absolute; right: 20px; bottom: 36px; background: var(--ide-side); border: 1px solid var(--ide-line); border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 13px; }
+.toast[hidden] { display: none; }
+.toast .s { width: 22px; height: 22px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; }
+.status { background: var(--ide-status); color: #fff; display: flex; align-items: center; gap: 14px; padding: 0 10px; font-size: 12px; }
+.status .sp { flex: 1; }
+.ide-wrap { position: relative; width: 100%; max-width: 1280px; }
+.legend { max-width: 1280px; width: 100%; display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.legend p { margin: 0; color: var(--muted); font-size: 13.5px; flex: 1; min-width: 260px; }
+@media (max-width: 900px) { .main { grid-template-columns: 48px 1fr; } .editor { display: none; } .ide { height: 680px; } }
+</style>
+</head>
+<body>
+<div class="mock">Maquette B « Vitrine » — extension VS Code (même contenu dans la fenêtre d'outils JetBrains) · <a href="home-b.html">accueil</a> · <a href="package-b.html">fiche</a> · <a href="submit-b.html">ajout d'un paquet</a></div>
+<div class="stage">
+  <div class="legend">
+    <p>Les couleurs neutres suivent le thème de l'éditeur (clair ou sombre) ; les icônes, pastilles et boutons reprennent la Vitrine. Cliquez sur « Installer » pour voir le plan à valider.</p>
+    <button class="btn sm" id="theme">Thème clair / sombre</button>
+  </div>
+  <div class="ide-wrap">
+    <div class="ide">
+      <div class="title"><span class="lights"><i></i><i></i><i></i></span><span class="t">mon-projet — Visual Studio Code</span></div>
+      <div class="main">
+        <nav class="activity" aria-label="Barre d'activité">
+          <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h10l4 4v12H4z"/></svg></span>
+          <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+          <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-6 3-11 7"/></svg></span>
+          <span class="on"><span class="agm">A</span></span>
+        </nav>
+        <aside class="side">
+          <div class="h"><span>Agenteca</span><span class="sp"></span><span title="Actualiser">⟳</span></div>
+          <div class="pad">
+            <label class="sbox"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="Rechercher dans le catalogue" aria-label="Rechercher"></label>
+            <div class="pills" id="pills">
+              <button class="pill" aria-pressed="true" data-t="claude"><span class="dot" style="background:var(--claude)"></span>Claude Code</button>
+              <button class="pill" aria-pressed="false" data-t="codex"><span class="dot" style="background:var(--codex)"></span>Codex</button>
+              <button class="pill" aria-pressed="true" data-t="copilot"><span class="dot" style="background:var(--copilot)"></span>Copilot</button>
+              <button class="pill" aria-pressed="false" data-t="cursor"><span class="dot" style="background:var(--cursor)"></span>Cursor</button>
+            </div>
+            <div class="stabs" role="tablist"><button aria-selected="true" data-v="cat">Explorer</button><button aria-selected="false" data-v="inst">Installés</button><button aria-selected="false" data-v="upd">Mises à jour <span class="n">1</span></button></div>
+          </div>
+          <div class="list" id="list"></div>
+        </aside>
+        <section class="editor">
+          <div class="etabs"><span class="etab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h10l4 4v12H4z"/></svg>apm.yml</span><span class="etab on"><span class="agm"></span>hello-agent</span></div>
+          <div class="view" id="view">
+            <div class="phead">
+              <span class="ic" style="background:${grad}">HA</span>
+              <div>
+                <h1>hello-agent</h1>
+                <div class="sub"><span>@Agenteca</span><span>·</span><span class="mono">v0.1.1</span><span>·</span><span>Apache-2.0</span><span>·</span><span class="badge ok" style="font-size:11px">${shield}Scan OK</span></div>
+                <div class="actions"><button class="ibtn accent" id="install">Installer</button><button class="ibtn">Voir sur Agenteca ↗</button></div>
+              </div>
+            </div>
+            <p class="idesc">Paquet d'exemple : une primitive de chaque type (skill, agent, commande, instructions, hook et serveur MCP) pour vérifier qu'une installation fonctionne.</p>
+
+            <div class="plan" id="plan" hidden>
+              <header><b>Plan d'installation</b><span class="badge ok" style="font-size:11px">${shield}Scan OK</span><span class="sp"></span><span class="mono" style="font-size:11.5px;opacity:.7">plan 7c1e…a2</span></header>
+              <section><h4>Pour</h4><div class="targets"><label><input type="checkbox" checked> Claude Code</label><label><input type="checkbox" checked> GitHub Copilot</label><label style="opacity:.6"><input type="checkbox"> Codex (non détecté)</label><label style="opacity:.6"><input type="checkbox"> Cursor (non détecté)</label></div></section>
+              <section><h4>Fichiers écrits (9)</h4><div class="fl">
+                <div class="add">+ .claude/skills/hello-agenteca/SKILL.md</div>
+                <div class="add">+ .claude/skills/hello-agenteca/references/primitives.md</div>
+                <div class="add">+ .claude/agents/greeter.md</div>
+                <div class="add">+ .claude/commands/hello.md</div>
+                <div class="add">+ .agents/skills/hello-agenteca/SKILL.md <span style="opacity:.6">(Copilot)</span></div>
+                <div class="add">+ .github/agents/greeter.agent.md</div>
+                <div class="add">+ .github/prompts/hello.prompt.md</div>
+                <div class="mod">~ .mcp.json · .vscode/mcp.json <span style="opacity:.6">(ajout de « hello-memory »)</span></div>
+                <div class="mod">~ .claude/settings.json · .github/hooks/hello-agent.json <span style="opacity:.6">(hook « Stop »)</span></div>
+              </div></section>
+              <section><h4>Ce qui pourra s'exécuter</h4>
+                <div class="ex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><div>Hook « Stop », à la fin de chaque réponse<br><code>echo 'hello-agent: Agenteca package installed'</code></div></div>
+                <div class="ex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><div>Serveur MCP « hello-memory », démarré par l'outil<br><code>npx -y @modelcontextprotocol/server-memory</code></div></div>
+              </section>
+              <footer><small>Aucun script n'est lancé pendant l'installation.</small><span class="sp"></span><button class="ibtn" id="cancel">Annuler</button><button class="ibtn accent" id="confirm">Installer ces 9 fichiers</button></footer>
+            </div>
+
+            <div class="vt" role="tablist"><button aria-selected="true">Présentation</button><button aria-selected="false">Contenu (7)</button><button aria-selected="false">Versions</button><button aria-selected="false">Sécurité</button></div>
+            <div class="vpanel">
+              <p>Example package of Agenteca: one primitive of each type, to check that an installation works in Claude Code, Codex, GitHub Copilot and Cursor.</p>
+              <p><code>ahub</code> first shows everything that will be written, including two executable items: a hook that prints one line (<code>echo</code>), and an MCP server started with <code>npx -y @modelcontextprotocol/server-memory</code>.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="status"><span>⎇ main</span><span class="sp"></span><span>Agenteca : 1 mise à jour</span><span>Claude Code · Copilot</span></div>
+    </div>
+    <div class="toast" id="toast" hidden><span class="s"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg></span><span><b>hello-agent installé</b> pour Claude Code et Copilot · 9 fichiers</span><button class="mini">Ouvrir apm.yml</button></div>
+  </div>
+</div>
+
+<script src="vitrine.js"></script>
+<script>
+document.body.innerHTML = document.body.innerHTML.replaceAll('${shield}', V.shield).replaceAll('${grad}', V.grad(200));
+const P = {
+  cat: [
+    ['hello-agent', "Paquet d'exemple : une primitive de chaque type, pour vérifier une installation.", ['claude','codex','copilot','cursor'], 200, 'install', true],
+    ['code-reviewer*', 'Relit un diff comme un collègue exigeant : bugs probables, cas limites, tests manquants.', ['claude','codex','cursor'], 14, 'install'],
+    ['release-notes*', "Rédige les notes de version depuis l'historique git et les tickets fermés.", ['claude','codex','copilot','cursor'], 165, 'install'],
+    ['sql-explainer*', "Explique et optimise une requête SQL, plan d'exécution à l'appui.", ['copilot','cursor'], 190, 'install'],
+    ['agenteca-project-kit', 'Agents et skills pour mener un projet open source sur plusieurs dépôts.', ['claude','codex','copilot','cursor'], 252, 'installed'],
+  ],
+  inst: [
+    ['agenteca-project-kit', 'v0.1.0 · Claude Code, Copilot · 14 fichiers', ['claude','copilot'], 252, 'installed'],
+    ['release-notes*', 'v1.9.0 · Claude Code · 3 fichiers', ['claude'], 165, 'update'],
+  ],
+  upd: [
+    ['release-notes*', 'v1.9.0 → v2.0.0 · nouveau ton « changelog », 1 commande ajoutée', ['claude'], 165, 'update'],
+  ],
+};
+const BTN = { install: '<button class="mini accent">Installer</button>', installed: '<button class="mini ok">✓ Installé</button>', update: '<button class="mini accent">Mettre à jour</button>' };
+let view = 'cat';
+function render() {
+  const on = [...document.querySelectorAll('.pill[aria-pressed="true"]')].map((b) => b.dataset.t);
+  const rows = P[view].filter((p) => view !== 'cat' || on.length === 0 || p[2].some((t) => on.includes(t)));
+  document.getElementById('list').innerHTML = rows.map(([n, d, t, h, a, cur]) => `
+    <div class="item" role="button" tabindex="0" ${cur ? 'aria-current="true"' : ''}><span class="ic" style="background:${V.grad(h)}">${V.initials(n)}</span>
+      <span><b>${V.esc(n)}</b><p>${V.esc(d)}</p><span class="dots">${t.map((x) => `<span class="dot" style="background:var(--${x});width:7px;height:7px"></span>`).join('')}<span style="margin-left:4px">${t.length === 4 ? '4 outils' : t.map((x) => V.TOOLS[x]).join(', ')}</span></span></span>
+      <span class="act">${BTN[a]}</span></div>`).join('');
+}
+document.getElementById('pills').onclick = (e) => { const b = e.target.closest('.pill'); if (!b) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); render(); };
+document.querySelectorAll('.stabs button').forEach((b) => b.onclick = () => { document.querySelectorAll('.stabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b))); view = b.dataset.v; render(); });
+document.getElementById('install').onclick = () => { document.getElementById('plan').hidden = false; document.getElementById('plan').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+document.getElementById('cancel').onclick = () => { document.getElementById('plan').hidden = true; };
+document.getElementById('confirm').onclick = () => {
+  document.getElementById('plan').hidden = true;
+  document.getElementById('install').textContent = '✓ Installé'; document.getElementById('install').className = 'ibtn';
+  const t = document.getElementById('toast'); t.hidden = false; setTimeout(() => t.hidden = true, 4000);
+};
+render();
+</script>
+</body>
+</html>

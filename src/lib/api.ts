@@ -3,6 +3,23 @@
 export type Tool = 'claude' | 'codex' | 'copilot' | 'cursor';
 export const TOOLS: Tool[] = ['claude', 'codex', 'copilot', 'cursor'];
 
+export type PackageStatus = 'published' | 'pending' | 'blocked' | 'removed';
+
+export interface ContentCounts {
+  skills: number;
+  agents: number;
+  commands: number;
+  instructions: number;
+  hooks: number;
+  mcpServers: number;
+}
+
+export interface Owner {
+  login: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
 export interface PackageItem {
   id: number;
   catalog: string;
@@ -15,8 +32,15 @@ export interface PackageItem {
   tags: string[];
   nativePlugin: boolean;
   latestVersion: string | null;
-  status: 'published' | 'pending';
+  status: PackageStatus;
+  statusReason: string | null;
+  scan: 'clean' | 'warnings' | 'blocked';
+  contents: ContentCounts;
+  owner: Owner | null;
+  featured: boolean;
   installCommand: string;
+  webUrl?: string;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -46,17 +70,20 @@ export interface Finding {
   message: string;
 }
 
+export interface Contents {
+  skills: Array<{ name: string; description?: string; files: string[] }>;
+  agents: string[];
+  commands: string[];
+  instructions: string[];
+  hooks: Array<{ name: string; events: string[] }>;
+  mcpServers: Array<{ name: string; transport?: string; command?: string; args?: string[]; url?: string }>;
+}
+
 export interface VersionDetail extends VersionItem {
-  contents: {
-    skills: Array<{ name: string; description?: string; files: string[] }>;
-    agents: string[];
-    commands: string[];
-    instructions: string[];
-    hooks: Array<{ name: string; events: string[] }>;
-    mcpServers: Array<{ name: string; transport?: string; command?: string; args?: string[]; url?: string }>;
-  };
+  contents: Contents;
   files: Array<{ path: string; size: number; sha256: string; hasContent: boolean }>;
   findings: Finding[];
+  readme: string | null;
 }
 
 export interface FileContent {
@@ -66,14 +93,72 @@ export interface FileContent {
   content: string | null;
 }
 
-/** Why a call to the catalog failed. Pages turn `reason` into a sentence in the visitor's language. */
+export interface User {
+  id: number;
+  email: string;
+  role: 'admin' | 'editor' | 'reader';
+  login: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+export interface Providers {
+  github: { clientId: string; authorizeUrl: string } | null;
+  password: boolean;
+}
+
+export interface Repository {
+  fullName: string;
+  description: string | null;
+  pushedAt: string | null;
+  fork: boolean;
+  isAdmin: boolean;
+  packages: Array<{ id: number; name: string }>;
+}
+
+export interface Preview {
+  name: string;
+  nameAvailable: boolean;
+  /** The repository is already in the catalog under this entry: publishing reads it again. */
+  listedAs: { id: number; name: string } | null;
+  source: string;
+  description: string | null;
+  license: string | null;
+  tools: Tool[];
+  nativePlugin: boolean;
+  latestVersion: string;
+  versions: Array<{ version: string; ref: string; scanBlocked: boolean; findingCount: number }>;
+  scanBlocked: boolean;
+  findings: Finding[];
+  contents: Contents;
+  skipped: Array<{ ref: string; reason: string }>;
+}
+
+export interface Report {
+  id: number;
+  package: { id: number; name: string; status: PackageStatus };
+  reason: 'malicious' | 'spam' | 'broken' | 'license' | 'other';
+  details: string;
+  status: 'open' | 'dismissed' | 'actioned';
+  reporter: string | null;
+  createdAt: string;
+}
+
+export const REPORT_REASONS: Report['reason'][] = ['malicious', 'spam', 'broken', 'license', 'other'];
+
+/**
+ * Why a call to the catalog failed. Pages turn `reason` into a sentence in the visitor's language;
+ * `code` is the error code of the API (for example `NOT_MAINTAINER`), when it gave one.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    readonly reason: 'not_found' | 'unreachable' | 'upstream_error',
+    readonly reason: 'not_found' | 'unreachable' | 'upstream_error' | 'refused',
     readonly upstreamStatus?: number,
+    readonly code?: string,
+    readonly detail?: string,
   ) {
-    super(`catalog API: ${reason}${upstreamStatus ? ` (${upstreamStatus})` : ''}`);
+    super(`catalog API: ${reason}${upstreamStatus ? ` (${upstreamStatus})` : ''}${code ? ` ${code}` : ''}`);
   }
 }
 
@@ -81,52 +166,138 @@ export function apiBase(env: Record<string, string | undefined> = process.env): 
   return (env.AGENTECA_API_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
 }
 
-async function get<T>(path: string, base = apiBase()): Promise<T> {
+interface CallOptions {
+  base?: string;
+  /** Session token of the visitor. */
+  token?: string;
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  /** Reading a repository can take a while. */
+  timeoutMs?: number;
+}
+
+async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (o.token) headers.authorization = `Bearer ${o.token}`;
+  if (o.body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
   try {
-    res = await fetch(`${base}${path}`, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(10_000),
+    res = await fetch(`${o.base ?? apiBase()}${path}`, {
+      method: o.method ?? 'GET',
+      headers,
+      ...(o.body !== undefined ? { body: JSON.stringify(o.body) } : {}),
+      signal: AbortSignal.timeout(o.timeoutMs ?? 10_000),
     });
   } catch {
     throw new ApiError(502, 'unreachable');
   }
-  if (res.status === 404) throw new ApiError(404, 'not_found');
-  if (!res.ok) throw new ApiError(502, 'upstream_error', res.status);
-  return (await res.json()) as T;
+  if (res.ok) return (await res.json()) as T;
+  const err = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+  const code = err.error?.code;
+  if (res.status === 404) throw new ApiError(404, 'not_found', 404, code, err.error?.message);
+  if (res.status >= 400 && res.status < 500)
+    throw new ApiError(res.status, 'refused', res.status, code, err.error?.message);
+  throw new ApiError(502, 'upstream_error', res.status, code, err.error?.message);
 }
+
+export type Sort = 'relevance' | 'updated' | 'name';
 
 export interface SearchParams {
   q?: string;
   tool?: Tool;
+  tag?: string;
+  sort?: Sort;
+  featured?: boolean;
   page?: number;
+  pageSize?: number;
 }
 
+/** Query string of the catalog page for these choices (only what differs from the defaults). */
 export function searchQuery(params: SearchParams): string {
   const qs = new URLSearchParams();
   if (params.q) qs.set('q', params.q);
   if (params.tool) qs.set('tool', params.tool);
+  if (params.tag) qs.set('tag', params.tag);
+  if (params.sort && params.sort !== 'relevance') qs.set('sort', params.sort);
   if (params.page && params.page > 1) qs.set('page', String(params.page));
   const s = qs.toString();
   return s ? `?${s}` : '';
 }
 
+const ref = (version: string) => encodeURIComponent(version);
+
 export const api = {
-  search: (params: SearchParams, base?: string): Promise<PackagePage> => {
-    const qs = new URLSearchParams({ pageSize: '20' });
-    if (params.q) qs.set('q', params.q);
-    if (params.tool) qs.set('tool', params.tool);
-    if (params.page) qs.set('page', String(params.page));
-    return get(`/api/v1/packages?${qs}`, base);
+  search: (p: SearchParams, base?: string): Promise<PackagePage> => {
+    const qs = new URLSearchParams({ pageSize: String(p.pageSize ?? 24) });
+    if (p.q) qs.set('q', p.q);
+    if (p.tool) qs.set('tool', p.tool);
+    if (p.tag) qs.set('tag', p.tag);
+    if (p.sort) qs.set('sort', p.sort);
+    if (p.featured) qs.set('featured', 'true');
+    if (p.page) qs.set('page', String(p.page));
+    return call(`/api/v1/packages?${qs}`, base ? { base } : {});
   },
-  package: (id: number, base?: string): Promise<PackageItem> => get(`/api/v1/packages/${id}`, base),
-  versions: (id: number, base?: string): Promise<{ items: VersionItem[] }> =>
-    get(`/api/v1/packages/${id}/versions`, base),
-  version: (id: number, version: string, base?: string): Promise<VersionDetail> =>
-    get(`/api/v1/packages/${id}/versions/${encodeURIComponent(version)}`, base),
-  file: (id: number, version: string, path: string, base?: string): Promise<FileContent> =>
-    get(
-      `/api/v1/packages/${id}/versions/${encodeURIComponent(version)}/file?path=${encodeURIComponent(path)}`,
-      base,
+  tags: (): Promise<{ items: Array<{ tag: string; count: number }> }> => call('/api/v1/tags'),
+  package: (id: number, token?: string): Promise<PackageItem> =>
+    call(`/api/v1/packages/${id}`, token ? { token } : {}),
+  versions: (id: number, token?: string): Promise<{ items: VersionItem[] }> =>
+    call(`/api/v1/packages/${id}/versions`, token ? { token } : {}),
+  version: (id: number, version: string, token?: string): Promise<VersionDetail> =>
+    call(`/api/v1/packages/${id}/versions/${ref(version)}`, token ? { token } : {}),
+  file: (id: number, version: string, path: string, token?: string): Promise<FileContent> =>
+    call(
+      `/api/v1/packages/${id}/versions/${ref(version)}/file?path=${encodeURIComponent(path)}`,
+      token ? { token } : {},
     ),
+
+  providers: (): Promise<Providers> => call('/api/v1/auth/providers'),
+  signInWithGitHub: (code: string, redirectUri: string): Promise<{ token: string; user: User }> =>
+    call('/api/v1/auth/github', { method: 'POST', body: { code, redirectUri } }),
+  signOut: (token: string): Promise<unknown> => call('/api/v1/auth/logout', { method: 'POST', token }),
+  me: (token: string): Promise<User> => call('/api/v1/me', { token }),
+  myPackages: (token: string): Promise<{ items: PackageItem[] }> => call('/api/v1/me/packages', { token }),
+  myRepositories: (token: string): Promise<{ items: Repository[] }> =>
+    call('/api/v1/me/github/repositories', { token }),
+
+  preview: (token: string, body: { source: string; name?: string; tools?: Tool[] }): Promise<Preview> =>
+    call('/api/v1/packages', { method: 'POST', token, body: { ...body, dryRun: true }, timeoutMs: 120_000 }),
+  publish: (
+    token: string,
+    body: { source: string; name?: string; tools?: Tool[]; tags?: string[] },
+  ): Promise<{ package: PackageItem }> =>
+    call('/api/v1/packages', { method: 'POST', token, body, timeoutMs: 120_000 }),
+  edit: (
+    token: string,
+    id: number,
+    body: { description?: string | null; tags?: string[]; tools?: Tool[] | null; featured?: boolean },
+  ): Promise<PackageItem> => call(`/api/v1/packages/${id}`, { method: 'PATCH', token, body }),
+  refresh: (token: string, id: number): Promise<{ package: PackageItem }> =>
+    call(`/api/v1/packages/${id}/refresh`, { method: 'POST', token, timeoutMs: 120_000 }),
+  remove: (token: string, id: number): Promise<unknown> =>
+    call(`/api/v1/packages/${id}`, { method: 'DELETE', token }),
+
+  report: (
+    token: string,
+    id: number,
+    body: { reason: Report['reason']; details: string },
+  ): Promise<unknown> => call(`/api/v1/packages/${id}/reports`, { method: 'POST', token, body }),
+  reports: (token: string): Promise<{ items: Report[] }> => call('/api/v1/reports', { token }),
+  dismissReport: (token: string, id: number): Promise<unknown> =>
+    call(`/api/v1/reports/${id}/dismiss`, { method: 'POST', token }),
+  takeDown: (token: string, id: number, reason: string): Promise<unknown> =>
+    call(`/api/v1/packages/${id}/remove`, { method: 'POST', token, body: { reason } }),
+  restore: (token: string, id: number): Promise<unknown> =>
+    call(`/api/v1/packages/${id}/restore`, { method: 'POST', token }),
 };
+
+let providersCache: { value: Providers; at: number } | undefined;
+/** Sign-in methods, asked to the catalog at most once a minute (shown in every page header). */
+export async function cachedProviders(now = Date.now()): Promise<Providers | undefined> {
+  if (providersCache && now - providersCache.at < 60_000) return providersCache.value;
+  try {
+    providersCache = { value: await api.providers(), at: now };
+    return providersCache.value;
+  } catch {
+    return providersCache?.value;
+  }
+}

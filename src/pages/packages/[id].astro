@@ -1,294 +1,693 @@
 ---
+import PackageIcon from '../../components/PackageIcon.astro';
+import ScanBadge from '../../components/ScanBadge.astro';
+import ToolList from '../../components/ToolList.astro';
 import Base from '../../layouts/Base.astro';
 import { api, ApiError, type FileContent, type PackageItem, type VersionDetail, type VersionItem } from '../../lib/api';
-import { failureSentence, formatDate, formatSize, scanSentence, severityLabel, TOOL_LABELS } from '../../lib/format';
+import {
+  contentsLine,
+  failureSentence,
+  formatDate,
+  formatSize,
+  iconGradient,
+  refusalSentence,
+  scanSentence,
+  severityLabel,
+  statusLabel,
+  timeAgo,
+} from '../../lib/format';
+import { renderReadme } from '../../lib/markdown';
+import { signInHref } from '../../lib/session';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
+const { user, token } = Astro.locals;
 
 const id = Number(Astro.params.id);
-const wantedVersion = Astro.url.searchParams.get('version');
-const wantedFile = Astro.url.searchParams.get('file');
+const params = Astro.url.searchParams;
+const wantedVersion = params.get('version');
+const wantedFile = params.get('file');
+const wantedTab = params.get('tab');
 
 let pkg: PackageItem | undefined;
 let versions: VersionItem[] = [];
 let detail: VersionDetail | undefined;
 let file: FileContent | undefined;
+let fileRefused = false;
 let failure: { status: number; message: string } | undefined;
+let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
+
+// Maintainer action from this page: read the repository again.
+if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  try {
+    if (action === 'refresh') {
+      await api.refresh(token, id);
+      notice = { tone: 'ok', text: t('The repository was read again.') };
+    } else if (action === 'takedown') {
+      const reason = String(form.get('reason') ?? '').trim();
+      if (!reason) throw new Error('reason');
+      await api.takeDown(token, id, reason.slice(0, 500));
+      notice = { tone: 'ok', text: t('Package taken down. Its maintainer sees the reason.') };
+    } else if (action === 'restore') {
+      await api.restore(token, id);
+      notice = { tone: 'ok', text: t('The package is back in the catalog.') };
+    }
+  } catch (e) {
+    notice = {
+      tone: 'danger',
+      text: e instanceof Error && e.message === 'reason' ? t('Give a reason: the maintainer will read it.') : refusalSentence(e, i18n),
+    };
+  }
+} else if (params.get('published')) {
+  notice = { tone: 'ok', text: t('Your package is in the catalog. Share its page, or install it to try it.') };
+}
 
 try {
   if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
-  pkg = await api.package(id);
-  versions = (await api.versions(id)).items;
-  const current = versions.find((v) => v.version === wantedVersion) ?? versions.find((v) => v.version === pkg!.latestVersion) ?? versions[0];
+  pkg = await api.package(id, token);
+  versions = (await api.versions(id, token)).items;
+  const current =
+    versions.find((v) => v.version === wantedVersion) ??
+    versions.find((v) => v.version === pkg!.latestVersion) ??
+    versions[0];
   if (current) {
-    detail = await api.version(id, current.version);
-    const target = wantedFile && detail.files.find((f) => f.path === wantedFile && f.hasContent);
-    if (target) file = await api.file(id, current.version, target.path);
+    detail = await api.version(id, current.version, token);
+    const readable = detail.files.filter((f) => f.hasContent);
+    const target = readable.find((f) => f.path === wantedFile) ?? (wantedTab === 'files' ? readable[0] : undefined);
+    if (target) {
+      try {
+        file = await api.file(id, current.version, target.path, token);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 403) fileRefused = true;
+        else throw e;
+      }
+    }
   }
 } catch (e) {
   failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
-  Astro.response.status = failure.status;
+  Astro.response.status = failure.status === 404 ? 404 : 502;
 }
 
-const fileLink = (path: string) => `/packages/${id}?${new URLSearchParams({ ...(detail ? { version: detail.version } : {}), file: path })}#fichier`;
-const versionLink = (v: string) => `/packages/${id}?${new URLSearchParams({ version: v })}`;
+const tab =
+  wantedTab === 'files' || wantedTab === 'versions' || wantedTab === 'security' || wantedTab === 'readme'
+    ? wantedTab
+    : wantedFile
+      ? 'files'
+      : detail?.readme
+        ? 'readme'
+        : 'files';
+const pageLink = (changes: Record<string, string | undefined>) => {
+  const qs = new URLSearchParams();
+  const v = 'version' in changes ? changes.version : (detail && detail.version !== pkg?.latestVersion ? detail.version : undefined);
+  if (v) qs.set('version', v);
+  for (const [k, val] of Object.entries(changes)) if (k !== 'version' && val) qs.set(k, val);
+  const s = qs.toString();
+  return `/packages/${id}${s ? `?${s}` : ''}`;
+};
+const tabLink = (name: string) => `${pageLink({ tab: name })}#tabs`;
+const fileLink = (path: string) => `${pageLink({ tab: 'files', file: path })}#tabs`;
+
 const c = detail?.contents;
 const executes = c ? c.hooks.length + c.mcpServers.length : 0;
-const scanClass = !detail ? '' : detail.scanBlocked ? 'danger' : detail.findings.length > 0 ? 'warning' : 'ok';
 const isLatest = detail && pkg && detail.version === pkg.latestVersion;
-const command = pkg && detail ? (isLatest ? pkg.installCommand : `ahub add ${pkg.repository}#${detail.ref}`) : '';
+const terminalCommand = pkg && detail ? (isLatest ? pkg.installCommand : `ahub add ${pkg.repository}#${detail.ref}`) : '';
+const canManage = Boolean(user && pkg && (pkg.owner?.login === user.login || user.role !== 'reader'));
+const totalSize = detail ? detail.files.reduce((n, f) => n + f.size, 0) : 0;
+const scanTone = !detail ? 'ok' : detail.scanBlocked ? 'danger' : detail.findings.length > 0 ? 'warning' : 'ok';
+
+/** Page of the repository on its host, when it is GitHub. */
+const repositoryUrl = (() => {
+  if (!pkg) return undefined;
+  const parts = pkg.repository.replace(/^https?:\/\//, '').replace(/\.git$/, '').split('/');
+  if (parts[0] === 'github.com') parts.shift();
+  else if (parts[0]?.includes('.')) return undefined;
+  const [owner, repo, ...sub] = parts;
+  if (!owner || !repo) return undefined;
+  const ref = detail?.ref;
+  return `https://github.com/${owner}/${repo}${sub.length > 0 || ref ? `/tree/${ref ?? 'HEAD'}${sub.length ? `/${sub.join('/')}` : ''}` : ''}`;
+})();
+const folder = pkg ? pkg.repository.replace(/^(?:[^/]+\.[^/]+\/)?[^/]+\/[^/]+\/?/, '') : '';
+
+/** Kind of a file of the package, from its place in the package. */
+const kindOf = (path: string): { key: string; letter: string; label: string } => {
+  const p = path.toLowerCase();
+  if (/(^|\/)skills\//.test(p) || p.endsWith('skill.md')) return { key: 'skill', letter: 'S', label: t('Skills') };
+  if (/(^|\/)agents\//.test(p)) return { key: 'agent', letter: 'A', label: t('Agents') };
+  if (/(^|\/)(prompts|commands)\//.test(p)) return { key: 'command', letter: 'C', label: t('Commands') };
+  if (/(^|\/)instructions\//.test(p)) return { key: 'instructions', letter: 'I', label: t('Instructions') };
+  if (/(^|\/)hooks\//.test(p)) return { key: 'hook', letter: 'H', label: t('Automations') };
+  return { key: 'other', letter: '·', label: t('Other files') };
+};
+const groups = detail
+  ? Object.values(
+      detail.files.reduce<Record<string, { label: string; key: string; letter: string; files: VersionDetail['files'] }>>((acc, f) => {
+        const k = kindOf(f.path);
+        (acc[k.key] ??= { ...k, files: [] }).files.push(f);
+        return acc;
+      }, {}),
+    ).sort((a, b) => (a.key === 'other' ? 1 : b.key === 'other' ? -1 : 0))
+  : [];
+const readmeHtml =
+  detail?.readme && pkg
+    ? renderReadme(detail.readme, {
+        fileHref: (path) => (detail!.files.some((f) => f.path === path && f.hasContent) ? fileLink(path) : undefined),
+      })
+    : undefined;
+const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 ---
 
-<Base title={pkg?.name ?? t('Package not found')} description={pkg?.description ?? undefined}>
-  <p><a href="/">← {t('Back to the catalog')}</a></p>
-
+<Base title={pkg?.name ?? t('Package not found')} description={pkg?.description ?? undefined} current="explore">
   {
     failure && (
-      <>
+      <div class="wrap page-head">
         <h1>{failure.status === 404 ? t('Package not found') : t('Catalog unreachable')}</h1>
         <div class="notice danger" role="alert">
-          <p>{failure.status === 404 ? t('This package does not exist, or is no longer in the catalog.') : `${failure.message} ${t('Try again in a moment.')}`}</p>
+          <p>
+            {failure.status === 404
+              ? t('This package does not exist, or is no longer in the catalog.')
+              : `${failure.message} ${t('Try again in a moment.')}`}
+          </p>
         </div>
-      </>
+        <p>
+          <a href="/">← {t('Back to the catalog')}</a>
+        </p>
+      </div>
     )
   }
 
   {
     pkg && (
       <>
-        <h1>{pkg.name}</h1>
-        <p class="lead">{pkg.description ?? t('No description.')}</p>
-        <ul class="meta" aria-label={t('Compatible tools and license')}>
-          {pkg.tools.map((name) => (
-            <li class="badge">{TOOL_LABELS[name]}</li>
-          ))}
-          {pkg.license && <li class="badge">{t('License {0}', [pkg.license])}</li>}
-          {pkg.tags.map((tag) => (
-            <li class="badge">{tag}</li>
-          ))}
-        </ul>
-
-        {detail && (
-          <section class="install" aria-labelledby="titre-installer">
-            <h2 id="titre-installer">{isLatest ? t('Install') : t('Install version {0}', [detail.version])}</h2>
-            <p>{t('Copy this command into a terminal, at the root of your project. It shows everything that will be written and asks for your agreement before acting.')}</p>
-            <div class="command">
-              <code id="commande">{command}</code>
-              <button class="button" type="button" data-copy="commande" hidden>
-                {t('Copy the command')}
-              </button>
-            </div>
-            <p
-              class="muted"
-              role="status"
-              aria-live="polite"
-              data-copy-status
-              data-copied={t('Command copied.')}
-              data-failed={t('Could not copy: select the command by hand.')}
-            />
-            <p class="muted">
-              <Fragment set:html={t('You need the {0} tool. To choose the target tools, add for example {1}.', ['<code>ahub</code>', '<code>--tool claude,cursor</code>'])} />
-            </p>
-          </section>
-        )}
-
-        {detail && c && (
-          <>
-            <section aria-labelledby="titre-securite">
-              <h2 id="titre-securite">{t('Security check')}</h2>
-              <div class={`notice ${scanClass}`}>
-                <p>
-                  <strong>{detail.scanBlocked ? t('Warning.') : detail.findings.length > 0 ? t('To check.') : t('Nothing to report.')}</strong>{' '}
-                  {scanSentence(detail.findings, detail.scanBlocked, i18n)}
-                </p>
-              </div>
-              {detail.findings.length > 0 && (
-                <div class="table-scroll">
-                  <table>
-                    <caption class="visually-hidden">{t('Points found by the automatic check')}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t('Severity')}</th>
-                        <th scope="col">{t('File')}</th>
-                        <th scope="col">{t('Finding')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.findings.map((f) => (
-                        <tr>
-                          <td>{severityLabel(f.severity, i18n)}</td>
-                          <td>
-                            <a href={fileLink(f.path)}>{f.path}</a>
-                            {t(', line {0}', [f.line])}
-                          </td>
-                          <td>{f.message}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <p class="muted">{t('This check spots known traps (invisible text, dangerous commands). It does not replace reading the content.')}</p>
-            </section>
-
-            <section aria-labelledby="titre-contenu">
-              <h2 id="titre-contenu">{t('What this package installs')}</h2>
-              {executes > 0 && (
-                <div class="notice warning">
-                  <p>
-                    <strong>{t('This package runs programs.')}</strong>{' '}
-                    {plural(
-                      executes,
-                      '{0} item below runs a command on your machine. Read it before installing.|{0} items below run a command on your machine. Read them before installing.',
+        <section class="package-hero" style={`--tint:${iconGradient(pkg.name)}`}>
+          <div class="wrap">
+            <nav aria-label={t('Breadcrumb')}>
+              <ol class="crumbs">
+                <li>
+                  <a href="/">{t('Explore')}</a>
+                </li>
+                <li aria-hidden="true">›</li>
+                <li aria-current="page">{pkg.name}</li>
+              </ol>
+            </nav>
+            <div>
+              <div class="title-row">
+                <PackageIcon name={pkg.name} size="large" />
+                <div>
+                  <h1>{pkg.name}</h1>
+                  <p class="subline">
+                    {pkg.owner?.login && (
+                      <>
+                        <span class="who">
+                          {pkg.owner.avatarUrl && <img src={pkg.owner.avatarUrl} alt="" width="20" height="20" />}@{pkg.owner.login}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                      </>
                     )}
+                    {pkg.latestVersion && <span class="mono">{pkg.latestVersion}</span>}
+                    {pkg.license && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{pkg.license}</span>
+                      </>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{t('updated {0}', [timeAgo(pkg.updatedAt, locale)])}</span>
                   </p>
                 </div>
-              )}
-
-              {c.skills.length > 0 && (
-                <>
-                  <h3>{t('Skills ({0})', [c.skills.length])}</h3>
-                  <p class="muted">{t('Know-how the agent loads when it needs it.')}</p>
-                  <ul class="plain">
-                    {c.skills.map((s) => (
-                      <li>
-                        <strong>{s.name}</strong>
-                        {s.description ? ` — ${s.description}` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {c.agents.length > 0 && (
-                <>
-                  <h3>{t('Agents ({0})', [c.agents.length])}</h3>
-                  <p class="muted">{t('Specialised assistants, with their own instructions.')}</p>
-                  <ul class="plain">
-                    {c.agents.map((a) => (
-                      <li>{a}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {c.commands.length > 0 && (
-                <>
-                  <h3>{t('Commands ({0})', [c.commands.length])}</h3>
-                  <p class="muted">{t('Shortcuts to type in the tool.')}</p>
-                  <ul class="plain">
-                    {c.commands.map((a) => (
-                      <li>
-                        <code>/{a}</code>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {c.instructions.length > 0 && (
-                <>
-                  <h3>{t('Instructions ({0})', [c.instructions.length])}</h3>
-                  <p class="muted">{t('Rules applied automatically to some files.')}</p>
-                  <ul class="plain">
-                    {c.instructions.map((a) => (
-                      <li>{a}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {c.hooks.length > 0 && (
-                <>
-                  <h3>{t('Automations ({0})', [c.hooks.length])}</h3>
-                  <p class="muted">{t('Commands run automatically at certain moments ("hooks").')}</p>
-                  <ul class="plain">
-                    {c.hooks.map((h) => (
-                      <li>
-                        <strong>{h.name}</strong> — {t('runs on: {0}', [h.events.join(', ')])}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {c.mcpServers.length > 0 && (
-                <>
-                  <h3>{t('Tool servers ({0})', [c.mcpServers.length])}</h3>
-                  <p class="muted">{t('Programs that give the agent new tools (MCP servers).')}</p>
-                  <ul class="plain">
-                    {c.mcpServers.map((m) => (
-                      <li>
-                        <strong>{m.name}</strong> — <code>{m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? '')}</code>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
-
-            <section aria-labelledby="titre-fichiers">
-              <h2 id="titre-fichiers">{t('Read the files ({0})', [detail.files.length])}</h2>
-              <p>{t('Here is exactly what this version contains. Click a file to read it.')}</p>
-              <ul class="plain">
-                {detail.files.map((f) => (
-                  <li>
-                    {f.hasContent ? (
-                      <a href={fileLink(f.path)} aria-current={file?.path === f.path ? 'true' : undefined}>
-                        {f.path}
-                      </a>
-                    ) : (
-                      <span>{f.path}</span>
-                    )}{' '}
-                    <span class="muted">
-                      ({formatSize(f.size, locale)}
-                      {f.hasContent ? '' : t(', binary file not shown')})
-                    </span>
-                  </li>
-                ))}
+              </div>
+              <p class="description">{pkg.description ?? t('No description.')}</p>
+              <ul class="chips" aria-label={t('At a glance')}>
+                <li>
+                  <ScanBadge scan={pkg.scan} />
+                </li>
+                {executes > 0 && (
+                  <li class="badge warning">{plural(executes, '{0} item runs programs|{0} items run programs')}</li>
+                )}
+                {pkg.nativePlugin && <li class="badge accent">{t('Native plugin')}</li>}
+                {pkg.featured && <li class="badge accent">{t('Featured')}</li>}
               </ul>
-              {file && (
-                <div id="fichier" tabindex="-1">
-                  <h3>{file.path}</h3>
-                  <pre><code>{file.content}</code></pre>
-                </div>
-              )}
-            </section>
+              <div style="margin-top:12px">
+                <ToolList tools={pkg.tools} label={t('Works with')} />
+              </div>
+            </div>
 
-            <section aria-labelledby="titre-details">
-              <h2 id="titre-details">{t('Details')}</h2>
-              <dl class="facts">
-                <dt>{t('Version shown')}</dt>
-                <dd>{detail.version}</dd>
-                <dt>{t('Source')}</dt>
-                <dd>
-                  <code>{pkg.repository}</code>
-                </dd>
-                {detail.commit && (
+            {detail && (
+              <section class="panel install" aria-labelledby="install-title">
+                <h2 id="install-title">{isLatest ? t('Install') : t('Install version {0}', [detail.version])}</h2>
+                <div class="install-tabs" role="tablist" hidden data-install-tabs>
+                  <button type="button" role="tab" aria-selected="true" data-option="assistant">
+                    {t('Assistant')}
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" data-option="terminal">
+                    {t('Terminal')}
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" data-option="editor">
+                    {t('Editor')}
+                  </button>
+                </div>
+                <div class="install-option" data-option="assistant">
+                  <h3>{t('In your assistant')}</h3>
+                  <div class="command">
+                    <code id="cmd-assistant">/hub install {pkg.name}</code>
+                    <button class="copy" type="button" data-copy="cmd-assistant" hidden>
+                      {t('Copy')}
+                    </button>
+                  </div>
+                  <p class="hint">
+                    {t('In Claude Code, Codex or GitHub Copilot, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
+                  </p>
+                </div>
+                <div class="install-option" data-option="terminal">
+                  <h3>{t('In a terminal')}</h3>
+                  <div class="command">
+                    <code id="cmd-terminal">{terminalCommand}</code>
+                    <button class="copy" type="button" data-copy="cmd-terminal" hidden>
+                      {t('Copy')}
+                    </button>
+                  </div>
+                  <p class="hint">
+                    <Fragment
+                      set:html={t('With the {0} command line, at the root of your project. Add {1} to see the plan without writing anything.', [
+                        '<code>ahub</code>',
+                        '<code>--dry-run</code>',
+                      ])}
+                    />
+                  </p>
+                </div>
+                <div class="install-option" data-option="editor">
+                  <h3>{t('In your editor')}</h3>
+                  <a class="button" href={vscodeLink}>
+                    {t('Open in VS Code')}
+                  </a>
+                  <p class="hint">
+                    {t('In VS Code, Cursor or a JetBrains IDE, the Agenteca extension shows the plan before installing. In a JetBrains IDE, search for {0} in the Agenteca window.', [pkg.name])}
+                  </p>
+                </div>
+                <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />
+                <div class="actions">
+                  {repositoryUrl && (
+                    <a class="button secondary small" href={repositoryUrl} rel="noopener noreferrer">
+                      {t('See the repository')}
+                    </a>
+                  )}
+                  {user ? (
+                    <a class="button secondary small" href={`/packages/${pkg.id}/report`}>
+                      {t('Report')}
+                    </a>
+                  ) : (
+                    <a class="button secondary small" href={signInHref(`/packages/${pkg.id}/report`)}>
+                      {t('Report')}
+                    </a>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+        </section>
+
+        <div class="wrap">
+          {notice && (
+            <div class={`notice ${notice.tone}`} role="status">
+              <p>{notice.text}</p>
+            </div>
+          )}
+          {pkg.status !== 'published' && (
+            <div class={`notice ${pkg.status === 'removed' || pkg.status === 'blocked' ? 'danger' : 'warning'}`}>
+              <p>
+                <strong>{statusLabel(pkg.status, i18n)}.</strong> {t('Only you and the catalog team see this package.')}
+              </p>
+              {pkg.statusReason && <p>{t('Reason: {0}', [pkg.statusReason])}</p>}
+            </div>
+          )}
+          {canManage && (
+            <div class="notice">
+              <p>
+                <strong>
+                  {pkg.owner?.login && pkg.owner.login === user?.login
+                    ? t('You maintain this package.')
+                    : t('You can manage this package as a member of the catalog team.')}
+                </strong>{' '}
+                {t('New version tags are read automatically every few hours.')}
+              </p>
+              <div class="row-actions" style="justify-content:flex-start;margin-top:10px">
+                <a class="button secondary small" href={`/packages/${pkg.id}/edit`}>
+                  {t('Edit the entry')}
+                </a>
+                <form method="post">
+                  <input type="hidden" name="action" value="refresh" />
+                  <button class="button secondary small" type="submit">
+                    {t('Read the repository again')}
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+          {user?.role === 'admin' && (
+            <div class="notice">
+              <p>
+                <strong>{t('Moderation')}</strong>
+              </p>
+              <form method="post" class="row-actions" style="justify-content:flex-start;margin-top:10px">
+                {pkg.status === 'removed' ? (
+                  <button class="button secondary small" type="submit" name="action" value="restore">
+                    {t('Put it back in the catalog')}
+                  </button>
+                ) : (
                   <>
-                    <dt>{t('Exact revision')}</dt>
-                    <dd>
-                      <code>{detail.commit}</code>
-                    </dd>
+                    <label class="visually-hidden" for="takedown-reason">
+                      {t('Reason shown to the maintainer')}
+                    </label>
+                    <input class="select" style="border-radius:12px" id="takedown-reason" name="reason" maxlength="500" placeholder={t('Reason shown to the maintainer')} />
+                    <button class="button danger small" type="submit" name="action" value="takedown">
+                      {t('Take down')}
+                    </button>
                   </>
                 )}
-                <dt>{t('Read by the catalog on')}</dt>
-                <dd>{formatDate(detail.indexedAt, locale)}</dd>
-              </dl>
-              {versions.length > 1 && (
-                <>
-                  <h3>{t('Other versions')}</h3>
-                  <ul class="plain">
-                    {versions.map((v) => (
-                      <li>
-                        <a href={versionLink(v.version)} aria-current={v.version === detail!.version ? 'true' : undefined}>
-                          {v.version}
-                        </a>
-                        {v.version === pkg!.latestVersion ? t(' (latest)') : ''}
-                        {v.scanBlocked ? t(' — critical problem found') : ''}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+              </form>
+            </div>
+          )}
+        </div>
+
+        {detail && c && (
+          <div class="wrap package-body">
+            <div>
+              <nav id="tabs" aria-label={t('Package sections')}>
+                <ul class="tabs">
+                  <li>
+                    <a href={tabLink('readme')} aria-current={tab === 'readme' ? 'page' : undefined}>
+                      {t('Overview')}
+                    </a>
+                  </li>
+                  <li>
+                    <a href={tabLink('files')} aria-current={tab === 'files' ? 'page' : undefined}>
+                      {t('Contents')} <span class="count">{detail.files.length}</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href={tabLink('versions')} aria-current={tab === 'versions' ? 'page' : undefined}>
+                      {t('Versions')} <span class="count">{versions.length}</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href={tabLink('security')} aria-current={tab === 'security' ? 'page' : undefined}>
+                      {t('Security')}
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+
+              {tab === 'readme' && (
+                <section class="tab-panel" id="readme" aria-label={t('Overview')}>
+                  {readmeHtml ? (
+                    <article class="prose" set:html={readmeHtml} />
+                  ) : (
+                    <div class="empty">
+                      <p>{t('This package has no README. Its contents are listed in the Contents tab.')}</p>
+                    </div>
+                  )}
+                </section>
               )}
-            </section>
-          </>
+
+              {tab === 'files' && (
+                <section class="tab-panel" aria-labelledby="contents-title">
+                  <h2 id="contents-title">{t('What this package installs')}</h2>
+                  <p>{contentsLine(pkg.contents, i18n) || t('No primitive found.')}</p>
+                  {executes > 0 && (
+                    <div class="notice warning">
+                      <p>
+                        <strong>{t('This package runs programs.')}</strong>{' '}
+                        {plural(
+                          executes,
+                          '{0} item below runs a command on your machine. Read it before installing.|{0} items below run a command on your machine. Read them before installing.',
+                        )}{' '}
+                        <a href={tabLink('security')}>{t('See them in the Security tab.')}</a>
+                      </p>
+                    </div>
+                  )}
+                  <div class="files">
+                    <nav class="file-tree" aria-label={t('Files of the package')}>
+                      {groups.map((g) => (
+                        <>
+                          <h3>{g.label}</h3>
+                          <ul>
+                            {g.files.map((f) => (
+                              <li>
+                                {f.hasContent ? (
+                                  <a href={fileLink(f.path)} aria-current={file?.path === f.path ? 'true' : undefined}>
+                                    <span class={`kind ${g.key}`} aria-hidden="true">
+                                      {g.letter}
+                                    </span>
+                                    {f.path}
+                                  </a>
+                                ) : (
+                                  <span class="file">
+                                    <span class={`kind ${g.key}`} aria-hidden="true">
+                                      {g.letter}
+                                    </span>
+                                    {f.path} <span class="muted">{t('(binary file not shown)')}</span>
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      ))}
+                    </nav>
+                    <div class="viewer" id="file" tabindex="-1">
+                      {file ? (
+                        <>
+                          <header>
+                            <span class="mono">{file.path}</span>
+                            <span class="end muted">{formatSize(file.size, locale)}</span>
+                          </header>
+                          <pre><code>{file.content}</code></pre>
+                        </>
+                      ) : (
+                        <p class="placeholder">
+                          {fileRefused
+                            ? t('The files of a version blocked by the security check are shown only to its maintainers.')
+                            : t('Choose a file to read it.')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {tab === 'versions' && (
+                <section class="tab-panel" aria-label={t('Versions')}>
+                  <div class="table-scroll">
+                    <table class="data">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t('Version')}</th>
+                          <th scope="col">{t('Read on')}</th>
+                          <th scope="col">{t('Check')}</th>
+                          <th scope="col">{t('Revision')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {versions.map((v) => (
+                          <tr>
+                            <td>
+                              <a href={`${pageLink({ version: v.version, tab: 'readme' })}#tabs`} aria-current={v.version === detail!.version ? 'true' : undefined}>
+                                <strong class="mono">{v.version}</strong>
+                              </a>{' '}
+                              {v.version === pkg!.latestVersion && <span class="badge">{t('latest')}</span>}
+                            </td>
+                            <td>{formatDate(v.indexedAt, locale)}</td>
+                            <td>
+                              {v.scanBlocked ? (
+                                <span class="badge danger">{t('Blocked')}</span>
+                              ) : v.findingCount > 0 ? (
+                                <span class="badge warning">{plural(v.findingCount, '{0} point|{0} points')}</span>
+                              ) : (
+                                <span class="badge ok">{t('Check passed')}</span>
+                              )}
+                            </td>
+                            <td class="mono muted">{v.commit ? v.commit.slice(0, 7) : '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {tab === 'security' && (
+                <section class="tab-panel security" aria-label={t('Security')}>
+                  <div class={`summary-box ${scanTone}`}>
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" />
+                    </svg>
+                    <div>
+                      <p>
+                        <strong>
+                          {detail.scanBlocked ? t('Warning.') : detail.findings.length > 0 ? t('To check.') : t('Nothing to report.')}
+                        </strong>{' '}
+                        {scanSentence(detail.findings, detail.scanBlocked, i18n)}
+                      </p>
+                      <p>
+                        {t('Version {0}, read on {1} · {2}', [detail.version, formatDate(detail.indexedAt, locale), plural(detail.files.length, '{0} file|{0} files')])}
+                      </p>
+                    </div>
+                  </div>
+
+                  <section class="panel">
+                    <h2 class="panel-head">
+                      {t('What this package runs')}
+                      <span class={`badge ${executes > 0 ? 'warning' : 'ok'}`}>{plural(executes, '{0} item|{0} items')}</span>
+                    </h2>
+                    {executes === 0 ? (
+                      <p style="padding:14px 20px;margin:0">{t('No hook and no MCP server: this package starts no program.')}</p>
+                    ) : (
+                      <ul class="exec-list">
+                        {c.hooks.map((h) => (
+                          <li>
+                            <span class="sign" aria-hidden="true">⚡</span>
+                            <div>
+                              <strong>{t('Automation "{0}"', [h.name])}</strong>
+                              <p>{t('Run by your tool on: {0}', [h.events.join(', ')])}</p>
+                            </div>
+                          </li>
+                        ))}
+                        {c.mcpServers.map((m) => (
+                          <li>
+                            <span class="sign" aria-hidden="true">▣</span>
+                            <div>
+                              <strong>{t('MCP server "{0}"', [m.name])}</strong>
+                              <p>{t('Started by your tool when it needs it, not during the installation.')}</p>
+                              <code class="cmdline">{m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? '')}</code>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+
+                  {detail.findings.length > 0 && (
+                    <section class="panel">
+                      <h2 class="panel-head">{t('Points found by the automatic check')}</h2>
+                      <div class="table-scroll">
+                        <table class="data">
+                          <thead>
+                            <tr>
+                              <th scope="col">{t('Severity')}</th>
+                              <th scope="col">{t('File')}</th>
+                              <th scope="col">{t('Finding')}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detail.findings.map((f) => (
+                              <tr>
+                                <td>
+                                  <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
+                                </td>
+                                <td>
+                                  <a href={fileLink(f.path)}>{f.path}</a>
+                                  {t(', line {0}', [f.line])}
+                                </td>
+                                <td>{f.message}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  )}
+
+                  <section class="panel">
+                    <h2 class="panel-head">{t('Checks performed')}</h2>
+                    <ul class="checks">
+                      {[
+                        t('Invisible and bidirectional characters'),
+                        t('Look-alike letters in names'),
+                        t('Downloads run as code (curl | sh)'),
+                        t('Encoded code that is then run'),
+                        t('Reading of secrets and keys'),
+                        t('Instructions hidden in comments'),
+                        t('Instructions to get around safeguards'),
+                        t('No script runs during the installation'),
+                      ].map((label) => (
+                        <li>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                            <path d="m5 12 5 5L20 7" />
+                          </svg>
+                          {label}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                  <p class="muted">{t('This check spots known traps (invisible text, dangerous commands). It does not replace reading the content.')}</p>
+                </section>
+              )}
+            </div>
+
+            <aside class="side" aria-label={t('Details')}>
+              <section class="panel">
+                <dl class="facts">
+                  <div>
+                    <dt>{t('Repository')}</dt>
+                    <dd class="mono">{pkg.repository}</dd>
+                  </div>
+                  {folder && (
+                    <div>
+                      <dt>{t('Folder')}</dt>
+                      <dd class="mono">{folder}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>{t('Version shown')}</dt>
+                    <dd class="mono">
+                      {detail.version}
+                      {detail.ref !== detail.version ? ` (${detail.ref})` : ''}
+                    </dd>
+                  </div>
+                  {detail.commit && (
+                    <div>
+                      <dt>{t('Exact revision')}</dt>
+                      <dd class="mono">{detail.commit.slice(0, 12)}</dd>
+                    </div>
+                  )}
+                  {pkg.license && (
+                    <div>
+                      <dt>{t('License')}</dt>
+                      <dd>{pkg.license}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>{t('Size')}</dt>
+                    <dd>
+                      {plural(detail.files.length, '{0} file|{0} files')} · {formatSize(totalSize, locale)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t('Format')}</dt>
+                    <dd>{pkg.nativePlugin ? t('Native plugin') : t('OpenAPM package')}</dd>
+                  </div>
+                  {pkg.tags.length > 0 && (
+                    <div>
+                      <dt>{t('Tags')}</dt>
+                      <dd>
+                        {pkg.tags.map((tag, i) => (
+                          <>
+                            {i > 0 && ', '}
+                            <a href={`/?${new URLSearchParams({ tag })}#results`}>{tag}</a>
+                          </>
+                        ))}
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>{t('In the catalog since')}</dt>
+                    <dd>{formatDate(pkg.createdAt, locale)}</dd>
+                  </div>
+                </dl>
+              </section>
+            </aside>
+          </div>
         )}
       </>
     )
@@ -296,17 +695,32 @@ const command = pkg && detail ? (isLatest ? pkg.installCommand : `ahub add ${pkg
 </Base>
 
 <script>
-  // Progressive enhancement: without JavaScript, the command stays readable and selectable.
+  // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the three ways of
+  // installing are shown one below the other and the commands stay selectable.
+  const tabs = document.querySelector<HTMLElement>('[data-install-tabs]');
+  if (tabs) {
+    const options = document.querySelectorAll<HTMLElement>('.install-option');
+    const show = (name: string) => {
+      for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.option === name));
+      for (const o of options) o.hidden = o.dataset.option !== name;
+    };
+    tabs.hidden = false;
+    for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'assistant'));
+    show('assistant');
+  }
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
   for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
     if (!navigator.clipboard) continue;
     const source = document.getElementById(button.dataset.copy ?? '');
-    const status = document.querySelector<HTMLElement>('[data-copy-status]');
     if (!source) continue;
     button.hidden = false;
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(source.textContent ?? '');
         if (status) status.textContent = status.dataset.copied ?? '';
+        const label = button.textContent;
+        button.textContent = status?.dataset.copied ?? label;
+        setTimeout(() => (button.textContent = label), 1500);
       } catch {
         if (status) status.textContent = status.dataset.failed ?? '';
       }

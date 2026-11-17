@@ -1,0 +1,86 @@
+---
+import PackageIcon from '../components/PackageIcon.astro';
+import ScanBadge from '../components/ScanBadge.astro';
+import Base from '../layouts/Base.astro';
+import { api, type PackageItem } from '../lib/api';
+import { failureSentence, refusalSentence, statusLabel, timeAgo } from '../lib/format';
+import { signInHref } from '../lib/session';
+
+const i18n = Astro.locals.i18n;
+const { t, locale } = i18n;
+const { token } = Astro.locals;
+if (!token) return Astro.redirect(signInHref('/mine'), 303);
+
+let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
+if (Astro.url.searchParams.get('deleted')) notice = { tone: 'ok', text: t('The package was deleted from the catalog.') };
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id'));
+  if (form.get('action') === 'refresh' && Number.isInteger(id)) {
+    try {
+      const r = await api.refresh(token, id);
+      notice = { tone: 'ok', text: t('{0} was read again: latest version {1}.', [r.package.name, r.package.latestVersion ?? '—']) };
+    } catch (e) {
+      notice = { tone: 'danger', text: refusalSentence(e, i18n) };
+    }
+  }
+}
+let items: PackageItem[] = [];
+let failure: string | undefined;
+try {
+  items = (await api.myPackages(token)).items;
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status === 'pending' ? 'warning' : 'danger');
+---
+
+<Base title={t('My packages')} current="mine">
+  <div class="wrap page-head">
+    <h1>{t('My packages')}</h1>
+    <p>{t('The packages you added, whatever their state. New version tags are read automatically every few hours.')}</p>
+  </div>
+  <div class="wrap">
+    {notice && <div class={`notice ${notice.tone}`} role="status"><p>{notice.text}</p></div>}
+    {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+    {
+      !failure && items.length === 0 && (
+        <div class="empty">
+          <p>{t('You have not added any package yet.')}</p>
+          <p><a class="button" href="/publish">{t('Publish a package')}</a></p>
+        </div>
+      )
+    }
+    <ul class="status-list">
+      {
+        items.map((p) => (
+          <li class="panel status-row">
+            <PackageIcon name={p.name} />
+            <div>
+              <h2>
+                <a href={`/packages/${p.id}`}>{p.name}</a>
+              </h2>
+              <p>
+                <span class={`badge ${tone(p)}`}>{statusLabel(p.status, i18n)}</span> <ScanBadge scan={p.scan} />{' '}
+                {p.latestVersion && <span class="mono">{p.latestVersion}</span>} · {t('updated {0}', [timeAgo(p.updatedAt, locale)])}
+              </p>
+              {p.statusReason && <p>{t('Reason: {0}', [p.statusReason])}</p>}
+            </div>
+            <div class="row-actions">
+              <a class="button secondary small" href={`/packages/${p.id}/edit`}>
+                {t('Edit')}
+              </a>
+              <form method="post">
+                <input type="hidden" name="id" value={p.id} />
+                <button class="button secondary small" type="submit" name="action" value="refresh">
+                  {t('Read again')}
+                </button>
+              </form>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>

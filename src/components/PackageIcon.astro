@@ -1,0 +1,13 @@
+---
+import { iconGradient, initials } from '../lib/format';
+
+interface Props {
+  name: string;
+  size?: 'normal' | 'large';
+}
+const { name, size = 'normal' } = Astro.props;
+---
+
+<span class:list={['icon', { large: size === 'large' }]} style={`background:${iconGradient(name)}`} aria-hidden="true"
+  >{initials(name)}</span
+>

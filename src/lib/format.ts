@@ -1,4 +1,11 @@
-import { ApiError, type Finding, type Tool } from './api.js';
+import {
+  ApiError,
+  type ContentCounts,
+  type Finding,
+  type PackageStatus,
+  type Report,
+  type Tool,
+} from './api.js';
 import { HTML_LANG, type I18n, type Locale } from './i18n.js';
 
 export const TOOL_LABELS: Record<Tool, string> = {
@@ -82,4 +89,107 @@ export function contrastRatio(a: string, b: string): number {
   };
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Hue of the icon of a package: always the same for the same name. */
+export function hue(name: string): number {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) % 360;
+  return h;
+}
+
+/** Gradient of the icon of a package. */
+export function iconGradient(name: string): string {
+  const h = hue(name);
+  return `linear-gradient(135deg, hsl(${h} 70% 48%), hsl(${(h + 40) % 360} 75% 45%))`;
+}
+
+/** Two letters for the icon: the initials of the words of the name, without "agenteca". */
+export function initials(name: string): string {
+  const words = name.split(/[-_.\s]+/).filter((w) => w && w.toLowerCase() !== 'agenteca');
+  const letters = words.slice(0, 2).map((w) => w[0]!.toUpperCase());
+  return letters.join('') || name.slice(0, 1).toUpperCase() || 'A';
+}
+
+/** "3 skills · 2 agents · 1 hook", from the counts of the latest version. */
+export function contentsLine(c: ContentCounts, { plural }: I18n): string {
+  const parts: string[] = [];
+  if (c.skills) parts.push(plural(c.skills, '{0} skill|{0} skills'));
+  if (c.agents) parts.push(plural(c.agents, '{0} agent|{0} agents'));
+  if (c.commands) parts.push(plural(c.commands, '{0} command|{0} commands'));
+  if (c.instructions) parts.push(plural(c.instructions, '{0} instruction|{0} instructions'));
+  if (c.hooks) parts.push(plural(c.hooks, '{0} hook|{0} hooks'));
+  if (c.mcpServers) parts.push(plural(c.mcpServers, '{0} MCP server|{0} MCP servers'));
+  return parts.join(' · ');
+}
+
+/** "3 days ago", in the visitor's language. */
+export function timeAgo(iso: string, locale: Locale, now = Date.now()): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return iso;
+  const seconds = Math.round((then - now) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(HTML_LANG[locale], { numeric: 'auto' });
+  const steps: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    ['year', 365 * 24 * 3600],
+    ['month', 30 * 24 * 3600],
+    ['week', 7 * 24 * 3600],
+    ['day', 24 * 3600],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  for (const [unit, size] of steps)
+    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  return rtf.format(0, 'minute');
+}
+
+export function statusLabel(status: PackageStatus, { t }: I18n): string {
+  if (status === 'published') return t('Published');
+  if (status === 'pending') return t('Awaiting validation');
+  if (status === 'blocked') return t('Blocked by the security check');
+  return t('Taken down');
+}
+
+export function reportReasonLabel(reason: Report['reason'], { t }: I18n): string {
+  if (reason === 'malicious') return t('Dangerous or malicious');
+  if (reason === 'spam') return t('Spam or misleading');
+  if (reason === 'broken') return t('Does not work');
+  if (reason === 'license') return t('License or copyright problem');
+  return t('Something else');
+}
+
+/** What to tell the visitor when the catalog refused an action. */
+export function refusalSentence(error: unknown, i18n: I18n): string {
+  const { t } = i18n;
+  if (!(error instanceof ApiError) || error.reason !== 'refused') return failureSentence(error, i18n);
+  switch (error.code) {
+    case 'NOT_MAINTAINER':
+      return t('Your GitHub account cannot write to this repository: only its maintainers can add it.');
+    case 'REPOSITORY_PRIVATE':
+      return t('This repository is private. The catalog only lists public repositories.');
+    case 'REPOSITORY_NOT_FOUND':
+      return t('GitHub does not know this repository, or it is private.');
+    case 'SOURCE_NOT_GITHUB':
+      return t('Only GitHub repositories can be added from the site.');
+    case 'SOURCE_INVALID':
+      return t('This address is not a git repository.');
+    case 'SOURCE_UNREACHABLE':
+      return t('The repository could not be read. Check the address and that it is public.');
+    case 'PACKAGE_INVALID':
+      return t('No agent package was found in this repository (no apm.yml, plugin or SKILL.md).');
+    case 'NAME_TAKEN':
+      return t('Another package already uses this name. Choose another name.');
+    case 'ALREADY_LISTED':
+      return t('This repository is already in the catalog.');
+    case 'RATE_LIMITED':
+      return t('Too many attempts. Try again later.');
+    case 'GITHUB_ACCOUNT_REQUIRED':
+      return t('Sign in with GitHub to add the repositories you maintain.');
+    case 'PUBLICATION_REJECTED':
+      return t('The publication was refused: {0}', [error.detail ?? '']);
+    case 'FORBIDDEN':
+    case 'UNAUTHENTICATED':
+      return t('You are not allowed to do this.');
+    default:
+      return t('The catalog refused the request ({0}).', [error.code ?? error.status]);
+  }
 }

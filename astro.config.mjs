@@ -6,6 +6,8 @@ export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
   server: { host: true, port: 3000 },
-  security: { checkOrigin: true },
+  // Cross-site form check done by src/middleware.ts against the public address of the site:
+  // Astro's own check compares with an address it cannot know behind a proxy.
+  security: { checkOrigin: false },
   devToolbar: { enabled: false },
 });

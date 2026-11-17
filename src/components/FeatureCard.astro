@@ -1,0 +1,24 @@
+---
+import type { PackageItem } from '../lib/api';
+import { iconGradient } from '../lib/format';
+import PackageIcon from './PackageIcon.astro';
+import ToolList from './ToolList.astro';
+
+interface Props {
+  pkg: PackageItem;
+}
+const { t } = Astro.locals.i18n;
+const { pkg } = Astro.props;
+---
+
+<article class="feature-card">
+  <div class="art" style={`background:${iconGradient(pkg.name)}`}>
+    <PackageIcon name={pkg.name} />
+  </div>
+  <div class="body">
+    <h3><a href={`/packages/${pkg.id}`}>{pkg.name}</a></h3>
+    {pkg.owner?.login && <span class="by">@{pkg.owner.login}</span>}
+    <p>{pkg.description ?? t('No description.')}</p>
+    <ToolList tools={pkg.tools} label={t('Works with')} />
+  </div>
+</article>

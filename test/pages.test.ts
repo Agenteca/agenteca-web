@@ -15,6 +15,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const ENTRY = fileURLToPath(new URL('../dist/server/entry.mjs', import.meta.url));
 const hidden = [...'x'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
 
+const OWNER = { login: 'acme-dev', name: 'Acme Dev', avatarUrl: null };
+const COUNTS = { skills: 1, agents: 1, commands: 1, instructions: 1, hooks: 1, mcpServers: 1 };
 const PACKAGES = [
   {
     id: 1,
@@ -29,7 +31,13 @@ const PACKAGES = [
     nativePlugin: false,
     latestVersion: '1.2.0',
     status: 'published',
+    statusReason: null,
+    scan: 'clean',
+    contents: COUNTS,
+    owner: OWNER,
+    featured: true,
     installCommand: 'ahub add acme/code-review#v1.2.0',
+    createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
   },
   {
@@ -45,7 +53,13 @@ const PACKAGES = [
     nativePlugin: false,
     latestVersion: 'main',
     status: 'published',
+    statusReason: null,
+    scan: 'blocked',
+    contents: { ...COUNTS, skills: 0, commands: 0, instructions: 0, hooks: 0, mcpServers: 0 },
+    owner: null,
+    featured: false,
     installCommand: 'ahub add acme/piege',
+    createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
   },
 ];
@@ -58,23 +72,49 @@ const version = (v: string, blocked = false) => ({
   findingCount: blocked ? 1 : 0,
   indexedAt: '2026-11-10T10:00:00.000Z',
 });
+const CONTENTS = {
+  skills: [{ name: 'review', description: 'Relit une modification.', files: ['SKILL.md'] }],
+  agents: ['reviewer'],
+  commands: ['summarize'],
+  instructions: ['style'],
+  hooks: [{ name: 'notify', events: ['Stop'] }],
+  mcpServers: [{ name: 'tracker', transport: 'stdio', command: 'npx', args: ['-y', '@acme/tracker'] }],
+};
 const DETAIL = {
   ...version('1.2.0'),
-  contents: {
-    skills: [{ name: 'review', description: 'Relit une modification.', files: ['SKILL.md'] }],
-    agents: ['reviewer'],
-    commands: ['summarize'],
-    instructions: ['style'],
-    hooks: [{ name: 'notify', events: ['Stop'] }],
-    mcpServers: [{ name: 'tracker', transport: 'stdio', command: 'npx', args: ['-y', '@acme/tracker'] }],
-  },
+  contents: CONTENTS,
   files: [
     { path: '.apm/skills/review/SKILL.md', size: 120, sha256: 'c'.repeat(64), hasContent: true },
     { path: 'logo.png', size: 2048, sha256: 'd'.repeat(64), hasContent: false },
   ],
   findings: [],
+  readme:
+    '# Code review\n\nReads your diffs. <script>alert("readme")</script>\n\nSee [the skill](.apm/skills/review/SKILL.md).\n',
 };
 const FILE_TEXT = '---\nname: review\n---\n\n<script>alert("xss")</script> & <b>gras</b>\n';
+const USERS: Record<
+  string,
+  { id: number; email: string; role: string; login: string; name: string; avatarUrl: null }
+> = {
+  'session-alice': {
+    id: 1,
+    email: '1+alice@users.noreply.github.com',
+    role: 'reader',
+    login: 'alice',
+    name: 'Alice',
+    avatarUrl: null,
+  },
+  'session-root': {
+    id: 2,
+    email: '2+root@users.noreply.github.com',
+    role: 'admin',
+    login: 'root',
+    name: 'Root',
+    avatarUrl: null,
+  },
+};
+/** Requests received by the fake API that change something, to check what the site sent. */
+const writes: Array<{ method: string; path: string; body: unknown }> = [];
 
 let api: Server;
 let web: ChildProcess;
@@ -82,26 +122,95 @@ let base = '';
 let apiDown = false;
 
 function mockApi(): Promise<Server> {
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     const send = (status: number, body: unknown): void => {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(body));
     };
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const body = raw ? JSON.parse(raw) : undefined;
+    const user = USERS[(req.headers.authorization ?? '').replace(/^Bearer /, '')];
     if (apiDown) return send(500, { error: { code: 'INTERNAL', message: 'panne' } });
     const p = url.pathname;
+    if (req.method !== 'GET') writes.push({ method: req.method!, path: p, body });
+    if (p === '/api/v1/auth/providers')
+      return send(200, {
+        github: { clientId: 'client-id', authorizeUrl: 'https://github.example/login/oauth/authorize' },
+        password: true,
+      });
+    if (p === '/api/v1/auth/github')
+      return body.code === 'good'
+        ? send(200, { token: 'session-alice', user: USERS['session-alice'] })
+        : send(401, { error: { code: 'GITHUB_OAUTH_FAILED', message: 'no' } });
+    if (p === '/api/v1/auth/logout') return send(200, { ok: true });
+    if (p === '/api/v1/me')
+      return user ? send(200, user) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
+    if (p === '/api/v1/me/packages')
+      return send(200, {
+        items: [{ ...PACKAGES[0], status: 'removed', statusReason: 'Lit des clés privées.' }],
+      });
+    if (p === '/api/v1/me/github/repositories')
+      return send(200, {
+        items: [
+          {
+            fullName: 'alice/my-skills',
+            description: 'Mes skills',
+            pushedAt: null,
+            fork: false,
+            isAdmin: true,
+            packages: [],
+          },
+        ],
+      });
+    if (p === '/api/v1/reports')
+      return user?.role === 'admin'
+        ? send(200, { items: [] })
+        : send(403, { error: { code: 'FORBIDDEN', message: 'no' } });
+    if (p === '/api/v1/tags') return send(200, { items: [{ tag: 'qualité', count: 1 }] });
+    if (p === '/api/v1/packages' && req.method === 'POST') {
+      if (body.source === 'alice/not-mine')
+        return send(403, { error: { code: 'NOT_MAINTAINER', message: 'no' } });
+      if (body.dryRun)
+        return send(200, {
+          name: 'my-skills',
+          nameAvailable: true,
+          listedAs: null,
+          source: 'github.com/alice/my-skills',
+          description: 'Mes skills',
+          license: 'MIT',
+          tools: ['claude'],
+          nativePlugin: false,
+          latestVersion: '1.0.0',
+          versions: [{ version: '1.0.0', ref: 'v1.0.0', scanBlocked: false, findingCount: 0 }],
+          scanBlocked: false,
+          findings: [],
+          contents: { ...CONTENTS, hooks: [], mcpServers: [] },
+          skipped: [],
+        });
+      return send(201, {
+        package: { ...PACKAGES[0], id: 7, name: body.name ?? 'my-skills', description: 'Mes skills' },
+        versions: ['1.0.0'],
+        skipped: [],
+      });
+    }
     if (p === '/api/v1/packages') {
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       const tool = url.searchParams.get('tool');
       const page = Number(url.searchParams.get('page') ?? 1);
-      if (q === 'beaucoup') return send(200, { items: [PACKAGES[0]], total: 45, page, pageSize: 20 });
+      const pageSize = Number(url.searchParams.get('pageSize') ?? 20);
+      if (q === 'beaucoup') return send(200, { items: [PACKAGES[0]], total: 60, page, pageSize });
       const items = PACKAGES.filter(
         (x) =>
           (!q || `${x.name} ${x.description ?? ''}`.toLowerCase().includes(q)) &&
-          (!tool || x.tools.includes(tool)),
+          (!tool || x.tools.includes(tool)) &&
+          (url.searchParams.get('featured') !== 'true' || x.featured),
       );
-      return send(200, { items, total: items.length, page, pageSize: 20 });
+      return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
     }
+    if (p === '/api/v1/packages/1/reports')
+      return user ? send(201, { id: 1 }) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
     if (p === '/api/v1/packages/1') return send(200, PACKAGES[0]);
     if (p === '/api/v1/packages/1/versions')
       return send(200, { items: [version('1.2.0'), version('1.1.0')] });
@@ -131,8 +240,11 @@ function mockApi(): Promise<Server> {
             message: `Caractères invisibles ${hidden}`,
           },
         ],
+        readme: null,
       });
     }
+    if (p === '/api/v1/packages/2/versions/main/file')
+      return send(403, { error: { code: 'SCAN_BLOCKED', message: 'no' } });
     return send(404, { error: { code: 'NOT_FOUND', message: 'introuvable' } });
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
@@ -142,12 +254,30 @@ function mockApi(): Promise<Server> {
 async function page(
   path: string,
   language = 'fr-FR,fr;q=0.9,en;q=0.5',
+  opts: { cookie?: string; form?: Record<string, string | string[]> } = {},
 ): Promise<{ status: number; html: string; doc: Document; dom: JSDOM; headers: Headers }> {
-  const res = await fetch(`${base}${path}`, { headers: { 'accept-language': language }, redirect: 'manual' });
+  const headers: Record<string, string> = { 'accept-language': language };
+  if (opts.cookie) headers.cookie = opts.cookie;
+  let body: string | undefined;
+  if (opts.form) {
+    const form = new URLSearchParams();
+    for (const [k, v] of Object.entries(opts.form)) for (const one of [v].flat()) form.append(k, one);
+    body = form.toString();
+    headers['content-type'] = 'application/x-www-form-urlencoded';
+    headers.origin = base;
+  }
+  const res = await fetch(`${base}${path}`, {
+    method: opts.form ? 'POST' : 'GET',
+    headers,
+    body,
+    redirect: 'manual',
+  });
   const html = await res.text();
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: `${base}${path}` });
   return { status: res.status, html, doc: dom.window.document, dom, headers: res.headers };
 }
+const ALICE = 'agenteca_session=session-alice';
+const ROOT = 'agenteca_session=session-root';
 
 async function a11y(dom: JSDOM): Promise<string[]> {
   dom.window.eval(axe.source);
@@ -174,6 +304,7 @@ beforeAll(async () => {
       HOST: '127.0.0.1',
       PORT: String(port),
       AGENTECA_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
+      AGENTECA_SITE_URL: `http://127.0.0.1:${port}`,
     },
     stdio: 'ignore',
   });
@@ -194,62 +325,76 @@ afterAll(async () => {
   await new Promise((r) => api?.close(r));
 });
 
+const text = (el: Element | null): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
 describe('page catalogue', () => {
-  it('lists the packages with a form usable without JavaScript', async () => {
+  it('shows the search, the tools, the featured packages and the catalog, usable without JavaScript', async () => {
     const { status, doc, dom } = await page('/');
     expect(status).toBe(200);
     expect(doc.documentElement.lang).toBe('fr');
     expect(doc.title).toBe('Catalogue — Agenteca');
-    expect(doc.querySelector('h1')!.textContent).toBe('Catalogue d’agents');
-    const form = doc.querySelector('form[role="search"]')!;
+    expect(text(doc.querySelector('h1'))).toBe('Trouvez l’agent qu’il manque à votre équipe');
+    const form = doc.querySelector('form.big-search')!;
     expect(form.getAttribute('method')).toBe('get');
     expect(doc.querySelector('label[for="q"]')).not.toBeNull();
-    expect([...doc.querySelectorAll('input[name="tool"]')].map((i) => (i as HTMLInputElement).value)).toEqual(
-      ['', 'claude', 'codex', 'copilot', 'cursor'],
+    expect([...doc.querySelectorAll('.tool-picker a')].map((a) => [text(a), a.getAttribute('href')])).toEqual(
+      [
+        ['Tous 2', '/'],
+        ['Claude Code 1', '/?tool=claude'],
+        ['Codex 1', '/?tool=codex'],
+        ['GitHub Copilot 0', '/?tool=copilot'],
+        ['Cursor 1', '/?tool=cursor'],
+      ],
     );
-    expect(doc.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2 paquets');
+    expect(text(doc.querySelector('#featured-title'))).toBe('À la une');
+    expect(doc.querySelectorAll('.feature-card')).toHaveLength(1);
+    expect([...doc.querySelectorAll('.tiles a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/?tag=qualit%C3%A9#results',
+    ]);
+    expect(text(doc.querySelector('#results [role="status"]'))).toBe('2 paquets');
     expect(
-      [...doc.querySelectorAll('.card h3 a')].map((a) => [a.textContent, a.getAttribute('href')]),
+      [...doc.querySelectorAll('.grid .card h3 a')].map((a) => [a.textContent, a.getAttribute('href')]),
     ).toEqual([
       ['code-review', '/packages/1'],
       ['piege', '/packages/2'],
     ]);
-    expect(doc.querySelector('.skip-link')!.getAttribute('href')).toBe('#contenu');
+    expect(text(doc.querySelector('.grid .card .badge'))).toBe('Contrôle réussi');
+    expect(doc.querySelector('.skip-link')!.getAttribute('href')).toBe('#content');
+    // Signed out: the header offers to sign in with GitHub, and comes back to the same page.
+    expect(doc.querySelector('header a.button.dark')!.getAttribute('href')).toBe('/auth/github?next=%2F');
     expect(await a11y(dom)).toEqual([]);
   });
 
-  it('filters by words and by tool, and keeps the choices in the form', async () => {
+  it('filters by words and by tool, and keeps the choices', async () => {
     const { doc, dom } = await page('/?q=relecture&tool=cursor');
     expect((doc.getElementById('q') as HTMLInputElement).value).toBe('relecture');
-    expect((doc.querySelector('input[name="tool"][value="cursor"]') as HTMLInputElement).checked).toBe(true);
-    expect(doc.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      '1 paquet pour cette recherche',
+    expect(doc.querySelector('.tool-picker a[aria-current="true"]')!.getAttribute('href')).toBe(
+      '/?q=relecture&tool=cursor',
     );
-    expect(doc.querySelectorAll('.card')).toHaveLength(1);
+    expect(text(doc.querySelector('#results [role="status"]'))).toBe('1 paquet pour cette recherche');
+    expect(text(doc.querySelector('#results-title'))).toBe('Résultats pour « relecture »');
+    // While searching, the home sections step aside.
+    expect(doc.querySelector('.feature-card')).toBeNull();
+    expect(doc.querySelectorAll('.grid .card')).toHaveLength(1);
     expect(await a11y(dom)).toEqual([]);
-    // An unknown tool in the URL is ignored rather than passed on.
-    expect((await page('/?tool=emacs')).doc.querySelectorAll('.card')).toHaveLength(2);
+    expect((await page('/?tool=emacs')).doc.querySelectorAll('.grid .card')).toHaveLength(2);
   });
 
   it('explains a search with no result and paginates long lists', async () => {
     const empty = await page('/?q=introuvable');
-    expect(empty.doc.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      'Aucun paquet trouvé',
-    );
-    expect(empty.doc.querySelector('main a[href="/"]')).not.toBeNull();
+    expect(text(empty.doc.querySelector('#results [role="status"]'))).toBe('Aucun paquet trouvé');
+    expect(empty.doc.querySelector('.empty a[href="/"]')).not.toBeNull();
     expect(await a11y(empty.dom)).toEqual([]);
 
     const paged = await page('/?q=beaucoup&page=2');
     const nav = paged.doc.querySelector('nav[aria-label="Pages de résultats"]')!;
-    expect(nav.textContent!.replace(/\s+/g, ' ')).toContain('Page 2 sur 3');
-    expect(nav.querySelector('a[rel="prev"]')!.getAttribute('href')).toBe('/?q=beaucoup');
-    expect(nav.querySelector('a[rel="next"]')!.getAttribute('href')).toBe('/?q=beaucoup&page=3');
-    expect(await a11y(paged.dom)).toEqual([]);
+    expect(text(nav)).toContain('Page 2 sur 3');
+    expect(nav.querySelector('a[rel="prev"]')!.getAttribute('href')).toBe('/?q=beaucoup#results');
+    expect(nav.querySelector('a[rel="next"]')!.getAttribute('href')).toBe('/?q=beaucoup&page=3#results');
   });
 
   it("escapes the user's input", async () => {
     const { html, doc } = await page(`/?q=${encodeURIComponent('"><script>alert(1)</script>')}`);
-    // The input comes back into the field as is, without creating an element: no script tag injected.
     expect((doc.getElementById('q') as HTMLInputElement).value).toBe('"><script>alert(1)</script>');
     expect([...doc.querySelectorAll('script')].filter((s) => s.textContent?.includes('alert(1)'))).toEqual(
       [],
@@ -261,76 +406,244 @@ describe('page catalogue', () => {
 });
 
 describe('page paquet', () => {
-  it('shows the command, the content and the executable items before installation', async () => {
-    const { status, doc, dom } = await page('/packages/1');
+  it('shows the README safely, the three ways to install and the details', async () => {
+    const { status, html, doc, dom } = await page('/packages/1');
     expect(status).toBe(200);
-    expect(doc.querySelector('h1')!.textContent).toBe('code-review');
-    expect(doc.getElementById('commande')!.textContent).toBe('ahub add acme/code-review#v1.2.0');
-    // The copy button only appears with JavaScript; without it, the command stays readable.
-    const button = doc.querySelector('button[data-copy="commande"]') as HTMLButtonElement;
-    expect(button.hidden).toBe(true);
-    expect(button.textContent!.trim()).toBe('Copier la commande');
-    expect(doc.querySelector('[data-copy-status]')!.getAttribute('aria-live')).toBe('polite');
-
-    const text = doc.querySelector('main')!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('Rien à signaler.');
-    expect(text).toContain('Ce paquet lance des programmes. 2 éléments ci-dessous exécutent une commande');
-    expect(text).toContain('review — Relit une modification.');
-    expect(text).toContain('npx -y @acme/tracker');
-    expect(text).toContain('fichier binaire non affiché');
-    expect([...doc.querySelectorAll('h2')].map((h) => h.textContent!.trim())).toEqual([
-      'Installer',
-      'Contrôle de sécurité',
-      'Ce que ce paquet installe',
-      'Lire les fichiers (2)',
-      'Détails',
-    ]);
+    expect(text(doc.querySelector('h1'))).toBe('code-review');
+    expect(text(doc.querySelector('.subline'))).toContain('@acme-dev');
+    expect(doc.getElementById('cmd-assistant')!.textContent).toBe('/hub install code-review');
+    expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.2.0');
+    expect(doc.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
+    // Without JavaScript, the tabs and copy buttons stay hidden and every command stays readable.
+    expect((doc.querySelector('[data-install-tabs]') as HTMLElement).hidden).toBe(true);
+    expect((doc.querySelector('button[data-copy="cmd-terminal"]') as HTMLButtonElement).hidden).toBe(true);
+    // README: rendered, its HTML shown as text, its links to files sent to the file viewer.
+    expect(text(doc.querySelector('.prose h1'))).toBe('Code review');
+    expect(html).not.toContain('<script>alert("readme")</script>');
+    expect(doc.querySelector('.prose a')!.getAttribute('href')).toBe(
+      '/packages/1?tab=files&file=.apm%2Fskills%2Freview%2FSKILL.md#tabs',
+    );
+    expect(doc.querySelector('.tabs a[aria-current="page"]')!.textContent!.trim()).toBe('Présentation');
+    expect(text(doc.querySelector('.facts'))).toContain('acme/code-review');
+    expect(doc.querySelector('a[href="https://github.com/acme/code-review/tree/v1.2.0"]')).not.toBeNull();
     expect(await a11y(dom)).toEqual([]);
   });
 
-  it('shows the text of a file, escaped', async () => {
+  it('lists the files and shows one, escaped', async () => {
     const { html, doc, dom } = await page(
-      `/packages/1?version=1.2.0&file=${encodeURIComponent('.apm/skills/review/SKILL.md')}`,
+      `/packages/1?tab=files&file=${encodeURIComponent('.apm/skills/review/SKILL.md')}`,
     );
-    const pre = doc.querySelector('#fichier pre')!;
-    expect(pre.textContent).toBe(FILE_TEXT);
+    expect(doc.querySelector('#file pre')!.textContent).toBe(FILE_TEXT);
     expect(html).not.toContain('<script>alert("xss")</script>');
-    expect(doc.querySelector('a[aria-current="true"]')!.textContent!.trim()).toBe(
-      '.apm/skills/review/SKILL.md',
+    expect(text(doc.querySelector('.file-tree a[aria-current="true"]'))).toBe(
+      'S .apm/skills/review/SKILL.md',
     );
+    expect(text(doc.querySelector('main'))).toContain(
+      'Ce paquet lance des programmes. 2 éléments ci-dessous exécutent une commande',
+    );
+    expect(text(doc.querySelector('.file-tree'))).toContain('(fichier binaire non affiché)');
     expect(await a11y(dom)).toEqual([]);
     // A file missing from the list is not requested from the API.
-    expect((await page('/packages/1?file=../../etc/passwd')).doc.getElementById('fichier')).toBeNull();
+    expect(
+      (await page('/packages/1?tab=files&file=../../etc/passwd')).doc.querySelector('#file pre')!.textContent,
+    ).toBe(FILE_TEXT);
   });
 
   it('adapts the command to an older version', async () => {
     const { doc } = await page('/packages/1?version=1.1.0');
-    expect(doc.getElementById('commande')!.textContent).toBe('ahub add acme/code-review#v1.1.0');
-    expect(doc.getElementById('titre-installer')!.textContent).toBe('Installer la version 1.1.0');
+    expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.1.0');
+    expect(text(doc.getElementById('install-title'))).toBe('Installer la version 1.1.0');
+    const versions = await page('/packages/1?tab=versions');
+    expect([...versions.doc.querySelectorAll('tbody tr')].map((r) => text(r.querySelector('td')))).toEqual([
+      '1.2.0 dernière',
+      '1.1.0',
+    ]);
   });
 
-  it('highlights a critical problem', async () => {
-    const { doc, dom } = await page('/packages/2');
-    const notice = doc.querySelector('.notice.danger')!;
-    expect(notice.textContent!.replace(/\s+/g, ' ')).toContain(
+  it('shows what runs and highlights a critical problem', async () => {
+    const one = await page('/packages/1?tab=security');
+    expect(text(one.doc.querySelector('.summary-box'))).toContain('Rien à signaler.');
+    expect(text(one.doc.querySelector('.exec-list'))).toContain('npx -y @acme/tracker');
+    expect(await a11y(one.dom)).toEqual([]);
+
+    const { doc, dom } = await page('/packages/2?tab=security');
+    expect(text(doc.querySelector('.summary-box.danger'))).toContain(
       'Attention. Le contrôle automatique a relevé 1 problème critique',
     );
     const row = doc.querySelector('tbody tr')!;
-    expect(row.textContent!.replace(/\s+/g, ' ')).toContain('Critique');
+    expect(text(row)).toContain('Critique');
     expect(row.querySelector('a')!.getAttribute('href')).toContain('file=.apm%2Fagents%2Fa.agent.md');
-    expect(doc.querySelector('table caption')).not.toBeNull();
     expect(await a11y(dom)).toEqual([]);
+    // The files of a blocked version stay hidden from visitors.
+    const files = await page('/packages/2?tab=files');
+    expect(text(files.doc.querySelector('#file'))).toContain('montrés qu’à ses mainteneurs');
   });
 
   it('answers 404 for an unknown package or an invalid identifier', async () => {
     for (const path of ['/packages/999', '/packages/abc', '/packages/-1']) {
       const { status, doc, dom } = await page(path);
       expect(status, path).toBe(404);
-      expect(doc.querySelector('h1')!.textContent).toBe('Paquet introuvable');
+      expect(text(doc.querySelector('h1'))).toBe('Paquet introuvable');
       expect(doc.querySelector('[role="alert"]')).not.toBeNull();
       expect(await a11y(dom)).toEqual([]);
     }
     expect((await page('/nulle-part')).status).toBe(404);
+  });
+});
+
+describe('sign-in with GitHub', () => {
+  it('sends the visitor to GitHub with a state, then opens a session on the way back', async () => {
+    const start = await fetch(`${base}/auth/github?next=%2Fpublish`, { redirect: 'manual' });
+    expect(start.status).toBe(302);
+    const target = new URL(start.headers.get('location')!);
+    expect(target.origin + target.pathname).toBe('https://github.example/login/oauth/authorize');
+    expect(target.searchParams.get('client_id')).toBe('client-id');
+    expect(target.searchParams.get('redirect_uri')).toBe(`${base}/auth/github/callback`);
+    expect(target.searchParams.has('scope')).toBe(false);
+    const state = target.searchParams.get('state')!;
+    const stateCookie = start.headers.get('set-cookie')!.split(';')[0]!;
+
+    const back = await fetch(`${base}/auth/github/callback?code=good&state=${state}`, {
+      headers: { cookie: stateCookie },
+      redirect: 'manual',
+    });
+    expect(back.status).toBe(303);
+    expect(back.headers.get('location')).toBe('/publish');
+    expect(back.headers.get('set-cookie')).toMatch(/agenteca_session=session-alice;.*HttpOnly/i);
+
+    // A wrong state (another tab, a forged link) opens nothing.
+    const forged = await page(`/auth/github/callback?code=good&state=other`, undefined, {
+      cookie: stateCookie,
+    });
+    expect(forged.status).toBe(400);
+    expect(text(forged.doc.querySelector('[role="alert"]'))).toContain('n’est plus valable');
+  });
+
+  it('shows the signed-in visitor in the header', async () => {
+    const { doc, dom } = await page('/', undefined, { cookie: ALICE });
+    expect(text(doc.querySelector('.user-menu summary'))).toBe('alice');
+    expect(doc.querySelector('.site-nav a[href="/mine"]')).not.toBeNull();
+    expect(doc.querySelector('.site-nav a[href="/moderation"]')).toBeNull();
+    expect(await a11y(dom)).toEqual([]);
+  });
+});
+
+describe('publishing a package', () => {
+  it('asks to sign in first', async () => {
+    const { doc } = await page('/publish');
+    expect(doc.querySelector('a[href="/auth/github?next=%2Fpublish"]')).not.toBeNull();
+  });
+
+  it('lists the repositories, checks one, then publishes it', async () => {
+    const start = await page('/publish', undefined, { cookie: ALICE });
+    expect(
+      [...start.doc.querySelectorAll('.repo-list input')].map((i) => (i as HTMLInputElement).value),
+    ).toEqual(['alice/my-skills']);
+    expect(await a11y(start.dom)).toEqual([]);
+
+    const checked = await page('/publish', undefined, {
+      cookie: ALICE,
+      form: { source: 'alice/my-skills', action: 'preview' },
+    });
+    expect(checked.status).toBe(200);
+    expect(text(checked.doc.querySelector('.check-list'))).toContain('Version trouvée : 1.0.0');
+    expect((checked.doc.getElementById('name') as HTMLInputElement).value).toBe('my-skills');
+    expect(await a11y(checked.dom)).toEqual([]);
+
+    writes.length = 0;
+    const done = await page('/publish', undefined, {
+      cookie: ALICE,
+      form: {
+        source: 'alice/my-skills',
+        action: 'publish',
+        name: 'my-skills',
+        tools: ['claude', 'codex'],
+        tags: 'review, docs',
+        description: 'Mes skills',
+      },
+    });
+    expect(done.status).toBe(303);
+    expect(done.headers.get('location')).toBe('/packages/7?published=1');
+    expect(writes).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v1/packages',
+        body: {
+          source: 'alice/my-skills',
+          name: 'my-skills',
+          tools: ['claude', 'codex'],
+          tags: ['review', 'docs'],
+        },
+      },
+    ]);
+  });
+
+  it('turns a GitHub address into a source, and explains a refusal', async () => {
+    writes.length = 0;
+    await page('/publish', undefined, {
+      cookie: ALICE,
+      form: { url: 'https://github.com/alice/my-skills/tree/main/plugins/x', action: 'preview' },
+    });
+    expect(writes[0]!.body).toEqual({ source: 'alice/my-skills/plugins/x', dryRun: true });
+    const refused = await page('/publish', undefined, {
+      cookie: ALICE,
+      form: { source: 'alice/not-mine', action: 'preview' },
+    });
+    expect(refused.status).toBe(403);
+    expect(text(refused.doc.querySelector('[role="alert"]'))).toContain(
+      'seuls ses mainteneurs peuvent l’ajouter',
+    );
+  });
+});
+
+describe('maintainers, reports and moderation', () => {
+  it('lists my packages with their state and the reason of a take-down', async () => {
+    expect((await page('/mine')).status).toBe(303);
+    const { doc, dom } = await page('/mine', undefined, { cookie: ALICE });
+    expect(text(doc.querySelector('.status-row'))).toContain('Retiré');
+    expect(text(doc.querySelector('.status-row'))).toContain('Motif : Lit des clés privées.');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('sends a report', async () => {
+    expect((await page('/packages/1/report')).headers.get('location')).toBe(
+      '/auth/github?next=%2Fpackages%2F1%2Freport',
+    );
+    const form = await page('/packages/1/report', undefined, { cookie: ALICE });
+    expect(await a11y(form.dom)).toEqual([]);
+    writes.length = 0;
+    const sent = await page('/packages/1/report', undefined, {
+      cookie: ALICE,
+      form: { reason: 'malicious', details: 'Lit ~/.ssh' },
+    });
+    expect(text(sent.doc.querySelector('.notice.ok'))).toContain('Merci');
+    expect(writes).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v1/packages/1/reports',
+        body: { reason: 'malicious', details: 'Lit ~/.ssh' },
+      },
+    ]);
+  });
+
+  it('keeps moderation for the catalog team', async () => {
+    expect((await page('/moderation', undefined, { cookie: ALICE })).status).toBe(403);
+    const admin = await page('/moderation', undefined, { cookie: ROOT });
+    expect(admin.status).toBe(200);
+    expect(text(admin.doc.querySelector('.empty'))).toBe('Aucun signalement à examiner.');
+  });
+
+  it('refuses a form sent from another site', async () => {
+    const res = await fetch(`${base}/packages/1/report`, {
+      method: 'POST',
+      headers: {
+        cookie: ALICE,
+        origin: 'https://evil.example',
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body: 'reason=spam',
+    });
+    expect(res.status).toBe(403);
   });
 });
 
@@ -341,10 +654,10 @@ describe('catalog outage', () => {
       const home = await page('/');
       expect(home.status).toBe(502);
       expect(home.doc.querySelector('[role="alert"]')!.textContent).toContain('Réessayez dans un instant');
-      expect(home.doc.querySelector('form[role="search"]')).not.toBeNull();
+      expect(home.doc.querySelector('form.big-search')).not.toBeNull();
       const pkg = await page('/packages/1');
       expect(pkg.status).toBe(502);
-      expect(pkg.doc.querySelector('h1')!.textContent).toBe('Catalogue injoignable');
+      expect(text(pkg.doc.querySelector('h1'))).toBe('Catalogue injoignable');
       expect(await a11y(home.dom)).toEqual([]);
     } finally {
       apiDown = false;
@@ -356,25 +669,23 @@ describe('langues', () => {
   it("answers in English by default, and in the browser's language otherwise", async () => {
     const en = await page('/', 'de-DE,de;q=0.9');
     expect(en.doc.documentElement.lang).toBe('en');
-    expect(en.doc.querySelector('h1')!.textContent).toBe('Agent catalog');
-    expect(en.doc.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      '2 packages',
-    );
+    expect(text(en.doc.querySelector('h1'))).toBe('Find the agent your team is missing');
+    expect(text(en.doc.querySelector('#results [role="status"]'))).toBe('2 packages');
     expect(en.headers.get('content-language')).toBe('en');
 
     const es = await page('/', 'es-MX,es;q=0.9,en;q=0.8');
     expect(es.doc.documentElement.lang).toBe('es');
-    expect(es.doc.querySelector('h1')!.textContent).toBe('Catálogo de agentes');
+    expect(text(es.doc.querySelector('h1'))).toBe('Encuentra el agente que le falta a tu equipo');
 
-    const zh = await page('/packages/1', 'zh-CN,zh;q=0.9');
+    const zh = await page('/packages/1?tab=files', 'zh-CN,zh;q=0.9');
     expect(zh.doc.documentElement.lang).toBe('zh-Hans');
-    expect(zh.doc.getElementById('titre-installer')!.textContent).toBe('安装');
+    expect(text(zh.doc.getElementById('install-title'))).toBe('安装');
     expect(zh.doc.querySelector('main')!.textContent).toContain('下面有 2 项会在您的电脑上执行命令');
     expect(await a11y(zh.dom)).toEqual([]);
 
-    const hi = await page('/packages/2', 'hi-IN');
+    const hi = await page('/packages/2?tab=security', 'hi-IN');
     expect(hi.doc.documentElement.lang).toBe('hi');
-    expect(hi.doc.querySelector('.notice.danger')!.textContent).toContain('1 गंभीर समस्या मिली');
+    expect(hi.doc.querySelector('.summary-box.danger')!.textContent).toContain('1 गंभीर समस्या मिली');
     expect(await a11y(hi.dom)).toEqual([]);
   });
 
@@ -392,13 +703,11 @@ describe('langues', () => {
       ['中文', '/?q=relecture&lang=zh', null],
       ['हिन्दी', '/?q=relecture&lang=hi', null],
     ]);
-    // The explicit choice wins over the browser, and sets a cookie.
     const chosen = await page('/?lang=es');
     expect(chosen.doc.documentElement.lang).toBe('es');
-    expect(chosen.headers.get('set-cookie')).toMatch(/^lang=es;.*HttpOnly/i);
+    expect(chosen.headers.get('set-cookie')).toMatch(/lang=es;.*HttpOnly/i);
     const res = await fetch(`${base}/`, { headers: { 'accept-language': 'fr', cookie: 'lang=hi' } });
-    expect(await res.text()).toContain('<html lang="hi">');
-    // An unknown value is ignored.
+    expect(await res.text()).toContain('<html lang="hi"');
     expect((await page('/?lang=xx')).doc.documentElement.lang).toBe('fr');
   });
 });

@@ -5,6 +5,8 @@ const { t } = Astro.locals.i18n;
 ---
 
 <Base title={t('Page not found')}>
-  <h1>{t('Page not found')}</h1>
-  <p>{t('This page does not exist.')} <a href="/">{t('Back to the catalog')}</a>.</p>
+  <div class="wrap page-head">
+    <h1>{t('Page not found')}</h1>
+    <p>{t('This page does not exist.')} <a href="/">{t('Back to the catalog')}</a>.</p>
+  </div>
 </Base>

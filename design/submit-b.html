@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette B — Publier un paquet</title>
+<link rel="stylesheet" href="vitrine.css">
+<style>
+.shead { padding: 40px 0 28px; }
+.shead h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -.025em; }
+.shead p { margin: 0; color: var(--muted); font-size: 16.5px; max-width: 680px; }
+.layout { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: start; }
+.step { padding: 0; margin-bottom: 20px; overflow: hidden; }
+.step > header { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.num { width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 750; font-size: 13.5px; flex: none; }
+.num.done { background: var(--ok-soft); color: var(--ok); }
+.step h2 { margin: 0; font-size: 16.5px; }
+.step header .sp { flex: 1; }
+.step .inner { padding: 18px 22px 22px; }
+
+.seg { display: inline-grid; grid-auto-flow: column; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; }
+.seg button { border: 0; background: none; border-radius: 9px; height: 32px; padding: 0 14px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.filter { position: relative; margin-bottom: 10px; }
+.filter input { width: 100%; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px 0 38px; }
+.filter svg { position: absolute; left: 13px; top: 12px; color: var(--muted); }
+.repos { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.repo { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+.repo:first-child { border-top: 0; }
+.repo:hover { background: var(--surface-2); }
+.repo[aria-checked="true"] { background: var(--accent-soft); }
+.repo .radio { width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--line); display: grid; place-items: center; }
+.repo[aria-checked="true"] .radio { border-color: var(--accent); }
+.repo[aria-checked="true"] .radio::after { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--accent); }
+.repo b { font-size: 14.5px; font-weight: 600; }
+.repo small { display: block; color: var(--muted); font-size: 12.5px; }
+.repo[aria-disabled="true"] { opacity: .55; cursor: default; }
+.url input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; font: 14px var(--mono); }
+.field { margin-top: 14px; }
+.field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.field .help { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+.field input[type=text], .field textarea, .field select { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 10px 14px; font-size: 14.5px; }
+.field textarea { min-height: 76px; resize: vertical; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.checks { display: grid; gap: 2px; }
+.check { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px dashed var(--line); }
+.check:first-child { border-top: 0; }
+.check .s { width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; }
+.check .s.ok { background: var(--ok-soft); color: var(--ok); }
+.check .s.bad { background: var(--bad-soft); color: var(--bad); }
+.check .s.run { border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.check b { font-size: 14px; font-weight: 600; }
+.check p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.finding { margin-top: 8px; border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.finding code { font: 12.5px var(--mono); }
+.demo { font-size: 12.5px; color: var(--accent); background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; }
+
+.toolsel { display: flex; gap: 8px; flex-wrap: wrap; }
+.tsel { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 550; }
+.tsel[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; background: var(--surface); }
+.tags span { background: var(--surface-2); border-radius: 99px; padding: 3px 10px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.tags span button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0; line-height: 1; }
+.tags input { border: 0; outline: 0; background: none; flex: 1; min-width: 120px; height: 28px; font-size: 14px; }
+
+.publish { position: sticky; bottom: 16px; display: flex; align-items: center; gap: 14px; padding: 14px 16px 14px 20px; box-shadow: 0 12px 40px rgba(14,16,32,.14); }
+.publish .sp { flex: 1; }
+.publish p { margin: 0; font-size: 13.5px; color: var(--muted); }
+.publish p b { color: var(--ink); }
+
+aside .card { padding: 18px; margin-bottom: 16px; }
+aside h3 { margin: 0 0 12px; font-size: 14px; }
+.pcard { border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.pcard .top { display: flex; gap: 12px; align-items: center; }
+.pcard h4 { margin: 0; font-size: 15px; }
+.pcard p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.pcard .foot { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.next { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 13.5px; color: var(--muted); }
+.next li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; }
+.next svg { color: var(--accent); margin-top: 2px; }
+.next b { color: var(--ink); font-weight: 600; }
+.me { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.me .avatar { width: 34px; height: 34px; font-size: 13px; }
+
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .row2 { grid-template-columns: 1fr; } .publish { flex-wrap: wrap; } .publish .btn { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="mock">Maquette B « Vitrine » — publier un paquet (connecté avec GitHub) · <a href="home-b.html">accueil</a> · <a href="package-b.html">fiche</a> · <a href="ide-b.html">extension IDE</a></div>
+
+<div class="topband" style="background:var(--surface);">
+  <header class="wrap bar">
+    <a class="logo" href="home-b.html"><span class="mark">A</span>Agenteca</a>
+    <nav class="main" aria-label="Navigation principale">
+      <a href="home-b.html">Explorer</a>
+      <a href="#">Documentation</a>
+      <a href="submit-b.html" aria-current="page">Publier un paquet</a>
+      <a href="#">Mes paquets</a>
+    </nav>
+    <div class="right">
+      <button class="icon-btn" id="theme" aria-label="Changer de thème"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="avatar" title="@Agenteca — compte, mes paquets, déconnexion">A</button>
+    </div>
+  </header>
+</div>
+
+<main class="wrap">
+  <div class="shead">
+    <h1>Publier un paquet</h1>
+    <p>Ajoutez un dépôt GitHub dont vous êtes mainteneur. Il est publié dès que l'analyse de sécurité passe, et chaque nouveau tag de version devient une nouvelle version du paquet.</p>
+  </div>
+
+  <div class="layout">
+    <div>
+      <section class="card step">
+        <header><span class="num done">1</span><h2>Dépôt</h2><span class="sp"></span><span class="me"><span class="avatar">A</span>@Agenteca</span></header>
+        <div class="inner">
+          <div class="seg" role="tablist"><button role="tab" aria-selected="true" data-m="list">Mes dépôts</button><button role="tab" aria-selected="false" data-m="url">Par adresse</button></div>
+          <div id="m-list">
+            <label class="filter"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Filtrer vos dépôts publics" aria-label="Filtrer vos dépôts"></label>
+            <div class="repos" role="radiogroup" id="repos"></div>
+          </div>
+          <div id="m-url" class="url" hidden>
+            <input type="text" value="https://github.com/Agenteca/agenteca-agents/tree/main/plugins/agenteca-project-kit" aria-label="Adresse du dépôt">
+            <p class="muted" style="font-size:12.5px;margin:6px 2px 0">Un dépôt GitHub, éventuellement avec un sous-dossier. Vous devez avoir les droits d'écriture dessus.</p>
+          </div>
+          <div class="field" id="folderField">
+            <label for="folder">Paquet dans ce dépôt</label>
+            <select id="folder"><option>plugins/agenteca-project-kit</option></select>
+            <div class="help">Ce dépôt contient un catalogue ; choisissez le paquet à publier.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card step">
+        <header><span class="num" id="n2">2</span><h2>Vérification</h2><span class="sp"></span><button class="demo" id="demo">simuler un scan bloquant</button></header>
+        <div class="inner"><div class="checks" id="checks"></div></div>
+      </section>
+
+      <section class="card step">
+        <header><span class="num">3</span><h2>Fiche du catalogue</h2></header>
+        <div class="inner">
+          <div class="row2">
+            <div class="field" style="margin-top:0"><label for="name">Nom</label><input type="text" id="name" value="agenteca-project-kit"><div class="help">Lettres minuscules, chiffres et tirets. Disponible ✓</div></div>
+            <div class="field" style="margin-top:0"><label>Licence</label><input type="text" value="Apache-2.0" disabled><div class="help">Lue dans le dépôt.</div></div>
+          </div>
+          <div class="field"><label for="desc">Description courte</label><textarea id="desc" maxlength="200">Agents et skills pour mener un projet open source sur plusieurs dépôts : standards d'abord, plan validé, contrats versionnés.</textarea><div class="help"><span id="dc">0</span>/200 · reprise du manifeste, modifiable</div></div>
+          <div class="field"><label>Outils compatibles</label>
+            <div class="toolsel" id="toolsel">
+              <button class="tsel" aria-pressed="true" data-t="claude"><span class="dot" style="background:var(--claude)"></span>Claude Code</button>
+              <button class="tsel" aria-pressed="true" data-t="codex"><span class="dot" style="background:var(--codex)"></span>Codex</button>
+              <button class="tsel" aria-pressed="true" data-t="copilot"><span class="dot" style="background:var(--copilot)"></span>GitHub Copilot</button>
+              <button class="tsel" aria-pressed="true" data-t="cursor"><span class="dot" style="background:var(--cursor)"></span>Cursor</button>
+            </div>
+            <div class="help">Détectés depuis le dépôt : format OpenAPM, compatible avec les quatre outils.</div>
+          </div>
+          <div class="field"><label>Mots-clés</label>
+            <div class="tags" id="tags"><span>planning <button aria-label="Retirer">×</button></span><span>architecture <button aria-label="Retirer">×</button></span><span>release <button aria-label="Retirer">×</button></span><input placeholder="Ajouter…" aria-label="Ajouter un mot-clé"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="card publish">
+        <p id="pubmsg"><b>Publié immédiatement</b> et visible par tous. Vous pourrez le modifier ou le retirer dans « Mes paquets ».</p>
+        <span class="sp"></span>
+        <button class="btn accent lg" id="pub">Publier agenteca-project-kit</button>
+      </div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h3>Aperçu dans le catalogue</h3>
+        <div class="pcard">
+          <div class="top"><span class="ic" style="background:${grad}">PK</span><div><h4 id="pvname">agenteca-project-kit</h4><span class="muted" style="font-size:12.5px">@Agenteca</span></div></div>
+          <p id="pvdesc"></p>
+          <div id="pvtools"></div>
+          <div class="foot"><span class="badge ok">${shield}Scan OK</span><span class="mono">v0.1.0</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Et ensuite ?</h3>
+        <ul class="next">
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg><span><b>Nouvelles versions automatiques.</b> Chaque tag <span class="mono">vX.Y.Z</span> est importé dans les 6 heures, ou tout de suite avec « Rafraîchir ».</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span><b>Chaque version est analysée.</b> Une version bloquée n'est pas publiée ; la précédente reste en place et vous voyez pourquoi.</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4h12l-2 4 2 4H4"/></svg><span><b>Signalements.</b> Tout le monde peut signaler un paquet ; l'équipe Agenteca peut le retirer.</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span class="logo" style="font-size:14px"><span class="mark" style="width:24px;height:24px;font-size:12px;border-radius:7px">A</span>Agenteca</span>
+    <a href="#">Documentation</a><a href="#">API</a><a href="#">GitHub</a><a href="#">Confidentialité</a>
+    <span class="sp"></span>
+    <select aria-label="Langue"><option>Français</option><option>English</option><option>Español</option><option>中文</option><option>हिन्दी</option></select>
+  </div>
+</footer>
+
+<script src="vitrine.js"></script>
+<script>
+document.body.innerHTML = document.body.innerHTML.replaceAll('${shield}', V.shield).replaceAll('${grad}', V.grad(252));
+const REPOS = [
+  ['Agenteca/agenteca-agents', 'Catalogue OpenAPM · 1 paquet', true],
+  ['Agenteca/agenteca-registry', 'Catalogue OpenAPM · 1 paquet (examples/hello-agent) · déjà publié', false, true],
+  ['Agenteca/agenteca-claude-code', 'Plugin Claude Code · déjà publié', false, true],
+  ['Agenteca/agenteca-codex', 'Plugin Codex · déjà publié', false, true],
+  ['Agenteca/agenteca-web', 'Aucun paquet détecté (ni apm.yml, ni plugin)', false, true],
+];
+document.getElementById('repos').innerHTML = REPOS.map(([n, d, sel, dis]) => `
+  <button class="repo" role="radio" aria-checked="${!!sel}" ${dis ? 'aria-disabled="true"' : ''}><span class="radio"></span><span><b>${n}</b><small>${d}</small></span>${sel ? '<span class="badge neutral">admin</span>' : ''}</button>`).join('');
+document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.getElementById('m-list').hidden = b.dataset.m !== 'list';
+  document.getElementById('m-url').hidden = b.dataset.m !== 'url';
+});
+const ok = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg>';
+const ko = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const STEPS = [
+  ['Vous êtes mainteneur', 'GitHub confirme vos droits d\'administration sur Agenteca/agenteca-agents.'],
+  ['Version trouvée', 'Tag v0.1.0 (commit 4e1b7a0). Les branches sans tag ne sont pas publiées.'],
+  ['Format reconnu', 'OpenAPM (apm.yml) · 3 skills, 2 agents, 1 commande · aucun hook ni serveur MCP.'],
+  ['Analyse de sécurité', '9 fichiers lus, aucun problème.'],
+];
+let blocked = false;
+function runChecks() {
+  const el = document.getElementById('checks');
+  el.innerHTML = STEPS.map(([t]) => `<div class="check"><span class="s run"></span><div><b>${t}</b><p>…</p></div></div>`).join('');
+  STEPS.forEach(([t, d], i) => setTimeout(() => {
+    const bad = blocked && i === 3;
+    el.children[i].innerHTML = `<span class="s ${bad ? 'bad' : 'ok'}">${bad ? ko : ok}</span><div><b>${bad ? 'Analyse de sécurité : publication bloquée' : t}</b><p>${bad ? '1 problème critique dans 1 fichier.' : d}</p>${bad ? '<div class="finding"><b>Texte invisible</b> (caractères Unicode « Tags ») dans <code>.apm/skills/plan-first/SKILL.md</code>, ligne 14 : des consignes cachées que le lecteur ne voit pas. Retirez-les puis créez un nouveau tag.</div>' : ''}</div>`;
+    if (i === STEPS.length - 1) {
+      document.getElementById('n2').className = 'num ' + (blocked ? '' : 'done');
+      const pub = document.getElementById('pub');
+      pub.disabled = blocked;
+      document.getElementById('pubmsg').innerHTML = blocked ? '<b>Publication impossible</b> tant que l\'analyse bloque cette version.' : '<b>Publié immédiatement</b> et visible par tous. Vous pourrez le modifier ou le retirer dans « Mes paquets ».';
+    }
+  }, 350 * (i + 1)));
+}
+document.getElementById('demo').onclick = () => { blocked = !blocked; document.getElementById('demo').textContent = blocked ? 'revenir au cas normal' : 'simuler un scan bloquant'; runChecks(); };
+const desc = document.getElementById('desc');
+function preview() {
+  document.getElementById('dc').textContent = desc.value.length;
+  document.getElementById('pvdesc').textContent = desc.value;
+  document.getElementById('pvname').textContent = document.getElementById('name').value;
+  document.getElementById('pvtools').innerHTML = V.tools([...document.querySelectorAll('.tsel[aria-pressed="true"]')].map((b) => b.dataset.t));
+}
+desc.oninput = preview; document.getElementById('name').oninput = preview;
+document.getElementById('toolsel').onclick = (e) => { const b = e.target.closest('.tsel'); if (!b) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); preview(); };
+document.getElementById('tags').onclick = (e) => { if (e.target.matches('span button')) e.target.parentElement.remove(); };
+document.querySelector('#tags input').onkeydown = (e) => { if (e.key === 'Enter' && e.target.value.trim()) { const s = document.createElement('span'); s.innerHTML = `${V.esc(e.target.value.trim())} <button aria-label="Retirer">×</button>`; e.target.before(s); e.target.value = ''; } };
+preview(); runChecks();
+</script>
+</body>
+</html>

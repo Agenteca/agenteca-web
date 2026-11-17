@@ -1,0 +1,31 @@
+---
+import type { PackageItem } from '../lib/api';
+import { timeAgo } from '../lib/format';
+import PackageIcon from './PackageIcon.astro';
+import ScanBadge from './ScanBadge.astro';
+import ToolList from './ToolList.astro';
+
+interface Props {
+  pkg: PackageItem;
+  headingLevel?: 'h2' | 'h3';
+}
+const { t, locale } = Astro.locals.i18n;
+const { pkg, headingLevel: Heading = 'h3' } = Astro.props;
+---
+
+<article class="card">
+  <div class="card-top">
+    <PackageIcon name={pkg.name} />
+    <div>
+      <Heading><a href={`/packages/${pkg.id}`}>{pkg.name}</a></Heading>
+      {pkg.owner?.login && <span class="by">@{pkg.owner.login}</span>}
+    </div>
+  </div>
+  <p>{pkg.description ?? t('No description.')}</p>
+  <ToolList tools={pkg.tools} label={t('Works with')} />
+  <div class="card-foot">
+    <ScanBadge scan={pkg.scan} />
+    {pkg.latestVersion && <span class="mono">{pkg.latestVersion}</span>}
+    <span class="end">{timeAgo(pkg.updatedAt, locale)}</span>
+  </div>
+</article>

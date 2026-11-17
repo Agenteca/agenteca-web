@@ -1,0 +1,85 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { api, ApiError, type PackageItem, REPORT_REASONS, type Report } from '../../../lib/api';
+import { failureSentence, refusalSentence, reportReasonLabel } from '../../../lib/format';
+import { signInHref } from '../../../lib/session';
+
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const { token } = Astro.locals;
+const id = Number(Astro.params.id);
+if (!token) return Astro.redirect(signInHref(`/packages/${id}/report`), 303);
+
+let pkg: PackageItem | undefined;
+let problem: string | undefined;
+let sent = false;
+let reason: Report['reason'] | undefined;
+let details = '';
+try {
+  if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
+  pkg = await api.package(id, token);
+} catch (e) {
+  Astro.response.status = e instanceof ApiError && e.status === 404 ? 404 : 502;
+  problem = Astro.response.status === 404 ? t('This package does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
+}
+if (pkg && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const r = String(form.get('reason') ?? '');
+  details = String(form.get('details') ?? '').slice(0, 2000);
+  if (!(REPORT_REASONS as string[]).includes(r)) {
+    problem = t('Choose a reason.');
+    Astro.response.status = 400;
+  } else {
+    reason = r as Report['reason'];
+    try {
+      await api.report(token, id, { reason, details });
+      sent = true;
+    } catch (e) {
+      problem = refusalSentence(e, i18n);
+      Astro.response.status = e instanceof ApiError ? e.status : 502;
+    }
+  }
+}
+---
+
+<Base title={t('Report a package')}>
+  <div class="wrap page-head">
+    <h1>{t('Report a package')}</h1>
+    {pkg && <p>{t('Tell the catalog team what is wrong with {0}. Reports are read by people.', [pkg.name])}</p>}
+  </div>
+  <div class="wrap">
+    {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+    {
+      sent ? (
+        <div class="notice ok" role="status">
+          <p>{t('Thank you. The catalog team will look at your report.')}</p>
+          <p><a href={`/packages/${id}`}>{t('Back to the package')}</a></p>
+        </div>
+      ) : (
+        pkg && (
+          <form class="panel step" method="post">
+            <div class="inner">
+              <fieldset class="field">
+                <legend>{t('What is the problem?')}</legend>
+                {REPORT_REASONS.map((r) => (
+                  <label style="display:flex;gap:8px;align-items:center;margin:6px 0">
+                    <input type="radio" name="reason" value={r} required checked={reason === r} /> {reportReasonLabel(r, i18n)}
+                  </label>
+                ))}
+              </fieldset>
+              <div class="field">
+                <label for="details">{t('Details (optional)')}</label>
+                <textarea id="details" name="details" maxlength="2000">{details}</textarea>
+                <p class="help">{t('Which file, what it does. Do not paste secrets.')}</p>
+              </div>
+              <div class="field">
+                <button class="button" type="submit">{t('Send the report')}</button>
+                <a class="button secondary" href={`/packages/${id}`}>{t('Cancel')}</a>
+              </div>
+            </div>
+          </form>
+        )
+      )
+    }
+  </div>
+</Base>

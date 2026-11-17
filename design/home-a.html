@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette A — Atelier</title>
+<style>
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --surface-2: #f1efe9; --ink: #1a1a17; --muted: #6b6a63;
+  --line: #e4e2da; --accent: #2b50e0; --accent-ink: #ffffff; --accent-soft: #e8edff;
+  --ok: #18794e; --ok-soft: #e6f4ec; --warn: #a35200; --warn-soft: #fdf0e1;
+  --claude: #c8603e; --codex: #10a37f; --copilot: #8250df; --cursor: #3a3a3a;
+  --shadow: 0 1px 2px rgba(26,26,23,.04), 0 4px 16px rgba(26,26,23,.04);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #121211; --surface: #1a1a18; --surface-2: #222220; --ink: #edece6; --muted: #a3a199;
+  --line: #2e2d2a; --accent: #8ea2ff; --accent-ink: #0f1220; --accent-soft: #1f2440;
+  --ok: #5cc98f; --ok-soft: #13291d; --warn: #f0a858; --warn-soft: #2e2113;
+  --claude: #e08560; --codex: #3fc39d; --copilot: #a98bf0; --cursor: #c9c9c9;
+  --shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+.mock { background: var(--ink); color: var(--bg); font-size: 12.5px; text-align: center; padding: 6px 16px; }
+.mock a { text-decoration: underline; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* Header */
+header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 20px; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; font-size: 16.5px; }
+.mark { width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+.qs { flex: 1; max-width: 420px; position: relative; }
+.qs input { width: 100%; height: 36px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 0 36px 0 34px; font-size: 14px; }
+.qs svg { position: absolute; left: 10px; top: 10px; color: var(--muted); }
+.qs kbd { position: absolute; right: 8px; top: 7px; font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; background: var(--surface-2); }
+nav.main { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+nav.main a { padding: 6px 10px; border-radius: 7px; color: var(--muted); font-size: 14px; }
+nav.main a:hover, nav.main a[aria-current] { color: var(--ink); background: var(--surface-2); }
+.icon-btn { width: 36px; height: 36px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; display: grid; place-items: center; cursor: pointer; color: var(--muted); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 550; white-space: nowrap; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.ghost { background: transparent; }
+
+/* Hero */
+.hero { padding: 56px 0 36px; border-bottom: 1px solid var(--line); }
+.eyebrow { font: 12.5px var(--mono); color: var(--muted); letter-spacing: .02em; }
+.hero h1 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.08; letter-spacing: -.03em; margin: 12px 0 14px; max-width: 760px; font-weight: 750; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p.lead { color: var(--muted); font-size: 17px; max-width: 640px; margin: 0 0 28px; }
+.bigsearch { display: flex; gap: 8px; max-width: 720px; }
+.bigsearch .field { flex: 1; position: relative; }
+.bigsearch input { width: 100%; height: 50px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); padding: 0 16px 0 46px; font-size: 16px; box-shadow: var(--shadow); }
+.bigsearch input:focus, .qs input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.bigsearch svg { position: absolute; left: 16px; top: 16px; color: var(--muted); }
+.bigsearch .btn { height: 50px; padding: 0 22px; font-size: 15px; }
+.stats { display: flex; gap: 22px; margin-top: 22px; color: var(--muted); font-size: 13.5px; flex-wrap: wrap; }
+.stats b { color: var(--ink); font-weight: 650; }
+
+/* Body */
+.layout { display: grid; grid-template-columns: 232px 1fr; gap: 40px; padding: 32px 0 64px; }
+aside.filters h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 650; }
+aside.filters section { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+aside.filters section:last-child { border: 0; }
+.opt { display: flex; align-items: center; gap: 10px; padding: 5px 6px; margin: 0 -6px; border-radius: 7px; cursor: pointer; font-size: 14px; }
+.opt:hover { background: var(--surface-2); }
+.opt input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.opt .n { margin-left: auto; color: var(--muted); font: 12px var(--mono); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.toolbar h2 { font-size: 15px; margin: 0; font-weight: 650; }
+.toolbar h2 span { color: var(--muted); font-weight: 450; }
+.toolbar .sp { flex: 1; }
+.toolbar select { height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0 10px; font-size: 13.5px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); display: inline-flex; gap: 6px; align-items: center; }
+
+/* Rows */
+.list { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.row { display: grid; grid-template-columns: 44px 1fr auto; gap: 16px; padding: 18px 20px; border-top: 1px solid var(--line); align-items: start; }
+.row:first-child { border-top: 0; }
+.row:hover { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.mono-ic { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 750; font-size: 16px; letter-spacing: -.02em; }
+.row h4 { margin: 0; font-size: 16px; font-weight: 650; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.row h4 a:hover { color: var(--accent); }
+.row .by { font-size: 13px; color: var(--muted); font-weight: 450; }
+.row .ver { font: 12px var(--mono); color: var(--muted); }
+.row p { margin: 4px 0 10px; color: var(--muted); font-size: 14.5px; max-width: 640px; }
+.meta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 12.5px; color: var(--muted); }
+.tools { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.tool { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--ink); background: var(--surface); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 550; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.install { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.cmd { display: inline-flex; align-items: center; gap: 8px; font: 12.5px var(--mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px 6px 10px; cursor: pointer; white-space: nowrap; }
+.cmd:hover { border-color: var(--muted); }
+.cmd .p { color: var(--muted); }
+.cmd svg { color: var(--muted); }
+.cmd.copied { border-color: var(--ok); }
+.updated { font-size: 12px; color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 13.5px; }
+footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+footer .sp { flex: 1; }
+footer select { border: 1px solid var(--line); background: var(--surface); border-radius: 7px; height: 32px; padding: 0 8px; }
+
+.filters-toggle { display: none; }
+@media (max-width: 900px) {
+  .qs, nav.main a.hide-sm { display: none; }
+  .layout { grid-template-columns: 1fr; gap: 0; padding-top: 20px; }
+  aside.filters { display: none; }
+  .filters-toggle { display: inline-flex; }
+  .row { grid-template-columns: 40px 1fr; }
+  .install { grid-column: 1 / -1; align-items: flex-start; flex-direction: row; justify-content: space-between; width: 100%; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; }
+  .bar { gap: 10px; }
+  .btn.gh span { display: none; }
+  .bigsearch { flex-direction: column; }
+  .hero { padding-top: 36px; }
+  .row { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="mock">Maquette A « Atelier » — sobre, dense, orientée documentation · les paquets marqués * sont des exemples fictifs · <a href="home-b.html">voir la maquette B</a></div>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="#"><span class="mark">A</span>Agenteca</a>
+    <label class="qs">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Rechercher un paquet" aria-label="Rechercher un paquet">
+      <kbd>/</kbd>
+    </label>
+    <nav class="main" aria-label="Navigation principale">
+      <a href="#" aria-current="page" class="hide-sm">Catalogue</a>
+      <a href="#" class="hide-sm">Documentation</a>
+      <a href="#" class="hide-sm">+ Ajouter un paquet</a>
+      <button class="icon-btn" id="theme" title="Thème clair ou sombre" aria-label="Changer de thème">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <a class="btn primary gh" href="#">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>
+        <span>Se connecter</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">CATALOGUE OUVERT · CLAUDE CODE · CODEX · GITHUB COPILOT · CURSOR</div>
+      <h1>Des agents IA prêts à installer, <em>lus avant d'être installés.</em></h1>
+      <p class="lead">Skills, agents, commandes, hooks et serveurs MCP publiés par leurs mainteneurs. Chaque version est analysée, et vous voyez chaque fichier avant qu'il soit écrit dans votre projet.</p>
+      <form class="bigsearch" onsubmit="return false">
+        <label class="field">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="Revue de code, notes de version, SQL…" aria-label="Que cherchez-vous ?">
+        </label>
+        <button class="btn primary">Rechercher</button>
+      </form>
+      <div class="stats"><span><b>8</b> paquets</span><span><b>4</b> outils pris en charge</span><span><b>0</b> alerte critique publiée</span><span>Mis à jour il y a 3 h</span></div>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <aside class="filters" aria-label="Filtres">
+      <section>
+        <h3>Outil</h3>
+        <label class="opt"><input type="checkbox" data-tool="claude"><span class="dot" style="background:var(--claude)"></span>Claude Code<span class="n">6</span></label>
+        <label class="opt"><input type="checkbox" data-tool="codex"><span class="dot" style="background:var(--codex)"></span>Codex<span class="n">5</span></label>
+        <label class="opt"><input type="checkbox" data-tool="copilot"><span class="dot" style="background:var(--copilot)"></span>GitHub Copilot<span class="n">5</span></label>
+        <label class="opt"><input type="checkbox" data-tool="cursor"><span class="dot" style="background:var(--cursor)"></span>Cursor<span class="n">5</span></label>
+      </section>
+      <section>
+        <h3>Contenu</h3>
+        <label class="opt"><input type="checkbox">Skills<span class="n">7</span></label>
+        <label class="opt"><input type="checkbox">Agents<span class="n">4</span></label>
+        <label class="opt"><input type="checkbox">Commandes<span class="n">3</span></label>
+        <label class="opt"><input type="checkbox">Hooks<span class="n">1</span></label>
+        <label class="opt"><input type="checkbox">Serveurs MCP<span class="n">4</span></label>
+      </section>
+      <section>
+        <h3>Sécurité</h3>
+        <label class="opt"><input type="checkbox">Scan sans avertissement<span class="n">7</span></label>
+        <label class="opt"><input type="checkbox">Sans hook ni serveur MCP<span class="n">4</span></label>
+      </section>
+      <section>
+        <h3>Licence</h3>
+        <label class="opt"><input type="checkbox">Apache-2.0<span class="n">6</span></label>
+        <label class="opt"><input type="checkbox">MIT<span class="n">2</span></label>
+      </section>
+    </aside>
+
+    <div>
+      <div class="toolbar">
+        <h2>Paquets <span id="count">8</span></h2>
+        <button class="btn filters-toggle">Filtres</button>
+        <span class="sp"></span>
+        <select aria-label="Trier"><option>Pertinence</option><option>Mis à jour récemment</option><option>Nom</option></select>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="logo" style="font-size:14px"><span class="mark" style="width:22px;height:22px;font-size:12px;border-radius:6px">A</span>Agenteca</span>
+    <a href="#">Documentation</a><a href="#">API</a><a href="#">GitHub</a><a href="#">Confidentialité</a>
+    <span class="sp"></span>
+    <select aria-label="Langue"><option>Français</option><option>English</option><option>Español</option><option>中文</option><option>हिन्दी</option></select>
+  </div>
+</footer>
+
+<script>
+const TOOLS = { claude: 'Claude Code', codex: 'Codex', copilot: 'GitHub Copilot', cursor: 'Cursor' };
+const P = [
+  { n: 'agenteca-project-kit', by: 'Agenteca', v: '0.1.0', d: "Agents et skills pour mener un projet open source sur plusieurs dépôts : standards d'abord, plan validé, contrats versionnés.", t: ['claude','codex','copilot','cursor'], c: '3 skills · 2 agents · 1 commande', s: 'ok', u: 'il y a 2 j', h: 222 },
+  { n: 'hello-agent', by: 'Agenteca', v: '0.1.1', d: "Paquet d'exemple : un skill, un agent, une commande, un hook et un serveur MCP, pour voir ce qu'Agenteca installe.", t: ['claude','codex','copilot','cursor'], c: '1 skill · 1 agent · 1 commande · 1 hook · 1 MCP', s: 'ok', u: 'il y a 2 j', h: 160 },
+  { n: 'code-reviewer*', by: 'octo-labs', v: '1.4.2', d: 'Relit un diff comme un collègue exigeant : bugs probables, cas limites, tests manquants, sans réécrire votre code.', t: ['claude','codex','cursor'], c: '1 skill · 1 agent', s: 'ok', u: 'il y a 5 h', h: 12 },
+  { n: 'release-notes*', by: 'shipfast', v: '2.0.0', d: "Rédige les notes de version à partir de l'historique git et des tickets fermés, dans le ton de votre projet.", t: ['claude','codex','copilot','cursor'], c: '1 skill · 1 commande', s: 'ok', u: 'il y a 1 sem.', h: 40 },
+  { n: 'sql-explainer*', by: 'datakit', v: '0.3.1', d: "Explique et optimise une requête SQL en s'appuyant sur le plan d'exécution de votre base.", t: ['copilot','cursor'], c: '1 skill · 1 MCP', s: 'warn', u: 'il y a 3 sem.', h: 190 },
+  { n: 'agenteca-claude-code', by: 'Agenteca', v: '0.1.0', d: 'La commande /hub dans Claude Code : chercher, inspecter, installer et mettre à jour des paquets, avec un plan à valider avant toute écriture.', t: ['claude'], c: 'plugin natif · 1 skill · 1 MCP', s: 'ok', u: 'il y a 1 j', h: 18 },
+  { n: 'agenteca-codex', by: 'Agenteca', v: '0.1.0', d: 'La même commande /hub pour Codex : le catalogue Agenteca sans quitter votre terminal.', t: ['codex'], c: 'plugin natif · 1 skill · 1 MCP', s: 'ok', u: 'il y a 1 j', h: 160 },
+  { n: 'agenteca-copilot', by: 'Agenteca', v: '0.1.0', d: 'La commande /hub pour GitHub Copilot CLI, branchée au catalogue Agenteca.', t: ['copilot'], c: 'plugin natif · 1 skill · 1 MCP', s: 'ok', u: 'il y a 1 j', h: 265 },
+];
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const initials = (n) => n.replace('*', '').split('-').filter(w => w !== 'agenteca').slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'A';
+function icon(p) {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  return `<span class="mono-ic" style="background:hsl(${p.h} ${dark ? '35% 22%' : '70% 93%'});color:hsl(${p.h} ${dark ? '70% 78%' : '55% 32%'})">${initials(p.n)}</span>`;
+}
+const shield = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>';
+const copy = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+function render() {
+  const on = [...document.querySelectorAll('[data-tool]:checked')].map(i => i.dataset.tool);
+  const rows = P.filter(p => on.every(t => p.t.includes(t)));
+  document.getElementById('count').textContent = rows.length;
+  document.getElementById('list').innerHTML = rows.map(p => `
+    <article class="row">
+      ${icon(p)}
+      <div>
+        <h4><a href="package-a.html">${esc(p.n)}</a><span class="ver">v${p.v}</span><span class="by">par @${esc(p.by)}</span></h4>
+        <p>${esc(p.d)}</p>
+        <div class="meta">
+          <span class="tools">${p.t.map(t => `<span class="tool"><span class="dot" style="background:var(--${t})"></span>${TOOLS[t]}</span>`).join('')}</span>
+          <span>${esc(p.c)}</span>
+          ${p.s === 'ok' ? `<span class="badge ok">${shield}Scan OK</span>` : `<span class="badge warn">${shield}1 avertissement</span>`}
+        </div>
+      </div>
+      <div class="install">
+        <button class="cmd" title="Copier la commande"><span><span class="p">$</span> ahub add ${esc(p.n.replace('*', ''))}</span>${copy}</button>
+        <span class="updated">Mis à jour ${p.u}</span>
+      </div>
+    </article>`).join('');
+}
+document.addEventListener('change', (e) => { if (e.target.matches('[data-tool]')) render(); });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.cmd'); if (!b) return;
+  b.classList.add('copied'); setTimeout(() => b.classList.remove('copied'), 900);
+});
+const saved = (() => { try { return localStorage.getItem('mock-theme'); } catch { return null; } })();
+document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.getElementById('theme').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; try { localStorage.setItem('mock-theme', t); } catch {}
+  render();
+};
+render();
+</script>
+</body>
+</html>

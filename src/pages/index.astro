@@ -1,6 +1,8 @@
 ---
+import FeatureCard from '../components/FeatureCard.astro';
+import PackageCard from '../components/PackageCard.astro';
 import Base from '../layouts/Base.astro';
-import { api, type PackagePage, searchQuery, TOOLS } from '../lib/api';
+import { api, type PackageItem, type PackagePage, searchQuery, type Sort, TOOLS } from '../lib/api';
 import { failureSentence, parsePage, parseTool, TOOL_LABELS } from '../lib/format';
 
 const i18n = Astro.locals.i18n;
@@ -9,115 +11,220 @@ const { t, plural } = i18n;
 const params = Astro.url.searchParams;
 const q = (params.get('q') ?? '').trim().slice(0, 200);
 const tool = parseTool(params.get('tool'));
+const tag = (params.get('tag') ?? '').trim().slice(0, 40) || undefined;
+const sortParam = params.get('sort');
+const sort: Sort = sortParam === 'updated' || sortParam === 'name' ? sortParam : 'relevance';
 const page = parsePage(params.get('page'));
+const filtered = q !== '' || tool !== undefined || tag !== undefined;
 
 let result: PackagePage | undefined;
+let featured: PackageItem[] = [];
+let tags: Array<{ tag: string; count: number }> = [];
+const toolCounts: Partial<Record<string, number>> = {};
+let total = 0;
 let failure: string | undefined;
 try {
-  result = await api.search({ q, ...(tool ? { tool } : {}), page });
+  const [found, all, ...perTool] = await Promise.all([
+    api.search({ q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort, page }),
+    api.search({ pageSize: 1 }),
+    ...TOOLS.map((name) => api.search({ tool: name, pageSize: 1 })),
+  ]);
+  result = found;
+  total = all.total;
+  TOOLS.forEach((name, i) => (toolCounts[name] = perTool[i]!.total));
+  if (!filtered && page === 1) {
+    const [top, usage] = await Promise.all([api.search({ featured: true, pageSize: 3 }), api.tags()]);
+    featured = top.items;
+    tags = usage.items.slice(0, 6);
+  }
 } catch (e) {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
 }
 const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
-const link = (p: number) => `/${searchQuery({ q, ...(tool ? { tool } : {}), page: p })}`;
-const filtered = q !== '' || tool !== undefined;
+const choices = { q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort };
+const link = (p: number) => `/${searchQuery({ ...choices, page: p })}#results`;
+const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(name ? { tool: name } : {}), ...(tag ? { tag } : {}), sort })}`;
+const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"', [tag]) : t('All packages');
 ---
 
-<Base title={q ? t('Search: {0}', [q]) : t('Catalog')}>
-  <h1>{t('Agent catalog')}</h1>
-  <p class="lead">
-    {t('Find an agent, read what it contains, then copy the command that installs it in your tool.')}
-  </p>
-
-  <form class="search" method="get" action="/" role="search" aria-label={t('Search the catalog')}>
-    <div>
-      <label for="q">{t('What are you looking for?')}</label>
-      <div class="search-row">
-        <input type="search" id="q" name="q" value={q} maxlength="200" placeholder={t('For example: code review')} autocomplete="off" />
-        <button class="button" type="submit">{t('Search')}</button>
-      </div>
-    </div>
-    <fieldset>
-      <legend>{t('Compatible with')}</legend>
-      <div class="choices">
-        <label><input type="radio" name="tool" value="" checked={!tool} /> {t('All tools')}</label>
+<Base title={q ? t('Search: {0}', [q]) : t('Catalog')} hero current="explore">
+  <section class="hero wrap" slot="band" aria-labelledby="hero-title">
+    <a class="pill" href="/publish"><b>{t('New')}</b> {t('Publish your repository in two minutes with your GitHub account')}</a>
+    <h1 id="hero-title">
+      <Fragment set:html={t('Find the agent your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
+    </h1>
+    <p class="lead">
+      {t('Skills, agents, commands and MCP servers for Claude Code, Codex, GitHub Copilot and Cursor. Checked at every version, installed only after you agree.')}
+    </p>
+    <form class="big-search" method="get" action="/" role="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <label class="visually-hidden" for="q">{t('What are you looking for?')}</label>
+      <input type="search" id="q" name="q" value={q} maxlength="200" placeholder={t('What do you want to automate?')} autocomplete="off" />
+      {tool && <input type="hidden" name="tool" value={tool} />}
+      <button class="button" type="submit">{t('Search')}</button>
+    </form>
+    <nav aria-label={t('Compatible with')}>
+      <ul class="tool-picker">
+        <li>
+          <a href={toolLink()} aria-current={!tool ? 'true' : undefined}>
+            {t('All')} <span class="count">{total}</span>
+          </a>
+        </li>
         {
           TOOLS.map((name) => (
-            <label>
-              <input type="radio" name="tool" value={name} checked={tool === name} /> {TOOL_LABELS[name]}
-            </label>
+            <li>
+              <a href={toolLink(name)} aria-current={tool === name ? 'true' : undefined}>
+                <span class={`dot ${name}`} aria-hidden="true" />
+                {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
+              </a>
+            </li>
           ))
         }
-      </div>
-    </fieldset>
-  </form>
+      </ul>
+    </nav>
+  </section>
 
-  {
-    failure && (
-      <div class="notice danger" role="alert">
-        <p>{failure} {t('Try again in a moment.')}</p>
-      </div>
-    )
-  }
-
-  {
-    result && (
-      <section aria-labelledby="titre-resultats">
-        <h2 id="titre-resultats">{t('Results')}</h2>
-        <p role="status">
-          <strong>
-            {result.total === 0
-              ? t('No package found')
-              : filtered
-                ? plural(result.total, '{0} package for this search|{0} packages for this search')
-                : plural(result.total, '{0} package|{0} packages')}
-          </strong>
-        </p>
-        {result.total === 0 && (
+  <div class="wrap">
+    {
+      failure && (
+        <div class="notice danger" role="alert">
           <p>
-            {filtered ? (
-              <Fragment set:html={t('Try other words, or {0}show the whole catalog{1}.', ['<a href="/">', '</a>'])} />
-            ) : (
-              t('The catalog is still empty.')
-            )}
+            {failure} {t('Try again in a moment.')}
           </p>
-        )}
-        <ul class="results">
-          {result.items.map((p) => (
-            <li class="card">
-              <h3>
-                <a href={`/packages/${p.id}`}>{p.name}</a>
-              </h3>
-              <p>{p.description ?? t('No description.')}</p>
-              <ul class="meta" aria-label={t('Information about {0}', [p.name])}>
-                {p.latestVersion && <li class="badge">{t('Version {0}', [p.latestVersion])}</li>}
-                {p.tools.map((name) => (
-                  <li class="badge">{TOOL_LABELS[name]}</li>
-                ))}
-                {p.license && <li class="badge">{t('License {0}', [p.license])}</li>}
-              </ul>
-            </li>
-          ))}
-        </ul>
-        {pageCount > 1 && (
-          <nav class="pagination" aria-label={t('Result pages')}>
-            {page > 1 && (
-              <a class="button secondary" href={link(page - 1)} rel="prev">
-                {t('Previous page')}
-              </a>
-            )}
-            <span>
-              {t('Page {0} of {1}', [page, pageCount])}
-            </span>
-            {page < pageCount && (
-              <a class="button secondary" href={link(page + 1)} rel="next">
-                {t('Next page')}
-              </a>
-            )}
-          </nav>
-        )}
-      </section>
-    )
-  }
+        </div>
+      )
+    }
+
+    {
+      featured.length > 0 && (
+        <section class="section" aria-labelledby="featured-title">
+          <div class="section-head">
+            <div>
+              <h2 id="featured-title">{t('Featured')}</h2>
+              <p>{t('Chosen by the Agenteca team')}</p>
+            </div>
+          </div>
+          <ul class="featured">
+            {featured.map((p) => (
+              <li>
+                <FeatureCard pkg={p} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      tags.length > 0 && (
+        <section class="section" aria-labelledby="usage-title">
+          <div class="section-head">
+            <h2 id="usage-title">{t('Explore by use')}</h2>
+          </div>
+          <ul class="tiles">
+            {tags.map((x) => (
+              <li>
+                <a href={`/${searchQuery({ tag: x.tag })}#results`}>
+                  <b>{x.tag}</b>
+                  <span>{plural(x.count, '{0} package|{0} packages')}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      result && (
+        <section class="section" id="results" aria-labelledby="results-title">
+          <div class="section-head">
+            <div>
+              <h2 id="results-title">{heading}</h2>
+              <p role="status">
+                {result.total === 0
+                  ? t('No package found')
+                  : filtered
+                    ? plural(result.total, '{0} package for this search|{0} packages for this search')
+                    : plural(result.total, '{0} package|{0} packages')}
+              </p>
+            </div>
+            <form class="end filters" method="get" action="/#results">
+              {q && <input type="hidden" name="q" value={q} />}
+              {tool && <input type="hidden" name="tool" value={tool} />}
+              {tag && <input type="hidden" name="tag" value={tag} />}
+              <label class="visually-hidden" for="sort">
+                {t('Sort by')}
+              </label>
+              <select id="sort" name="sort" data-autosubmit>
+                <option value="relevance" selected={sort === 'relevance'}>
+                  {t('Relevance')}
+                </option>
+                <option value="updated" selected={sort === 'updated'}>
+                  {t('Recently updated')}
+                </option>
+                <option value="name" selected={sort === 'name'}>
+                  {t('Name')}
+                </option>
+              </select>
+              <button class="button secondary small" type="submit" data-autosubmit-button>
+                {t('Sort')}
+              </button>
+              {filtered && (
+                <a class="button secondary small" href="/#results">
+                  {t('Clear the filters')}
+                </a>
+              )}
+            </form>
+          </div>
+          {result.total === 0 ? (
+            <div class="empty">
+              <p>
+                {filtered ? (
+                  <Fragment set:html={t('Try other words, or {0}show the whole catalog{1}.', ['<a href="/">', '</a>'])} />
+                ) : (
+                  <Fragment set:html={t('The catalog is still empty. {0}Publish the first package{1}.', ['<a href="/publish">', '</a>'])} />
+                )}
+              </p>
+            </div>
+          ) : (
+            <ul class="grid">
+              {result.items.map((p) => (
+                <li>
+                  <PackageCard pkg={p} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {pageCount > 1 && (
+            <nav class="pagination" aria-label={t('Result pages')}>
+              {page > 1 && (
+                <a class="button secondary" href={link(page - 1)} rel="prev">
+                  {t('Previous page')}
+                </a>
+              )}
+              <span>{t('Page {0} of {1}', [page, pageCount])}</span>
+              {page < pageCount && (
+                <a class="button secondary" href={link(page + 1)} rel="next">
+                  {t('Next page')}
+                </a>
+              )}
+            </nav>
+          )}
+        </section>
+      )
+    }
+  </div>
 </Base>
+
+<script>
+  // Progressive enhancement: the sort applies as soon as it is chosen.
+  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]')) {
+    select.form?.querySelector<HTMLElement>('[data-autosubmit-button]')?.setAttribute('hidden', '');
+    select.addEventListener('change', () => select.form?.requestSubmit());
+  }
+</script>

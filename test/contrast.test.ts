@@ -5,13 +5,18 @@ import { contrastRatio } from '../src/lib/format.js';
 /** Reads the color tokens of both themes from the style sheet. */
 function themes(): { light: Record<string, string>; dark: Record<string, string> } {
   const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
-  const blocks = [...css.matchAll(/:root\s*\{([^}]*)\}/g)].map((m) => {
+  const block = (selector: string): Record<string, string> => {
+    const start = css.indexOf(`${selector} {`);
+    expect(start, selector).toBeGreaterThanOrEqual(0);
+    const body = css.slice(start, css.indexOf('}', start));
     const tokens: Record<string, string> = {};
-    for (const t of m[1]!.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) tokens[t[1]!] = t[2]!;
+    for (const t of body.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) tokens[t[1]!] = t[2]!;
     return tokens;
-  });
-  expect(blocks).toHaveLength(2);
-  return { light: blocks[0]!, dark: blocks[1]! };
+  };
+  const dark = block(":root[data-theme='dark']");
+  // The dark theme asked by the system is the same as the one chosen with the switch.
+  expect(block(":root:not([data-theme='light'])")).toEqual(dark);
+  return { light: block(':root'), dark };
 }
 
 // Normal text: 4.5:1 (WCAG 1.4.3). Interface components and focus: 3:1 (WCAG 1.4.11).
@@ -21,6 +26,9 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['text', 'code-bg'],
   ['muted', 'bg'],
   ['muted', 'surface'],
+  ['muted', 'surface-2'],
+  ['text', 'surface-2'],
+  ['accent', 'accent-soft'],
   ['accent', 'bg'],
   ['accent', 'surface'],
   ['accent-contrast', 'accent'],
@@ -31,6 +39,7 @@ const TEXT_PAIRS: Array<[string, string]> = [
 const UI_PAIRS: Array<[string, string]> = [
   ['control-border', 'bg'],
   ['control-border', 'surface'],
+  ['control-border', 'surface-2'],
   ['focus', 'bg'],
   ['focus', 'surface'],
 ];

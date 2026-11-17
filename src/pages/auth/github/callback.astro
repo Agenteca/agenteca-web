@@ -1,0 +1,36 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { api } from '../../../lib/api';
+import { setSession, siteUrl, takeOAuthState } from '../../../lib/session';
+
+/** GitHub sends the visitor back here with a one-time code; the catalog turns it into a session. */
+const { t } = Astro.locals.i18n;
+const params = Astro.url.searchParams;
+const saved = takeOAuthState(Astro.cookies);
+const code = params.get('code');
+const error = params.get('error');
+let problem: string;
+if (error === 'disabled') problem = t('Sign-in with GitHub is not set up on this catalog.');
+else if (error === 'unavailable') problem = t('The catalog is temporarily unreachable.');
+else if (error === 'access_denied') problem = t('You did not allow Agenteca to read your GitHub profile. Nothing was created.');
+else if (!code || !saved || saved.state !== params.get('state'))
+  problem = t('This sign-in link is not valid any more. Start again.');
+else {
+  try {
+    const session = await api.signInWithGitHub(code, `${siteUrl(Astro.request)}/auth/github/callback`);
+    setSession(Astro.cookies, session.token, Astro.request);
+    return Astro.redirect(saved.next, 303);
+  } catch {
+    problem = t('GitHub did not confirm the sign-in. Try again.');
+  }
+}
+Astro.response.status = 400;
+---
+
+<Base title={t('Sign-in failed')}>
+  <div class="wrap page-head">
+    <h1>{t('Sign-in failed')}</h1>
+    <div class="notice danger" role="alert"><p>{problem}</p></div>
+    <p><a class="button" href={`/auth/github?${new URLSearchParams({ next: saved?.next ?? '/' })}`}>{t('Sign in with GitHub')}</a></p>
+  </div>
+</Base>

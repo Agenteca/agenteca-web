@@ -5,8 +5,13 @@
   "description": "Site du catalogue Agenteca : recherche, contenu des paquets avant installation, commande d'installation.",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "repository": { "type": "git", "url": "git+https://github.com/agenteca/agenteca-web.git" },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agenteca/agenteca-web.git"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -18,11 +23,13 @@
   },
   "dependencies": {
     "@astrojs/node": "^9.0.0",
-    "astro": "^5.1.1"
+    "astro": "^5.1.1",
+    "markdown-it": "^14.3.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
     "@types/jsdom": "^21.1.7",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "^22.10.0",
     "axe-core": "^4.10.2",
     "eslint": "^9.17.0",

@@ -1,0 +1,362 @@
+---
+import PackageIcon from '../components/PackageIcon.astro';
+import ToolList from '../components/ToolList.astro';
+import Base from '../layouts/Base.astro';
+import { api, ApiError, type Preview, type Repository, type Tool, TOOLS } from '../lib/api';
+import { contentsLine, refusalSentence, timeAgo, TOOL_LABELS } from '../lib/format';
+import { signInHref } from '../lib/session';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const { user, token } = Astro.locals;
+
+/** `owner/repo[/folder]` from what the visitor typed: a GitHub address or the short form. */
+function sourceFromInput(value: string): string {
+  const v = value.trim().replace(/\.git$/, '').replace(/\/+$/, '');
+  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/\s]+)\/([^/\s#?]+)(?:\/tree\/[^/\s]+((?:\/[^/\s#?]+)*))?/.exec(v);
+  if (m) return `${m[1]}/${m[2]}${m[3] ?? ''}`;
+  return v;
+}
+
+let repos: Repository[] | undefined;
+let reposProblem: string | undefined;
+let preview: Preview | undefined;
+let problem: string | undefined;
+let source = '';
+let tags = '';
+
+if (token && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  source = sourceFromInput(String(form.get('url') || form.get('source') || ''));
+  tags = String(form.get('tags') ?? '');
+  const action = form.get('action');
+  try {
+    if (!source) throw new Error('empty');
+    if (action === 'publish') {
+      const tools = form.getAll('tools').map(String).filter((x): x is Tool => (TOOLS as string[]).includes(x));
+      const name = String(form.get('name') ?? '').trim();
+      const created = await api.publish(token, {
+        source,
+        ...(name ? { name } : {}),
+        ...(tools.length > 0 ? { tools } : {}),
+        tags: tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20),
+      });
+      const description = String(form.get('description') ?? '').trim();
+      if (description && description !== (created.package.description ?? ''))
+        await api.edit(token, created.package.id, { description: description.slice(0, 300) }).catch(() => undefined);
+      return Astro.redirect(`/packages/${created.package.id}?published=1`, 303);
+    }
+    preview = await api.preview(token, { source });
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'GITHUB_REAUTH_REQUIRED') return Astro.redirect(signInHref('/publish'), 303);
+    problem = e instanceof Error && e.message === 'empty' ? t('Choose a repository or type its address.') : refusalSentence(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 400;
+  }
+}
+if (token && !preview) {
+  try {
+    repos = (await api.myRepositories(token)).items;
+  } catch (e) {
+    reposProblem = e instanceof ApiError && e.code === 'GITHUB_REAUTH_REQUIRED' ? 'reauth' : refusalSentence(e, i18n);
+  }
+}
+const scanTone = !preview ? '' : preview.scanBlocked ? 'danger' : preview.findings.length > 0 ? 'warning' : 'ok';
+const executes = preview ? preview.contents.hooks.length + preview.contents.mcpServers.length : 0;
+---
+
+<Base title={t('Publish a package')} current="publish">
+  <div class="wrap page-head">
+    <h1>{t('Publish a package')}</h1>
+    <p>
+      {t('Add a GitHub repository you maintain. It is published as soon as the security check passes, and every new version tag becomes a new version of the package.')}
+    </p>
+  </div>
+
+  <div class="wrap two-columns">
+    <div>
+      {
+        !user && (
+          <section class="panel step">
+            <header>
+              <span class="number">1</span>
+              <h2>{t('Sign in with GitHub')}</h2>
+            </header>
+            <div class="inner">
+              <p>{t('Agenteca reads only your public profile, to check that you maintain the repositories you add. It asks for no access to your code.')}</p>
+              <a class="button dark large" href={signInHref('/publish')}>
+                {t('Sign in with GitHub')}
+              </a>
+            </div>
+          </section>
+        )
+      }
+
+      {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+
+      {
+        user && !preview && (
+          <form class="panel step" method="post">
+            <header>
+              <span class="number">1</span>
+              <h2>{t('Repository')}</h2>
+            </header>
+            <div class="inner">
+              {reposProblem === 'reauth' ? (
+                <p>
+                  {t('To list your repositories, confirm your GitHub sign-in.')}{' '}
+                  <a href={signInHref('/publish')}>{t('Sign in with GitHub again')}</a>
+                </p>
+              ) : reposProblem ? (
+                <p class="muted">{reposProblem}</p>
+              ) : (
+                repos && (
+                  <fieldset>
+                    <legend>{t('Your public repositories')}</legend>
+                    {repos.length === 0 ? (
+                      <p class="muted">{t('No public repository you can write to was found.')}</p>
+                    ) : (
+                      <ul class="repo-list">
+                        {repos.map((r) => (
+                          <li>
+                            <label>
+                              <input type="radio" name="source" value={r.fullName} checked={source === r.fullName} />
+                              <span>
+                                <b>{r.fullName}</b>
+                                <small>
+                                  {r.packages.length > 0
+                                    ? t('Already in the catalog: {0}', [r.packages.map((p) => p.name).join(', ')])
+                                    : (r.description ?? (r.pushedAt ? t('updated {0}', [timeAgo(r.pushedAt, locale)]) : ''))}
+                                </small>
+                              </span>
+                              {r.isAdmin && <span class="badge">{t('admin')}</span>}
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </fieldset>
+                )
+              )}
+              <p class="or">{t('or')}</p>
+              <div class="field">
+                <label for="url">{t('Address of the repository or of a folder in it')}</label>
+                <input type="text" id="url" name="url" placeholder="https://github.com/owner/repo/tree/main/plugins/my-package" />
+                <p class="help">{t('A folder is useful when one repository holds several packages.')}</p>
+              </div>
+              <div class="field">
+                <button class="button" type="submit" name="action" value="preview">
+                  {t('Check this repository')}
+                </button>
+              </div>
+            </div>
+          </form>
+        )
+      }
+
+      {
+        preview && (
+          <form method="post">
+            <input type="hidden" name="source" value={source} />
+            <section class="panel step">
+              <header>
+                <span class="number done">1</span>
+                <h2>{t('Repository')}</h2>
+                <span class="mono" style="margin-left:auto">{source}</span>
+              </header>
+            </section>
+            <section class="panel step">
+              <header>
+                <span class:list={['number', preview.scanBlocked ? 'failed' : 'done']}>2</span>
+                <h2>{t('Checks')}</h2>
+              </header>
+              <div class="inner">
+                <ul class="check-list">
+                  <li>
+                    <span class="state ok" aria-hidden="true">✓</span>
+                    <div>
+                      <b>{t('You maintain this repository')}</b>
+                      <p>{t('GitHub confirms that you can write to it.')}</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="state ok" aria-hidden="true">✓</span>
+                    <div>
+                      <b>{t('Version found: {0}', [preview.latestVersion])}</b>
+                      <p>
+                        {preview.versions.some((v) => v.ref.startsWith('v') || /^\d/.test(v.version))
+                          ? plural(preview.versions.length, '{0} version tag read.|{0} version tags read.')
+                          : t('No version tag: the default branch is used. Create a tag such as v1.0.0 to publish fixed versions.')}
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="state ok" aria-hidden="true">✓</span>
+                    <div>
+                      <b>{preview.nativePlugin ? t('Format recognised: native plugin') : t('Format recognised: Agenteca package')}</b>
+                      <p>
+                        {contentsLine(
+                          {
+                            skills: preview.contents.skills.length,
+                            agents: preview.contents.agents.length,
+                            commands: preview.contents.commands.length,
+                            instructions: preview.contents.instructions.length,
+                            hooks: preview.contents.hooks.length,
+                            mcpServers: preview.contents.mcpServers.length,
+                          },
+                          i18n,
+                        ) || t('No primitive found.')}
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class={`state ${scanTone}`} aria-hidden="true">
+                      {preview.scanBlocked ? '✕' : preview.findings.length > 0 ? '!' : '✓'}
+                    </span>
+                    <div>
+                      <b>
+                        {preview.scanBlocked
+                          ? t('Security check: publication blocked')
+                          : preview.findings.length > 0
+                            ? t('Security check: points to check')
+                            : t('Security check: nothing to report')}
+                      </b>
+                      {preview.findings.length > 0 ? (
+                        <ul>
+                          {preview.findings.slice(0, 8).map((f) => (
+                            <li>
+                              <code>{f.path}</code>
+                              {t(', line {0}', [f.line])} — {f.message}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p>{t('No hidden text, dangerous command or secret reading found.')}</p>
+                      )}
+                      {preview.scanBlocked && <p>{t('Fix these files, create a new version tag, then check again.')}</p>}
+                    </div>
+                  </li>
+                  {executes > 0 && (
+                    <li>
+                      <span class="state warning" aria-hidden="true">!</span>
+                      <div>
+                        <b>{plural(executes, '{0} item runs programs|{0} items run programs')}</b>
+                        <p>{t('Hooks and MCP servers are shown to every user before they install.')}</p>
+                      </div>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            </section>
+            <section class="panel step">
+              <header>
+                <span class="number">3</span>
+                <h2>{t('Catalog entry')}</h2>
+              </header>
+              <div class="inner">
+                {preview.listedAs && (
+                  <div class="notice">
+                    <p>
+                      <Fragment
+                        set:html={t('This repository is already in the catalog as {0}. Publishing reads it again and keeps its entry.', [
+                          `<a href="/packages/${preview.listedAs.id}">${preview.listedAs.name.replace(/[&<>"]/g, '')}</a>`,
+                        ])}
+                      />
+                    </p>
+                  </div>
+                )}
+                <div class="field">
+                  <label for="name">{t('Name')}</label>
+                  <input type="text" id="name" name="name" value={preview.name} pattern="[a-z0-9][a-z0-9._-]{0,99}" required readonly={preview.listedAs ? true : undefined} />
+                  <p class="help">
+                    {preview.nameAvailable ? t('Lowercase letters, digits and dashes. Available.') : t('This name is already taken: choose another one.')}
+                  </p>
+                </div>
+                <div class="field">
+                  <label for="description">{t('Short description')}</label>
+                  <textarea id="description" name="description" maxlength="300">{preview.description ?? ''}</textarea>
+                </div>
+                <fieldset class="field">
+                  <legend>{t('Compatible tools')}</legend>
+                  <div class="tool-select">
+                    {TOOLS.map((name) => (
+                      <label>
+                        <input type="checkbox" name="tools" value={name} checked={preview!.tools.includes(name)} />
+                        <span class={`dot ${name}`} aria-hidden="true" />
+                        {TOOL_LABELS[name]}
+                      </label>
+                    ))}
+                  </div>
+                  <p class="help">{t('Found in the repository; change them if needed.')}</p>
+                </fieldset>
+                <div class="field">
+                  <label for="tags">{t('Tags')}</label>
+                  <input type="text" id="tags" name="tags" value={tags} placeholder={t('review, documentation, tests')} />
+                  <p class="help">{t('Separated by commas. They help people find your package.')}</p>
+                </div>
+              </div>
+            </section>
+            <div class="panel submit-bar">
+              <p>
+                {preview.scanBlocked
+                  ? t('Publication is not possible while the security check blocks every version.')
+                  : t('Published at once and visible to everyone. You can edit or delete it from "My packages".')}
+              </p>
+              <a class="button secondary" href="/publish">
+                {t('Start again')}
+              </a>
+              <button class="button large" type="submit" name="action" value="publish" disabled={preview.scanBlocked || !preview.nameAvailable ? true : undefined}>
+                {preview.listedAs ? t('Read {0} again', [preview.name]) : t('Publish {0}', [preview.name])}
+              </button>
+            </div>
+          </form>
+        )
+      }
+    </div>
+
+    <aside style="display:grid;gap:16px">
+      {
+        preview && (
+          <section class="panel side-card">
+            <h2>{t('Preview in the catalog')}</h2>
+            <article class="card" style="background:var(--bg)">
+              <div class="card-top">
+                <PackageIcon name={preview.name} />
+                <div>
+                  <h3>{preview.name}</h3>
+                  {user?.login && <span class="by">@{user.login}</span>}
+                </div>
+              </div>
+              <p>{preview.description ?? t('No description.')}</p>
+              <ToolList tools={preview.tools} label={t('Works with')} />
+            </article>
+          </section>
+        )
+      }
+      <section class="panel side-card">
+        <h2>{t('What happens next?')}</h2>
+        <ul class="next-steps">
+          <li>
+            <b>{t('New versions are automatic.')}</b> {t('Every version tag such as v1.2.0 is read within six hours, or at once with "Read the repository again".')}
+          </li>
+          <li>
+            <b>{t('Every version is checked.')}</b> {t('A blocked version is not published: the previous one stays, and you see why.')}
+          </li>
+          <li>
+            <b>{t('Reports.')}</b> {t('Anyone can report a package; the catalog team can take it down.')}
+          </li>
+        </ul>
+      </section>
+      <section class="panel side-card">
+        <h2>{t('What can be published?')}</h2>
+        <ul class="next-steps">
+          <li>{t('An Agenteca package (apm.yml with skills, agents, commands, hooks or MCP servers).')}</li>
+          <li>{t('A plugin for Claude Code, Codex or GitHub Copilot.')}</li>
+          <li>{t('A single skill: a folder with a SKILL.md file.')}</li>
+        </ul>
+        <p>
+          <a href="https://github.com/Agenteca/agenteca-registry/tree/main/examples/hello-agent" rel="noopener noreferrer">{t('See an example package')}</a>
+        </p>
+      </section>
+    </aside>
+  </div>
+</Base>

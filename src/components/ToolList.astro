@@ -1,0 +1,21 @@
+---
+import type { Tool } from '../lib/api';
+import { TOOL_LABELS } from '../lib/format';
+
+interface Props {
+  tools: Tool[];
+  label: string;
+}
+const { tools, label } = Astro.props;
+---
+
+<ul class="tools" aria-label={label}>
+  {
+    tools.map((tool) => (
+      <li class="tool">
+        <span class={`dot ${tool}`} aria-hidden="true" />
+        {TOOL_LABELS[tool]}
+      </li>
+    ))
+  }
+</ul>
