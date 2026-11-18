@@ -1,0 +1,227 @@
+---
+import Base from '../layouts/Base.astro';
+import { buildSkill, SKILL_LICENSES, type SkillDraft } from '../lib/skill-template';
+
+const { t } = Astro.locals.i18n;
+
+// The form of step 1 is sent to this same page, which writes the file: no JavaScript needed.
+let fields = { title: '', description: '', instructions: '', example: '', license: 'MIT' };
+let draft: SkillDraft | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  fields = {
+    title: String(form.get('title') ?? ''),
+    description: String(form.get('description') ?? ''),
+    instructions: String(form.get('instructions') ?? ''),
+    example: String(form.get('example') ?? ''),
+    license: String(form.get('license') ?? 'MIT'),
+  };
+  draft = buildSkill(fields);
+}
+const ready = draft && draft.problems.length === 0;
+const download = ready ? `data:text/markdown;charset=utf-8,${encodeURIComponent(draft!.text)}` : undefined;
+const problem = (field: 'title' | 'description' | 'instructions') => draft?.problems.includes(field);
+const steps = [
+  t('Write your skill'),
+  t('Try it with your assistant'),
+  t('Create your GitHub repository'),
+  t('Create a version'),
+  t('Publish it on Agenteca'),
+  t('Improve it'),
+];
+---
+
+<Base title={t('Build and publish your agent')} description={t('Create a skill for your AI assistant and share it, without writing code.')} current="guide">
+  <div class="wrap page-head">
+    <h1>{t('Build and publish your agent')}</h1>
+    <p>
+      {t('A skill is a set of instructions that your AI assistant follows when it needs them. You write it in plain words, then share it on Agenteca. No code, about fifteen minutes.')}
+    </p>
+    <ol class="chips" style="margin-top:18px">
+      {
+        steps.map((s, i) => (
+          <li>
+            <a class="badge accent" href={`#step-${i + 1}`}>
+              {i + 1}. {s}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="wrap two-columns">
+    <div>
+      <section class="panel step" id="step-1" aria-labelledby="step-1-title">
+        <header><span class="number">1</span><h2 id="step-1-title">{steps[0]}</h2></header>
+        <div class="inner">
+          <p>{t('Fill in these fields: the page writes the SKILL.md file for you. Write as if you were briefing a new colleague.')}</p>
+          <form method="post" action="/guide#step-1">
+            <div class="field">
+              <label for="title">{t('Name of your skill')}</label>
+              <input type="text" id="title" name="title" value={fields.title} maxlength="80" required placeholder={t('For example: Meeting notes')} aria-invalid={problem('title') ? 'true' : undefined} />
+              <p class="help">{t('Short and clear. It becomes the name of the package, in lowercase with dashes.')}</p>
+            </div>
+            <div class="field">
+              <label for="description">{t('What it does, and when to use it')}</label>
+              <textarea id="description" name="description" maxlength="500" required rows="2" placeholder={t('Turns a meeting transcript into clear notes. Use it when the user shares a transcript or asks for minutes.')} aria-invalid={problem('description') ? 'true' : undefined}>{fields.description}</textarea>
+              <p class="help">{t('One or two sentences. The assistant reads this to decide when to use your skill: say when it is useful.')}</p>
+            </div>
+            <div class="field">
+              <label for="instructions">{t('Instructions')}</label>
+              <textarea id="instructions" name="instructions" maxlength="8000" required rows="7" placeholder={t('1. Read the whole transcript. 2. List the decisions, then the tasks with who does what. 3. Keep it under one page.')} aria-invalid={problem('instructions') ? 'true' : undefined}>{fields.instructions}</textarea>
+              <p class="help">{t('Steps, rules, the tone to use, what to avoid. Numbered steps work well.')}</p>
+            </div>
+            <div class="field">
+              <label for="example">{t('An example (optional)')}</label>
+              <textarea id="example" name="example" maxlength="2000" rows="3" placeholder={t('What a good answer looks like.')}>{fields.example}</textarea>
+            </div>
+            <div class="field">
+              <label for="license">{t('License')}</label>
+              <select id="license" name="license">
+                {SKILL_LICENSES.map((l) => <option value={l} selected={fields.license === l}>{l}</option>)}
+              </select>
+              <p class="help">{t('It says what others may do with your skill. MIT is simple: anyone may use and adapt it, keeping your name.')}</p>
+            </div>
+            <div class="field">
+              <button class="button" type="submit">{t('Write my SKILL.md file')}</button>
+            </div>
+          </form>
+
+          {
+            draft && !ready && (
+              <div class="notice danger" role="alert">
+                <p>{t('Some fields are missing or too short: the name, a description of at least ten characters and instructions.')}</p>
+              </div>
+            )
+          }
+          {
+            ready && (
+              <div id="skill-file" tabindex="-1">
+                <div class="notice ok" role="status">
+                  <p>{t('Your file is ready. Download it, or copy its text.')}</p>
+                </div>
+                <div class="viewer panel">
+                  <header>
+                    <span class="mono">SKILL.md</span>
+                    <span class="end">
+                      <a class="button small" href={download} download="SKILL.md">
+                        {t('Download SKILL.md')}
+                      </a>
+                    </span>
+                  </header>
+                  <pre><code id="skill-text">{draft!.text}</code></pre>
+                </div>
+              </div>
+            )
+          }
+          <p class="hint">{t('Never put passwords, keys or personal data in a skill: it will be public.')}</p>
+        </div>
+      </section>
+
+      <section class="panel step" id="step-2" aria-labelledby="step-2-title">
+        <header><span class="number">2</span><h2 id="step-2-title">{steps[1]}</h2></header>
+        <div class="inner">
+          <p>{t('Before sharing it, check that your assistant uses it well. Put the file in a folder named after your skill, in one of these places of a project:')}</p>
+          <ul>
+            <li>
+              Claude Code: <code>.claude/skills/{draft?.name ?? 'my-skill'}/SKILL.md</code>
+            </li>
+            <li>
+              Codex, GitHub Copilot, Cursor: <code>.agents/skills/{draft?.name ?? 'my-skill'}/SKILL.md</code>
+            </li>
+          </ul>
+          <p>{t('Then ask your assistant for something that matches the description. If it does not use the skill, make the description more precise; if the result is not right, add steps or an example.')}</p>
+        </div>
+      </section>
+
+      <section class="panel step" id="step-3" aria-labelledby="step-3-title">
+        <header><span class="number">3</span><h2 id="step-3-title">{steps[2]}</h2></header>
+        <div class="inner">
+          <p>{t('GitHub hosts your skill for free. Everything is done in the browser:')}</p>
+          <ol>
+            <li>{t('Create a free account on github.com if you do not have one.')}</li>
+            <li>
+              <Fragment set:html={t('Open {0}github.com/new{1}. Give the repository the name of your skill, choose "Public", tick "Add a README file", then click "Create repository".', ['<a href="https://github.com/new" rel="noopener noreferrer">', '</a>'])} />
+            </li>
+            <li>{t('In the repository, click "Add file", then "Upload files". Drop your SKILL.md file, then click "Commit changes".')}</li>
+            <li>{t('Edit the README (pencil icon) to explain your skill in a few lines, for the people who will read it.')}</li>
+          </ol>
+          <p class="hint">{t('Your repository must contain SKILL.md at its root. To publish several skills from one repository, put each one in its own folder.')}</p>
+        </div>
+      </section>
+
+      <section class="panel step" id="step-4" aria-labelledby="step-4-title">
+        <header><span class="number">4</span><h2 id="step-4-title">{steps[3]}</h2></header>
+        <div class="inner">
+          <p>{t('A version freezes your skill as it is, so that people install exactly what was checked.')}</p>
+          <ol>
+            <li>{t('On the page of the repository, click "Create a new release" (on the right), or "Releases" then "Draft a new release".')}</li>
+            <li>{t('In "Choose a tag", type v1.0.0 and click "Create new tag".')}</li>
+            <li>{t('Give a title, for example "First version", then click "Publish release".')}</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="panel step" id="step-5" aria-labelledby="step-5-title">
+        <header><span class="number">5</span><h2 id="step-5-title">{steps[4]}</h2></header>
+        <div class="inner">
+          <p>{t('Sign in on Agenteca with your GitHub account, open "Publish a package", choose your repository and check it. If the security check passes, your skill is published at once.')}</p>
+          <p><a class="button" href="/publish">{t('Publish a package')}</a></p>
+        </div>
+      </section>
+
+      <section class="panel step" id="step-6" aria-labelledby="step-6-title">
+        <header><span class="number">6</span><h2 id="step-6-title">{steps[5]}</h2></header>
+        <div class="inner">
+          <p>{t('To change your skill, edit SKILL.md on GitHub (pencil icon), then create a new version: v1.1.0 for an improvement, v2.0.0 for a big change. Agenteca reads it within a few hours, and the people who installed it can update.')}</p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="faq-title">
+        <div class="section-head"><h2 id="faq-title">{t('Questions')}</h2></div>
+        <details class="panel side-card">
+          <summary><b>{t('Is it free?')}</b></summary>
+          <p>{t('Yes: GitHub, Agenteca and the publication are free for public skills.')}</p>
+        </details>
+        <details class="panel side-card">
+          <summary><b>{t('Who can see my skill?')}</b></summary>
+          <p>{t('Everyone: the repository is public, and the catalog shows every file before installation.')}</p>
+        </details>
+        <details class="panel side-card">
+          <summary><b>{t('What if the security check blocks it?')}</b></summary>
+          <p>{t('The page tells which file and which line. It is often invisible text pasted from elsewhere: retype the line, create a new version, and check again.')}</p>
+        </details>
+        <details class="panel side-card">
+          <summary><b>{t('Can I remove it later?')}</b></summary>
+          <p>{t('Yes, from "My packages". People who installed it keep their copy.')}</p>
+        </details>
+      </section>
+    </div>
+
+    <aside style="display:grid;gap:16px;align-content:start">
+      <section class="panel side-card">
+        <h2>{t('What you need')}</h2>
+        <ul class="next-steps">
+          <li>{t('An AI assistant: Claude Code, Codex, GitHub Copilot or Cursor.')}</li>
+          <li>{t('A free GitHub account.')}</li>
+          <li>{t('An idea of a task you explain often.')}</li>
+        </ul>
+      </section>
+      <section class="panel side-card">
+        <h2>{t('Tips for a good skill')}</h2>
+        <ul class="next-steps">
+          <li>{t('One skill, one job: several small skills work better than a big one.')}</li>
+          <li>{t('Say what to do, and what not to do.')}</li>
+          <li>{t('Give an example of a good result.')}</li>
+          <li>{t('Write in English if you want it used everywhere; the assistant answers in the language of the user.')}</li>
+        </ul>
+      </section>
+      <section class="panel side-card">
+        <h2>{t('Want to go further?')}</h2>
+        <p class="muted">{t('A package can also hold agents, commands and MCP servers. See an example package:')}</p>
+        <p><a href="https://github.com/Agenteca/agenteca-registry/tree/main/examples/hello-agent" rel="noopener noreferrer">hello-agent</a></p>
+      </section>
+    </aside>
+  </div>
+</Base>

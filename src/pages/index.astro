@@ -50,7 +50,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
 
 <Base title={q ? t('Search: {0}', [q]) : t('Catalog')} hero current="explore">
   <section class="hero wrap" slot="band" aria-labelledby="hero-title">
-    <a class="pill" href="/publish"><b>{t('New')}</b> {t('Publish your repository in two minutes with your GitHub account')}</a>
+    <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own agent without code, and share it')}</a>
     <h1 id="hero-title">
       <Fragment set:html={t('Find the agent your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
     </h1>

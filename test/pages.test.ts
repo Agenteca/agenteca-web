@@ -711,3 +711,40 @@ describe('langues', () => {
     expect((await page('/?lang=xx')).doc.documentElement.lang).toBe('fr');
   });
 });
+
+describe('guide for building an agent', () => {
+  it('explains the six steps and writes a SKILL.md from a form, without JavaScript', async () => {
+    const { status, doc, dom } = await page('/guide');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Créer et publier votre agent');
+    expect(doc.querySelectorAll('section.step')).toHaveLength(6);
+    expect(doc.querySelector('.site-nav a[aria-current="page"]')!.getAttribute('href')).toBe('/guide');
+    expect(await a11y(dom)).toEqual([]);
+
+    const done = await page('/guide', undefined, {
+      form: {
+        title: 'Comptes rendus de réunion',
+        description: 'Transforme une transcription en compte rendu clair.',
+        instructions: '1. Lire la transcription.\n2. Lister les décisions.',
+        example: '',
+        license: 'MIT',
+      },
+    });
+    const code = done.doc.getElementById('skill-text')!.textContent!;
+    expect(code).toContain('name: comptes-rendus-de-reunion');
+    expect(code).toContain('license: MIT');
+    const link = done.doc.querySelector('a[download="SKILL.md"]')!;
+    expect(
+      decodeURIComponent(link.getAttribute('href')!.replace('data:text/markdown;charset=utf-8,', '')),
+    ).toBe(code);
+    expect(text(done.doc.querySelector('#step-2'))).toContain(
+      '.claude/skills/comptes-rendus-de-reunion/SKILL.md',
+    );
+    expect(await a11y(done.dom)).toEqual([]);
+
+    const missing = await page('/guide', undefined, {
+      form: { title: '', description: 'x', instructions: '' },
+    });
+    expect(missing.doc.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});

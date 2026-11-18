@@ -9,7 +9,7 @@ interface Props {
   description?: string;
   /** The header sits on the coloured band of the home page, without the small search field. */
   hero?: boolean;
-  current?: 'explore' | 'publish' | 'mine' | 'moderation';
+  current?: 'explore' | 'publish' | 'guide' | 'mine' | 'moderation';
 }
 const { t, locale } = Astro.locals.i18n;
 const { user, theme } = Astro.locals;
@@ -31,6 +31,7 @@ const inLanguage = (code: string): string => {
 const nav = [
   { key: 'explore', href: '/', label: t('Explore') },
   { key: 'publish', href: '/publish', label: t('Publish a package') },
+  { key: 'guide', href: '/guide', label: t('Create an agent') },
   ...(user ? [{ key: 'mine', href: '/mine', label: t('My packages') }] : []),
   ...(user?.role === 'admin' ? [{ key: 'moderation', href: '/moderation', label: t('Moderation') }] : []),
 ];
