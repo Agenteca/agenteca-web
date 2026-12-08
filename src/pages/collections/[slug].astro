@@ -1,0 +1,142 @@
+---
+import CollectionIcon from '../../components/CollectionIcon.astro';
+import PackageCard from '../../components/PackageCard.astro';
+import Base from '../../layouts/Base.astro';
+import { api, ApiError, type CollectionDetail, type PackagePage, parseSort, SORTS } from '../../lib/api';
+import { collectionText, failureSentence, iconGradient, parsePage, sortLabel } from '../../lib/format';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const slug = String(Astro.params.slug ?? '');
+const params = Astro.url.searchParams;
+const sort = parseSort(params.get('sort'));
+const page = parsePage(params.get('page'));
+
+let collection: CollectionDetail | undefined;
+let result: PackagePage | undefined;
+let failure: { status: number; message: string } | undefined;
+try {
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) throw new ApiError(404, 'not_found');
+  [collection, result] = await Promise.all([
+    api.collection(slug, Astro.locals.token),
+    api.search({ collection: slug, sort, page }),
+  ]);
+} catch (e) {
+  failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
+  Astro.response.status = failure.status === 404 ? 404 : 502;
+}
+const text = collection ? collectionText(collection, locale) : undefined;
+const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
+const link = (p: number) => {
+  const qs = new URLSearchParams();
+  if (sort !== 'relevance') qs.set('sort', sort);
+  if (p > 1) qs.set('page', String(p));
+  const s = qs.toString();
+  return `/collections/${slug}${s ? `?${s}` : ''}#results`;
+};
+---
+
+<Base title={text?.title ?? t('Collection not found')} description={text?.description || undefined} current="explore">
+  {
+    failure && (
+      <div class="wrap page-head">
+        <h1>{failure.status === 404 ? t('Collection not found') : t('Catalog unreachable')}</h1>
+        <div class="notice danger" role="alert">
+          <p>{failure.status === 404 ? t('This collection does not exist, or no longer exists.') : `${failure.message} ${t('Try again in a moment.')}`}</p>
+        </div>
+        <p>
+          <a href="/">← {t('Back to the catalog')}</a>
+        </p>
+      </div>
+    )
+  }
+  {
+    collection && text && result && (
+      <>
+        <section class="collection-hero" style={`--tint:${iconGradient(collection.slug)}`} aria-labelledby="collection-title">
+          <div class="wrap">
+            <nav aria-label={t('Breadcrumb')}>
+              <ol class="crumbs">
+                <li>
+                  <a href="/">{t('Explore')}</a>
+                </li>
+                <li aria-hidden="true">›</li>
+                <li aria-current="page">{text.title}</li>
+              </ol>
+            </nav>
+            <div class="title-row">
+              <span class="collection-icon large">
+                <CollectionIcon icon={collection.icon} size={30} />
+              </span>
+              <div>
+                <h1 id="collection-title">{text.title}</h1>
+                {text.description && <p class="lead">{text.description}</p>}
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="wrap">
+          <section class="section" id="results" aria-labelledby="results-title">
+            <div class="section-head">
+              <div>
+                <h2 id="results-title">{plural(result.total, '{0} package|{0} packages')}</h2>
+                <p>{t('Chosen by the Agenteca team')}</p>
+              </div>
+              <form class="end filters" method="get" action="#results">
+                <label class="visually-hidden" for="sort">
+                  {t('Sort by')}
+                </label>
+                <select id="sort" name="sort" data-autosubmit>
+                  {SORTS.map((s) => (
+                    <option value={s} selected={sort === s}>
+                      {s === 'relevance' ? t('Order of the collection') : sortLabel(s, i18n)}
+                    </option>
+                  ))}
+                </select>
+                <button class="button secondary small" type="submit" data-autosubmit-button>
+                  {t('Sort')}
+                </button>
+              </form>
+            </div>
+            {result.total === 0 ? (
+              <div class="empty">
+                <p>{t('This collection is empty for now.')}</p>
+              </div>
+            ) : (
+              <ul class="grid">
+                {result.items.map((p) => (
+                  <li>
+                    <PackageCard pkg={p} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {pageCount > 1 && (
+              <nav class="pagination" aria-label={t('Result pages')}>
+                {page > 1 && (
+                  <a class="button secondary" href={link(page - 1)} rel="prev">
+                    {t('Previous page')}
+                  </a>
+                )}
+                <span>{t('Page {0} of {1}', [page, pageCount])}</span>
+                {page < pageCount && (
+                  <a class="button secondary" href={link(page + 1)} rel="next">
+                    {t('Next page')}
+                  </a>
+                )}
+              </nav>
+            )}
+          </section>
+        </div>
+      </>
+    )
+  }
+</Base>
+
+<script>
+  // Progressive enhancement: the sort applies as soon as it is chosen.
+  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]')) {
+    select.form?.querySelector<HTMLElement>('[data-autosubmit-button]')?.setAttribute('hidden', '');
+    select.addEventListener('change', () => select.form?.requestSubmit());
+  }
+</script>

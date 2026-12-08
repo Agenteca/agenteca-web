@@ -5,7 +5,7 @@ import { failureSentence, formatDate, refusalSentence, reportReasonLabel, status
 import { signInHref } from '../lib/session';
 
 const i18n = Astro.locals.i18n;
-const { t, locale } = i18n;
+const { t, plural, locale } = i18n;
 const { token, user } = Astro.locals;
 if (!token) return Astro.redirect(signInHref('/moderation'), 303);
 
@@ -17,6 +17,9 @@ if (user?.role === 'admin' && Astro.request.method === 'POST') {
     if (form.get('action') === 'dismiss') {
       await api.dismissReport(token, id);
       notice = { tone: 'ok', text: t('Report closed.') };
+    } else if (form.get('action') === 'hide-review') {
+      await api.setReviewHidden(token, Number(form.get('review')), true);
+      notice = { tone: 'ok', text: t('Review hidden. The reports about it are closed.') };
     } else if (form.get('action') === 'takedown') {
       const reason = String(form.get('reason') ?? '').trim();
       if (!reason) throw new Error('reason');
@@ -45,6 +48,7 @@ if (user?.role !== 'admin') {
   <div class="wrap page-head">
     <h1>{t('Moderation')}</h1>
     <p>{t('Reports sent by visitors. Taking a package down hides it from the catalog; its maintainer sees the reason.')}</p>
+    {user?.role === 'admin' && <p><a class="button secondary small" href="/moderation/collections">{t('Manage the collections')}</a></p>}
   </div>
   <div class="wrap">
     {user?.role !== 'admin' && <div class="notice danger" role="alert"><p>{t('This page is for the catalog team.')}</p></div>}
@@ -62,7 +66,28 @@ if (user?.role !== 'admin') {
               <strong>{reportReasonLabel(r.reason, i18n)}</strong> · {t('reported by {0} on {1}', [r.reporter ?? '—', formatDate(r.createdAt, locale)])}
             </p>
             {r.details && <p style="white-space:pre-wrap">{r.details}</p>}
+            {r.review && (
+              <blockquote class="reported-review">
+                <p>
+                  <strong>{r.review.author.login ? `@${r.review.author.login}` : t('Agenteca user')}</strong> · {plural(r.review.rating, '{0} star|{0} stars')}
+                  {r.review.hidden && <span class="badge danger">{t('Hidden')}</span>}
+                </p>
+                {r.review.body && <p style="white-space:pre-wrap">{r.review.body}</p>}
+              </blockquote>
+            )}
             <div class="row-actions" style="justify-content:flex-start;margin-top:10px">
+              {r.review ? (
+              <form method="post" style="display:flex;gap:6px;flex-wrap:wrap">
+                <input type="hidden" name="id" value={r.id} />
+                <input type="hidden" name="review" value={r.review.id} />
+                <button class="button danger small" type="submit" name="action" value="hide-review">
+                  {t('Hide the review')}
+                </button>
+                <button class="button secondary small" type="submit" name="action" value="dismiss">
+                  {t('Close without action')}
+                </button>
+              </form>
+              ) : (
               <form method="post" style="display:flex;gap:6px;flex-wrap:wrap">
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="package" value={r.package.id} />
@@ -75,6 +100,7 @@ if (user?.role !== 'admin') {
                   {t('Close without action')}
                 </button>
               </form>
+              )}
             </div>
           </li>
         ))

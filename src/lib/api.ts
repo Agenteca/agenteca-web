@@ -20,6 +20,12 @@ export interface Owner {
   avatarUrl: string | null;
 }
 
+export interface Rating {
+  /** Mean of the visible ratings (1 to 5), one decimal; null without any rating. */
+  average: number | null;
+  count: number;
+}
+
 export interface PackageItem {
   id: number;
   catalog: string;
@@ -38,6 +44,9 @@ export interface PackageItem {
   contents: ContentCounts;
   owner: Owner | null;
   featured: boolean;
+  /** Stars of the GitHub repository at the last check (null outside GitHub, or not checked yet). */
+  stars: number | null;
+  rating: Rating;
   installCommand: string;
   webUrl?: string;
   createdAt: string;
@@ -134,10 +143,75 @@ export interface Preview {
   skipped: Array<{ ref: string; reason: string }>;
 }
 
+export interface Review {
+  id: number;
+  rating: number;
+  body: string;
+  version: string | null;
+  author: Owner;
+  /** Hidden by a moderator: only its author and the moderators see it. */
+  hidden: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReviewPage {
+  summary: Rating & { distribution: number[] };
+  items: Review[];
+  total: number;
+  page: number;
+  pageSize: number;
+  mine: Review | null;
+}
+
+export const COLLECTION_ICONS = [
+  'code',
+  'pen',
+  'chart',
+  'megaphone',
+  'scale',
+  'school',
+  'briefcase',
+  'palette',
+  'shield',
+  'support',
+  'search',
+  'sparkles',
+] as const;
+export type CollectionIcon = (typeof COLLECTION_ICONS)[number];
+export const COLLECTION_LOCALES = ['fr', 'es', 'zh', 'hi'] as const;
+
+export interface Collection {
+  slug: string;
+  /** Title and description in English, the source language. */
+  title: string;
+  description: string;
+  translations: Partial<Record<(typeof COLLECTION_LOCALES)[number], { title: string; description: string }>>;
+  icon: CollectionIcon;
+  position: number;
+  packageCount: number;
+  preview: Array<{ id: number; name: string }>;
+}
+
+export interface CollectionDetail extends Collection {
+  packages: Array<{ id: number; name: string }>;
+}
+
+export interface CollectionInput {
+  title: string;
+  description: string;
+  translations: Collection['translations'];
+  icon: CollectionIcon;
+  position: number;
+  packages: number[];
+}
+
 export interface Report {
   id: number;
   package: { id: number; name: string; status: PackageStatus };
-  reason: 'malicious' | 'spam' | 'broken' | 'license' | 'other';
+  /** The review reported, when the report is about a review. */
+  review: Review | null;
+  reason: 'malicious' | 'spam' | 'broken' | 'license' | 'offensive' | 'other';
   details: string;
   status: 'open' | 'dismissed' | 'actioned';
   reporter: string | null;
@@ -145,6 +219,7 @@ export interface Report {
 }
 
 export const REPORT_REASONS: Report['reason'][] = ['malicious', 'spam', 'broken', 'license', 'other'];
+export const REVIEW_REPORT_REASONS: Report['reason'][] = ['offensive', 'spam', 'other'];
 
 /**
  * Why a call to the catalog failed. Pages turn `reason` into a sentence in the visitor's language;
@@ -170,7 +245,7 @@ interface CallOptions {
   base?: string;
   /** Session token of the visitor. */
   token?: string;
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Reading a repository can take a while. */
   timeoutMs?: number;
@@ -200,12 +275,18 @@ async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
   throw new ApiError(502, 'upstream_error', res.status, code, err.error?.message);
 }
 
-export type Sort = 'relevance' | 'updated' | 'name';
+export type Sort = 'relevance' | 'updated' | 'name' | 'stars' | 'rating' | 'trending';
+export const SORTS: Sort[] = ['relevance', 'trending', 'stars', 'rating', 'updated', 'name'];
+
+export function parseSort(value: string | null): Sort {
+  return value && (SORTS as string[]).includes(value) ? (value as Sort) : 'relevance';
+}
 
 export interface SearchParams {
   q?: string;
   tool?: Tool;
   tag?: string;
+  collection?: string;
   sort?: Sort;
   featured?: boolean;
   page?: number;
@@ -232,6 +313,7 @@ export const api = {
     if (p.q) qs.set('q', p.q);
     if (p.tool) qs.set('tool', p.tool);
     if (p.tag) qs.set('tag', p.tag);
+    if (p.collection) qs.set('collection', p.collection);
     if (p.sort) qs.set('sort', p.sort);
     if (p.featured) qs.set('featured', 'true');
     if (p.page) qs.set('page', String(p.page));
@@ -288,6 +370,28 @@ export const api = {
     call(`/api/v1/packages/${id}/remove`, { method: 'POST', token, body: { reason } }),
   restore: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/packages/${id}/restore`, { method: 'POST', token }),
+
+  reviews: (id: number, page = 1, token?: string): Promise<ReviewPage> =>
+    call(`/api/v1/packages/${id}/reviews?page=${page}`, token ? { token } : {}),
+  saveReview: (token: string, id: number, body: { rating: number; body: string }): Promise<Review> =>
+    call(`/api/v1/packages/${id}/reviews/mine`, { method: 'PUT', token, body }),
+  deleteReview: (token: string, id: number): Promise<unknown> =>
+    call(`/api/v1/packages/${id}/reviews/mine`, { method: 'DELETE', token }),
+  reportReview: (
+    token: string,
+    reviewId: number,
+    body: { reason: Report['reason']; details: string },
+  ): Promise<unknown> => call(`/api/v1/reviews/${reviewId}/reports`, { method: 'POST', token, body }),
+  setReviewHidden: (token: string, reviewId: number, hidden: boolean): Promise<Review> =>
+    call(`/api/v1/reviews/${reviewId}`, { method: 'PATCH', token, body: { hidden } }),
+
+  collections: (): Promise<{ items: Collection[] }> => call('/api/v1/collections'),
+  collection: (slug: string, token?: string): Promise<CollectionDetail> =>
+    call(`/api/v1/collections/${encodeURIComponent(slug)}`, token ? { token } : {}),
+  saveCollection: (token: string, slug: string, body: CollectionInput): Promise<CollectionDetail> =>
+    call(`/api/v1/collections/${encodeURIComponent(slug)}`, { method: 'PUT', token, body }),
+  deleteCollection: (token: string, slug: string): Promise<unknown> =>
+    call(`/api/v1/collections/${encodeURIComponent(slug)}`, { method: 'DELETE', token }),
 };
 
 let providersCache: { value: Providers; at: number } | undefined;

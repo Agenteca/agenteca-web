@@ -1,0 +1,37 @@
+---
+import type { Rating } from '../lib/api';
+import { compactNumber, ratingNumber, ratingSentence } from '../lib/format';
+
+interface Props {
+  rating: Rating;
+  /** Shows the number of ratings next to the mean. */
+  showCount?: boolean;
+  /** Shows the mean as a number next to the stars. */
+  showNumber?: boolean;
+  size?: 'small' | 'large';
+}
+const i18n = Astro.locals.i18n;
+const { rating, showCount = true, showNumber = true, size = 'small' } = Astro.props;
+const average = rating.average ?? 0;
+// Width of the filled stars, to the tenth.
+const fill = `${Math.max(0, Math.min(5, average)) * 20}%`;
+---
+
+{
+  rating.count > 0 && rating.average !== null && (
+    <span class={`rating ${size}`} title={ratingSentence(rating, i18n)}>
+      <span class="stars" aria-hidden="true">
+        <span class="stars-fill" style={`width:${fill}`}>★★★★★</span>★★★★★
+      </span>
+      <span class="visually-hidden">{ratingSentence(rating, i18n)}</span>
+      {
+        showNumber && (
+          <span aria-hidden="true">
+            <b>{ratingNumber(rating.average, i18n.locale)}</b>
+            {showCount && <span class="muted"> ({compactNumber(rating.count, i18n.locale)})</span>}
+          </span>
+        )
+      }
+    </span>
+  )
+}

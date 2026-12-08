@@ -1,0 +1,221 @@
+---
+import CollectionIcon from '../../components/CollectionIcon.astro';
+import Base from '../../layouts/Base.astro';
+import {
+  api,
+  type Collection,
+  COLLECTION_ICONS,
+  COLLECTION_LOCALES,
+  type CollectionIcon as Icon,
+  type CollectionInput,
+} from '../../lib/api';
+import { collectionText, failureSentence, refusalSentence } from '../../lib/format';
+import { LOCALE_NAMES } from '../../lib/i18n';
+import { signInHref } from '../../lib/session';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const { token, user } = Astro.locals;
+if (!token) return Astro.redirect(signInHref('/moderation/collections'), 303);
+const admin = user?.role === 'admin';
+
+const ICON_LABELS: Record<Icon, string> = {
+  code: t('Code'),
+  pen: t('Writing'),
+  chart: t('Data'),
+  megaphone: t('Marketing'),
+  scale: t('Law'),
+  school: t('Teaching'),
+  briefcase: t('Business'),
+  palette: t('Design'),
+  shield: t('Security'),
+  support: t('Customer support'),
+  search: t('Research'),
+  sparkles: t('General'),
+};
+
+interface Draft extends Omit<CollectionInput, 'packages'> {
+  slug: string;
+  names: string;
+}
+const empty: Draft = { slug: '', title: '', description: '', translations: {}, icon: 'sparkles', position: 0, names: '' };
+let draft: Draft | undefined;
+let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
+const editing = Astro.url.searchParams.get('edit');
+
+if (admin && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const field = (name: string, max: number) => String(form.get(name) ?? '').trim().slice(0, max);
+  const action = form.get('action');
+  const slug = field('slug', 63).toLowerCase();
+  try {
+    if (action === 'delete') {
+      await api.deleteCollection(token, slug);
+      notice = { tone: 'ok', text: t('Collection deleted.') };
+    } else {
+      const translations: Draft['translations'] = {};
+      for (const l of COLLECTION_LOCALES) {
+        const title = field(`title-${l}`, 80);
+        if (title) translations[l] = { title, description: field(`description-${l}`, 300) };
+      }
+      const icon = String(form.get('icon'));
+      draft = {
+        slug,
+        title: field('title', 80),
+        description: field('description', 300),
+        translations,
+        icon: (COLLECTION_ICONS as readonly string[]).includes(icon) ? (icon as Icon) : 'sparkles',
+        position: Math.max(0, Math.min(1000, Math.trunc(Number(form.get('position')) || 0))),
+        names: String(form.get('packages') ?? '').slice(0, 10_000),
+      };
+      if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) throw new Error('slug');
+      if (!draft.title) throw new Error('title');
+      // One package name per line, looked up among the published packages.
+      const names = [...new Set(draft.names.split('\n').map((n) => n.trim()).filter(Boolean))].slice(0, 200);
+      const ids: number[] = [];
+      const missing: string[] = [];
+      for (const name of names) {
+        const found = (await api.search({ q: name, pageSize: 50 })).items.find((p) => p.name === name);
+        if (found) ids.push(found.id);
+        else missing.push(name);
+      }
+      if (missing.length > 0) throw new Error(`missing:${missing.join(', ')}`);
+      const { slug: _s, names: _n, ...body } = draft;
+      await api.saveCollection(token, slug, { ...body, packages: ids });
+      notice = { tone: 'ok', text: t('Collection saved.') };
+      draft = undefined;
+    }
+  } catch (e) {
+    const m = e instanceof Error ? e.message : '';
+    notice = {
+      tone: 'danger',
+      text:
+        m === 'slug'
+          ? t('The address can only hold lowercase letters, digits and hyphens.')
+          : m === 'title'
+            ? t('Give the collection a title in English.')
+            : m.startsWith('missing:')
+              ? t('These packages were not found in the catalog: {0}', [m.slice('missing:'.length)])
+              : refusalSentence(e, i18n),
+    };
+  }
+}
+
+let collections: Collection[] = [];
+let failure: string | undefined;
+if (!admin) {
+  Astro.response.status = 403;
+} else {
+  try {
+    collections = (await api.collections()).items;
+    if (!draft && editing) {
+      const c = await api.collection(editing, token).catch(() => undefined);
+      if (c)
+        draft = {
+          slug: c.slug,
+          title: c.title,
+          description: c.description,
+          translations: c.translations,
+          icon: c.icon,
+          position: c.position,
+          names: c.packages.map((p) => p.name).join('\n'),
+        };
+    }
+  } catch (e) {
+    failure = failureSentence(e, i18n);
+    Astro.response.status = 502;
+  }
+}
+const form = draft ?? { ...empty, position: (collections.at(-1)?.position ?? -1) + 1 };
+const isNew = !collections.some((c) => c.slug === form.slug);
+---
+
+<Base title={t('Collections')} current="moderation">
+  <div class="wrap page-head">
+    <h1>{t('Collections')}</h1>
+    <p>{t('Selections of packages by profession or use, shown on the home page. Only published packages appear in them.')}</p>
+    <p><a href="/moderation">← {t('Moderation')}</a></p>
+  </div>
+  <div class="wrap">
+    {!admin && <div class="notice danger" role="alert"><p>{t('This page is for the catalog team.')}</p></div>}
+    {notice && <div class={`notice ${notice.tone}`} role="status"><p>{notice.text}</p></div>}
+    {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+    {
+      admin && !failure && (
+        <div class="two-columns">
+          <section aria-labelledby="list-title">
+            <h2 id="list-title">{t('Existing collections')}</h2>
+            {collections.length === 0 ? (
+              <div class="empty"><p>{t('No collection yet.')}</p></div>
+            ) : (
+              <ul class="status-list">
+                {collections.map((c) => (
+                  <li class="panel" style="padding:12px 16px;display:flex;gap:12px;align-items:center">
+                    <span class="collection-icon"><CollectionIcon icon={c.icon} /></span>
+                    <div style="flex:1;min-width:0">
+                      <strong>{collectionText(c, locale).title}</strong>
+                      <p class="muted" style="margin:0">
+                        {plural(c.packageCount, '{0} package|{0} packages')} · <span class="mono">/collections/{c.slug}</span>
+                      </p>
+                    </div>
+                    <a class="button secondary small" href={`/moderation/collections?edit=${c.slug}#editor`}>{t('Edit')}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p><a class="button secondary small" href="/moderation/collections#editor">{t('New collection')}</a></p>
+          </section>
+
+          <form class="panel step" method="post" id="editor" aria-labelledby="editor-title">
+            <div class="inner">
+              <h2 id="editor-title">{isNew ? t('New collection') : t('Edit "{0}"', [form.title])}</h2>
+              <div class="field">
+                <label for="slug">{t('Address')}</label>
+                <input type="text" id="slug" name="slug" required pattern="[a-z0-9][a-z0-9-]{0,62}" value={form.slug} readonly={!isNew} />
+                <p class="help">{t('Lowercase letters, digits and hyphens, for example "writing".')}</p>
+              </div>
+              <div class="field">
+                <label for="icon">{t('Icon')}</label>
+                <select id="icon" name="icon" class="select">
+                  {COLLECTION_ICONS.map((i) => <option value={i} selected={form.icon === i}>{ICON_LABELS[i]}</option>)}
+                </select>
+              </div>
+              <div class="field">
+                <label for="position">{t('Position on the home page')}</label>
+                <input id="position" name="position" type="number" min="0" max="1000" value={form.position} />
+              </div>
+              <fieldset class="field">
+                <legend>English</legend>
+                <label for="title">{t('Title')}</label>
+                <input type="text" id="title" name="title" required maxlength="80" value={form.title} />
+                <label for="description">{t('Description')}</label>
+                <input type="text" id="description" name="description" maxlength="300" value={form.description} />
+              </fieldset>
+              {COLLECTION_LOCALES.map((l) => (
+                <fieldset class="field">
+                  <legend>{LOCALE_NAMES[l]}</legend>
+                  <label for={`title-${l}`}>{t('Title')}</label>
+                  <input type="text" id={`title-${l}`} name={`title-${l}`} maxlength="80" lang={l} value={form.translations[l]?.title ?? ''} />
+                  <label for={`description-${l}`}>{t('Description')}</label>
+                  <input type="text" id={`description-${l}`} name={`description-${l}`} maxlength="300" lang={l} value={form.translations[l]?.description ?? ''} />
+                </fieldset>
+              ))}
+              <div class="field">
+                <label for="packages">{t('Packages, one name per line, in the order shown')}</label>
+                <textarea id="packages" name="packages" rows="8" class="mono">{form.names}</textarea>
+              </div>
+              <div class="row-actions" style="justify-content:flex-start">
+                <button class="button" type="submit" name="action" value="save">{t('Save the collection')}</button>
+                {!isNew && (
+                  <button class="button danger" type="submit" name="action" value="delete" formnovalidate>
+                    {t('Delete the collection')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+        </div>
+      )
+    }
+  </div>
+</Base>

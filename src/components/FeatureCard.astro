@@ -1,7 +1,9 @@
 ---
 import type { PackageItem } from '../lib/api';
 import { iconGradient } from '../lib/format';
+import GitHubStars from './GitHubStars.astro';
 import PackageIcon from './PackageIcon.astro';
+import RatingStars from './RatingStars.astro';
 import ToolList from './ToolList.astro';
 
 interface Props {
@@ -20,5 +22,11 @@ const { pkg } = Astro.props;
     {pkg.owner?.login && <span class="by">@{pkg.owner.login}</span>}
     <p>{pkg.description ?? t('No description.')}</p>
     <ToolList tools={pkg.tools} label={t('Works with')} />
+    {(pkg.rating.count > 0 || (pkg.stars ?? 0) > 0) && (
+      <div class="card-stats">
+        <RatingStars rating={pkg.rating} />
+        <GitHubStars stars={pkg.stars} />
+      </div>
+    )}
   </div>
 </article>

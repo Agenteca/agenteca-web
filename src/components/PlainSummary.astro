@@ -1,0 +1,78 @@
+---
+import type { Contents, Finding } from '../lib/api';
+import { scanSentence } from '../lib/format';
+
+interface Props {
+  contents: Contents;
+  findings: Finding[];
+  scanBlocked: boolean;
+  /** Link to the Security tab, where the programs it runs are listed. */
+  securityHref: string;
+}
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const { contents: c, findings, scanBlocked, securityHref } = Astro.props;
+const and = new Intl.ListFormat(locale, { type: 'conjunction' });
+
+const parts: string[] = [];
+if (c.skills.length) parts.push(plural(c.skills.length, '{0} skill|{0} skills'));
+if (c.agents.length) parts.push(plural(c.agents.length, '{0} agent|{0} agents'));
+if (c.commands.length) parts.push(plural(c.commands.length, '{0} command|{0} commands'));
+if (c.instructions.length) parts.push(plural(c.instructions.length, '{0} instruction|{0} instructions'));
+if (c.hooks.length) parts.push(plural(c.hooks.length, '{0} automation|{0} automations'));
+if (c.mcpServers.length) parts.push(plural(c.mcpServers.length, '{0} MCP server|{0} MCP servers'));
+
+/** What each kind of content is, in everyday words: only the kinds this package has. */
+const glossary: string[] = [];
+if (c.skills.length) glossary.push(t('Skills are instructions your assistant follows on its own when a task calls for them.'));
+if (c.agents.length) glossary.push(t('Agents are specialised assistants your tool can hand a task to.'));
+if (c.commands.length) glossary.push(t('Commands are shortcuts you type yourself in the conversation, starting with /.'));
+if (c.instructions.length) glossary.push(t('Instructions are rules your assistant keeps in mind in this project.'));
+if (c.hooks.length) glossary.push(t('Automations run a command by themselves at given moments, for example after each change.'));
+if (c.mcpServers.length)
+  glossary.push(t('MCP servers are small programs that give your assistant new abilities, such as reaching an online service.'));
+const executes = c.hooks.length + c.mcpServers.length;
+const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'info') ? 'warning' : 'ok';
+---
+
+<section class="panel plain" aria-labelledby="plain-title">
+  <h2 id="plain-title">{t('In short')}</h2>
+  <ul>
+    <li>
+      <span class="dot accent" aria-hidden="true">+</span>
+      <div>
+        <strong>{parts.length > 0 ? t('It adds {0} to your assistant.', [and.format(parts)]) : t('No primitive found.')}</strong>
+        {glossary.map((g) => <p>{g}</p>)}
+      </div>
+    </li>
+    <li>
+      <span class={`dot ${executes > 0 ? 'warning' : 'ok'}`} aria-hidden="true">{executes > 0 ? '!' : '✓'}</span>
+      <div>
+        {
+          executes > 0 ? (
+            <>
+              <strong>{plural(executes, 'It can start {0} program on your computer.|It can start {0} programs on your computer.')}</strong>
+              <p>
+                <a href={securityHref}>{t('See exactly what it runs before installing.')}</a>
+              </p>
+            </>
+          ) : (
+            <strong>{t('It only brings text: nothing runs on your computer.')}</strong>
+          )
+        }
+      </div>
+    </li>
+    <li>
+      <span class={`dot ${scanTone}`} aria-hidden="true">{scanTone === 'ok' ? '✓' : '!'}</span>
+      <div>
+        <strong>{scanSentence(findings, scanBlocked, i18n)}</strong>
+      </div>
+    </li>
+    <li>
+      <span class="dot" aria-hidden="true">↺</span>
+      <div>
+        <strong>{t('Nothing is written before you approve the list of files, and you can remove it in one step.')}</strong>
+      </div>
+    </li>
+  </ul>
+</section>

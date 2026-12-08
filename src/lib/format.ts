@@ -1,9 +1,12 @@
 import {
   ApiError,
+  type Collection,
   type ContentCounts,
   type Finding,
   type PackageStatus,
+  type Rating,
   type Report,
+  type Sort,
   type Tool,
 } from './api.js';
 import { HTML_LANG, type I18n, type Locale } from './i18n.js';
@@ -151,6 +154,7 @@ export function statusLabel(status: PackageStatus, { t }: I18n): string {
 
 export function reportReasonLabel(reason: Report['reason'], { t }: I18n): string {
   if (reason === 'malicious') return t('Dangerous or malicious');
+  if (reason === 'offensive') return t('Offensive or abusive');
   if (reason === 'spam') return t('Spam or misleading');
   if (reason === 'broken') return t('Does not work');
   if (reason === 'license') return t('License or copyright problem');
@@ -184,6 +188,12 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
       return t('Too many attempts. Try again later.');
     case 'GITHUB_ACCOUNT_REQUIRED':
       return t('Sign in with GitHub to add the repositories you maintain.');
+    case 'OWN_PACKAGE':
+      return t('You cannot rate a package you added.');
+    case 'NOT_PUBLISHED':
+      return t('Only published packages can be rated.');
+    case 'UNKNOWN_PACKAGE':
+      return t('Some packages of the list do not exist: {0}', [error.detail ?? '']);
     case 'PUBLICATION_REJECTED':
       return t('The publication was refused: {0}', [error.detail ?? '']);
     case 'FORBIDDEN':
@@ -192,4 +202,45 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
     default:
       return t('The catalog refused the request ({0}).', [error.code ?? error.status]);
   }
+}
+
+/** "1.2K", "15K": short number in the visitor's language. */
+export function compactNumber(n: number, locale: Locale): string {
+  return new Intl.NumberFormat(HTML_LANG[locale], { notation: 'compact', maximumFractionDigits: 1 }).format(
+    n,
+  );
+}
+
+/** "4.5": a mean rating in the visitor's language. */
+export function ratingNumber(average: number, locale: Locale): string {
+  return new Intl.NumberFormat(HTML_LANG[locale], {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(average);
+}
+
+/** "Rated 4.5 out of 5 (12 ratings)", for screen readers and tooltips. */
+export function ratingSentence(rating: Rating, i18n: I18n): string {
+  if (rating.average === null || rating.count === 0) return i18n.t('Not rated yet');
+  return i18n.plural(rating.count, 'Rated {1} out of 5 ({0} rating)|Rated {1} out of 5 ({0} ratings)', [
+    ratingNumber(rating.average, i18n.locale),
+  ]);
+}
+
+export function sortLabel(sort: Sort, { t }: I18n): string {
+  if (sort === 'trending') return t('Trending');
+  if (sort === 'stars') return t('Most stars on GitHub');
+  if (sort === 'rating') return t('Best rated');
+  if (sort === 'updated') return t('Recently updated');
+  if (sort === 'name') return t('Name');
+  return t('Relevance');
+}
+
+/** Title and description of a collection in the visitor's language, English otherwise. */
+export function collectionText(
+  c: Pick<Collection, 'title' | 'description' | 'translations'>,
+  locale: Locale,
+) {
+  const tr = locale === 'en' ? undefined : c.translations[locale];
+  return { title: tr?.title || c.title, description: tr?.description || c.description };
 }

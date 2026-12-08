@@ -36,6 +36,8 @@ const PACKAGES = [
     contents: COUNTS,
     owner: OWNER,
     featured: true,
+    stars: 1234,
+    rating: { average: 4.5, count: 2 },
     installCommand: 'ahub add acme/code-review#v1.2.0',
     createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
@@ -58,6 +60,8 @@ const PACKAGES = [
     contents: { ...COUNTS, skills: 0, commands: 0, instructions: 0, hooks: 0, mcpServers: 0 },
     owner: null,
     featured: false,
+    stars: null,
+    rating: { average: null, count: 0 },
     installCommand: 'ahub add acme/piege',
     createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
@@ -112,6 +116,26 @@ const USERS: Record<
     name: 'Root',
     avatarUrl: null,
   },
+};
+const COLLECTION = {
+  slug: 'writing',
+  title: 'Writing',
+  description: 'Write better, faster.',
+  translations: { fr: { title: 'Écriture', description: 'Écrire mieux, plus vite.' } },
+  icon: 'pen',
+  position: 0,
+  packageCount: 1,
+  preview: [{ id: 1, name: 'code-review' }],
+};
+const REVIEW = {
+  id: 5,
+  rating: 4,
+  body: 'Très utile <b>vraiment</b>',
+  version: '1.2.0',
+  author: { login: 'bob', name: 'Bob', avatarUrl: null },
+  hidden: false,
+  createdAt: '2026-11-12T10:00:00.000Z',
+  updatedAt: '2026-11-12T10:00:00.000Z',
 };
 /** Requests received by the fake API that change something, to check what the site sent. */
 const writes: Array<{ method: string; path: string; body: unknown }> = [];
@@ -169,6 +193,38 @@ function mockApi(): Promise<Server> {
         ? send(200, { items: [] })
         : send(403, { error: { code: 'FORBIDDEN', message: 'no' } });
     if (p === '/api/v1/tags') return send(200, { items: [{ tag: 'qualité', count: 1 }] });
+    if (p === '/api/v1/collections') return send(200, { items: [COLLECTION] });
+    if (p === '/api/v1/collections/writing') {
+      if (req.method === 'PUT')
+        return user?.role === 'admin'
+          ? send(200, { ...COLLECTION, ...body, packages: [{ id: 1, name: 'code-review' }] })
+          : send(403, { error: { code: 'FORBIDDEN', message: 'no' } });
+      return send(200, { ...COLLECTION, packages: [{ id: 1, name: 'code-review' }] });
+    }
+    if (p === '/api/v1/packages/1/reviews/mine' && req.method === 'PUT')
+      return user
+        ? send(200, {
+            ...REVIEW,
+            id: 9,
+            rating: body.rating,
+            body: body.body,
+            author: { login: user.login, name: user.name, avatarUrl: null },
+          })
+        : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
+    if (p === '/api/v1/packages/1/reviews')
+      return send(200, {
+        summary: { average: 4.5, count: 2, distribution: [0, 0, 0, 1, 1] },
+        items: [
+          REVIEW,
+          { ...REVIEW, id: 6, rating: 5, body: '', author: { login: null, name: null, avatarUrl: null } },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 10,
+        mine: null,
+      });
+    if (p === '/api/v1/reviews/5/reports')
+      return user ? send(201, { id: 3 }) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
     if (p === '/api/v1/packages' && req.method === 'POST') {
       if (body.source === 'alice/not-mine')
         return send(403, { error: { code: 'NOT_MAINTAINER', message: 'no' } });
@@ -644,6 +700,156 @@ describe('maintainers, reports and moderation', () => {
       body: 'reason=spam',
     });
     expect(res.status).toBe(403);
+  });
+});
+
+describe('ratings, reviews and collections', () => {
+  it('shows the rating and the GitHub stars on the cards, and the collections on the home page', async () => {
+    const { doc, dom } = await page('/');
+    const card = doc.querySelector('.grid .card')!;
+    expect(text(card.querySelector('.rating'))).toContain('Noté 4,5 sur 5 (2 notes)');
+    expect(text(card.querySelector('.gh-stars'))).toContain('1 234 étoiles sur GitHub');
+    const tile = doc.querySelector('.collections a')!;
+    expect(tile.getAttribute('href')).toBe('/collections/writing');
+    expect(text(tile)).toContain('Écriture');
+    expect(text(tile)).toContain('Écrire mieux, plus vite.');
+    expect([...doc.querySelectorAll('#sort option')].map((o) => o.getAttribute('value'))).toEqual([
+      'relevance',
+      'trending',
+      'stars',
+      'rating',
+      'updated',
+      'name',
+    ]);
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('shows a collection with its packages', async () => {
+    const { status, doc, dom } = await page('/collections/writing');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Écriture');
+    expect(doc.querySelectorAll('.grid .card').length).toBeGreaterThan(0);
+    expect(await a11y(dom)).toEqual([]);
+    expect((await page('/collections/nothing')).status).toBe(404);
+    expect((await page('/collections/BAD%20slug')).status).toBe(404);
+  });
+
+  it('sums the package up in plain words', async () => {
+    const { doc } = await page('/packages/1');
+    const plain = doc.querySelector('.plain')!;
+    expect(text(plain.querySelector('h2'))).toBe('En bref');
+    expect(text(plain)).toContain(
+      'Il ajoute 1 skill, 1 agent, 1 commande, 1 instruction, 1 automatisme et 1 serveur MCP à votre assistant.',
+    );
+    expect(text(plain)).toContain('Il peut lancer 2 programmes sur votre ordinateur.');
+    const two = await page('/packages/2');
+    expect(text(two.doc.querySelector('.plain'))).toContain('Il n’apporte que du texte');
+  });
+
+  it('lists the reviews, as text, and lets a signed-in visitor rate the package', async () => {
+    const anon = await page('/packages/1?tab=reviews');
+    expect(anon.status).toBe(200);
+    expect(text(anon.doc.querySelector('.review-summary .big'))).toBe('4,5');
+    const reviews = anon.doc.querySelectorAll('.review');
+    expect(reviews).toHaveLength(2);
+    expect(text(reviews[0]!.querySelector('.body'))).toBe('Très utile <b>vraiment</b>');
+    expect(reviews[0]!.querySelector('.body b')).toBeNull();
+    expect(text(reviews[1]!.querySelector('header strong'))).toBe('Utilisateur Agenteca');
+    expect(anon.doc.querySelector('a[href^="/auth/github?next="]')).not.toBeNull();
+    expect(anon.doc.querySelector('.review-form')).toBeNull();
+    expect(await a11y(anon.dom)).toEqual([]);
+
+    const signed = await page('/packages/1?tab=reviews', undefined, { cookie: ALICE });
+    expect(signed.doc.querySelectorAll('.stars-choice input[type="radio"]')).toHaveLength(5);
+    expect(await a11y(signed.dom)).toEqual([]);
+    writes.length = 0;
+    const sent = await page('/packages/1?tab=reviews', undefined, {
+      cookie: ALICE,
+      form: { action: 'review', rating: '4', body: 'Bien pour relire' },
+    });
+    expect(text(sent.doc.querySelector('.notice.ok'))).toBe('Merci, votre avis est publié.');
+    expect(writes).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/v1/packages/1/reviews/mine',
+        body: { rating: 4, body: 'Bien pour relire' },
+      },
+    ]);
+    const noStars = await page('/packages/1?tab=reviews', undefined, {
+      cookie: ALICE,
+      form: { action: 'review', body: 'sans note' },
+    });
+    expect(text(noStars.doc.querySelector('.notice.danger'))).toBe('Choisissez un nombre d’étoiles.');
+  });
+
+  it('sends a report about a review', async () => {
+    writes.length = 0;
+    const sent = await page('/packages/1/report?review=5', undefined, {
+      cookie: ALICE,
+      form: { reason: 'offensive', details: '' },
+    });
+    expect(text(sent.doc.querySelector('h1'))).toBe('Signaler un avis');
+    expect(text(sent.doc.querySelector('.notice.ok'))).toContain('Merci');
+    expect(writes).toEqual([
+      { method: 'POST', path: '/api/v1/reviews/5/reports', body: { reason: 'offensive', details: '' } },
+    ]);
+    // A review cannot be reported as a license problem.
+    const form = await page('/packages/1/report?review=5', undefined, { cookie: ALICE });
+    expect(
+      [...form.doc.querySelectorAll('input[name="reason"]')].map((i) => i.getAttribute('value')),
+    ).toEqual(['offensive', 'spam', 'other']);
+  });
+
+  it('lets the catalog team edit the collections', async () => {
+    expect((await page('/moderation/collections', undefined, { cookie: ALICE })).status).toBe(403);
+    const edit = await page('/moderation/collections?edit=writing', undefined, { cookie: ROOT });
+    expect(edit.status).toBe(200);
+    expect((edit.doc.getElementById('title-fr') as HTMLInputElement).value).toBe('Écriture');
+    expect(edit.doc.getElementById('packages')!.textContent).toBe('code-review');
+    expect(await a11y(edit.dom)).toEqual([]);
+
+    writes.length = 0;
+    const saved = await page('/moderation/collections', undefined, {
+      cookie: ROOT,
+      form: {
+        action: 'save',
+        slug: 'writing',
+        icon: 'pen',
+        position: '0',
+        title: 'Writing',
+        description: 'Write better.',
+        'title-fr': 'Écriture',
+        'description-fr': 'Écrire mieux.',
+        packages: 'code-review\n',
+      },
+    });
+    expect(text(saved.doc.querySelector('.notice.ok'))).toBe('Collection enregistrée.');
+    expect(writes).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/v1/collections/writing',
+        body: {
+          title: 'Writing',
+          description: 'Write better.',
+          translations: { fr: { title: 'Écriture', description: 'Écrire mieux.' } },
+          icon: 'pen',
+          position: 0,
+          packages: [1],
+        },
+      },
+    ]);
+    const missing = await page('/moderation/collections', undefined, {
+      cookie: ROOT,
+      form: {
+        action: 'save',
+        slug: 'writing',
+        icon: 'pen',
+        position: '0',
+        title: 'Writing',
+        packages: 'inconnu',
+      },
+    });
+    expect(text(missing.doc.querySelector('.notice.danger'))).toContain('inconnu');
   });
 });
 

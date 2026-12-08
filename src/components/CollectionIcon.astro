@@ -1,0 +1,29 @@
+---
+import type { CollectionIcon } from '../lib/api';
+
+interface Props {
+  icon: CollectionIcon;
+  size?: number;
+}
+const { icon, size = 22 } = Astro.props;
+/** Outline icons (24×24 grid, 2px stroke), one per kind of collection. */
+const PATHS: Record<CollectionIcon, string> = {
+  code: 'm8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16',
+  pen: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  megaphone: 'M3 10v4h3l7 4V6L6 10zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12',
+  scale: 'M12 4v16M7 20h10M5 8h14M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z',
+  school: 'm2 9 10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',
+  briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  palette:
+    'M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.2-4-7.5-9-7.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
+  shield: 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
+  support: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3zM20 19c0 1.5-2 2.5-5 2.5',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  sparkles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+};
+---
+
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d={PATHS[icon] ?? PATHS.sparkles}></path>
+</svg>

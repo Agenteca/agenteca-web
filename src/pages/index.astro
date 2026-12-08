@@ -1,25 +1,26 @@
 ---
+import CollectionIcon from '../components/CollectionIcon.astro';
 import FeatureCard from '../components/FeatureCard.astro';
 import PackageCard from '../components/PackageCard.astro';
 import Base from '../layouts/Base.astro';
-import { api, type PackageItem, type PackagePage, searchQuery, type Sort, TOOLS } from '../lib/api';
-import { failureSentence, parsePage, parseTool, TOOL_LABELS } from '../lib/format';
+import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, TOOLS } from '../lib/api';
+import { collectionText, failureSentence, iconGradient, parsePage, parseTool, sortLabel, TOOL_LABELS } from '../lib/format';
 
 const i18n = Astro.locals.i18n;
-const { t, plural } = i18n;
+const { t, plural, locale } = i18n;
 
 const params = Astro.url.searchParams;
 const q = (params.get('q') ?? '').trim().slice(0, 200);
 const tool = parseTool(params.get('tool'));
 const tag = (params.get('tag') ?? '').trim().slice(0, 40) || undefined;
-const sortParam = params.get('sort');
-const sort: Sort = sortParam === 'updated' || sortParam === 'name' ? sortParam : 'relevance';
+const sort = parseSort(params.get('sort'));
 const page = parsePage(params.get('page'));
 const filtered = q !== '' || tool !== undefined || tag !== undefined;
 
 let result: PackagePage | undefined;
 let featured: PackageItem[] = [];
 let tags: Array<{ tag: string; count: number }> = [];
+let collections: Collection[] = [];
 const toolCounts: Partial<Record<string, number>> = {};
 let total = 0;
 let failure: string | undefined;
@@ -33,9 +34,14 @@ try {
   total = all.total;
   TOOLS.forEach((name, i) => (toolCounts[name] = perTool[i]!.total));
   if (!filtered && page === 1) {
-    const [top, usage] = await Promise.all([api.search({ featured: true, pageSize: 3 }), api.tags()]);
+    const [top, usage, sets] = await Promise.all([
+      api.search({ featured: true, pageSize: 3 }),
+      api.tags(),
+      api.collections().catch(() => ({ items: [] as Collection[] })),
+    ]);
     featured = top.items;
     tags = usage.items.slice(0, 6);
+    collections = sets.items.filter((x) => x.packageCount > 0);
   }
 } catch (e) {
   failure = failureSentence(e, i18n);
@@ -120,6 +126,36 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
     }
 
     {
+      collections.length > 0 && (
+        <section class="section" aria-labelledby="collections-title">
+          <div class="section-head">
+            <div>
+              <h2 id="collections-title">{t('For your job')}</h2>
+              <p>{t('Ready-made selections, chosen and tried by the Agenteca team')}</p>
+            </div>
+          </div>
+          <ul class="collections">
+            {collections.map((x) => {
+              const text = collectionText(x, locale);
+              return (
+                <li>
+                  <a href={`/collections/${x.slug}`} style={`--tint:${iconGradient(x.slug)}`}>
+                    <span class="collection-icon">
+                      <CollectionIcon icon={x.icon} />
+                    </span>
+                    <b>{text.title}</b>
+                    {text.description && <span class="desc">{text.description}</span>}
+                    <span class="count">{plural(x.packageCount, '{0} package|{0} packages')}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+
+    {
       tags.length > 0 && (
         <section class="section" aria-labelledby="usage-title">
           <div class="section-head">
@@ -161,15 +197,11 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
                 {t('Sort by')}
               </label>
               <select id="sort" name="sort" data-autosubmit>
-                <option value="relevance" selected={sort === 'relevance'}>
-                  {t('Relevance')}
-                </option>
-                <option value="updated" selected={sort === 'updated'}>
-                  {t('Recently updated')}
-                </option>
-                <option value="name" selected={sort === 'name'}>
-                  {t('Name')}
-                </option>
+                {SORTS.map((s) => (
+                  <option value={s} selected={sort === s}>
+                    {sortLabel(s, i18n)}
+                  </option>
+                ))}
               </select>
               <button class="button secondary small" type="submit" data-autosubmit-button>
                 {t('Sort')}

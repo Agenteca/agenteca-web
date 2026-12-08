@@ -1,0 +1,22 @@
+---
+import { compactNumber } from '../lib/format';
+
+interface Props {
+  stars: number | null;
+}
+const { plural, locale } = Astro.locals.i18n;
+const { stars } = Astro.props;
+---
+
+{
+  // A repository without stars yet says nothing useful: nothing is shown.
+  stars !== null && stars > 0 && (
+    <span class="gh-stars" title={plural(stars, '{0} star on GitHub|{0} stars on GitHub')}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+      </svg>
+      <span aria-hidden="true">{compactNumber(stars, locale)}</span>
+      <span class="visually-hidden">{plural(stars, '{0} star on GitHub|{0} stars on GitHub')}</span>
+    </span>
+  )
+}

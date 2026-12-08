@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { api, ApiError, type PackageItem, REPORT_REASONS, type Report } from '../../../lib/api';
+import { api, ApiError, type PackageItem, REPORT_REASONS, type Report, REVIEW_REPORT_REASONS } from '../../../lib/api';
 import { failureSentence, refusalSentence, reportReasonLabel } from '../../../lib/format';
 import { signInHref } from '../../../lib/session';
 
@@ -8,7 +8,13 @@ const i18n = Astro.locals.i18n;
 const { t } = i18n;
 const { token } = Astro.locals;
 const id = Number(Astro.params.id);
-if (!token) return Astro.redirect(signInHref(`/packages/${id}/report`), 303);
+// A review of the package, rather than the package itself.
+const reviewParam = Astro.url.searchParams.get('review');
+const reviewId = reviewParam && /^[1-9][0-9]{0,9}$/.test(reviewParam) ? Number(reviewParam) : undefined;
+const here = `/packages/${id}/report${reviewId ? `?review=${reviewId}` : ''}`;
+if (!token) return Astro.redirect(signInHref(here), 303);
+const reasons = reviewId ? REVIEW_REPORT_REASONS : REPORT_REASONS;
+const back = reviewId ? `/packages/${id}?tab=reviews#tabs` : `/packages/${id}`;
 
 let pkg: PackageItem | undefined;
 let problem: string | undefined;
@@ -26,13 +32,14 @@ if (pkg && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const r = String(form.get('reason') ?? '');
   details = String(form.get('details') ?? '').slice(0, 2000);
-  if (!(REPORT_REASONS as string[]).includes(r)) {
+  if (!(reasons as string[]).includes(r)) {
     problem = t('Choose a reason.');
     Astro.response.status = 400;
   } else {
     reason = r as Report['reason'];
     try {
-      await api.report(token, id, { reason, details });
+      if (reviewId) await api.reportReview(token, reviewId, { reason, details });
+      else await api.report(token, id, { reason, details });
       sent = true;
     } catch (e) {
       problem = refusalSentence(e, i18n);
@@ -42,10 +49,18 @@ if (pkg && Astro.request.method === 'POST') {
 }
 ---
 
-<Base title={t('Report a package')}>
+<Base title={reviewId ? t('Report a review') : t('Report a package')}>
   <div class="wrap page-head">
-    <h1>{t('Report a package')}</h1>
-    {pkg && <p>{t('Tell the catalog team what is wrong with {0}. Reports are read by people.', [pkg.name])}</p>}
+    <h1>{reviewId ? t('Report a review') : t('Report a package')}</h1>
+    {
+      pkg && (
+        <p>
+          {reviewId
+            ? t('Tell the catalog team what is wrong with this review of {0}. Reports are read by people.', [pkg.name])
+            : t('Tell the catalog team what is wrong with {0}. Reports are read by people.', [pkg.name])}
+        </p>
+      )
+    }
   </div>
   <div class="wrap">
     {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
@@ -53,7 +68,7 @@ if (pkg && Astro.request.method === 'POST') {
       sent ? (
         <div class="notice ok" role="status">
           <p>{t('Thank you. The catalog team will look at your report.')}</p>
-          <p><a href={`/packages/${id}`}>{t('Back to the package')}</a></p>
+          <p><a href={back}>{t('Back to the package')}</a></p>
         </div>
       ) : (
         pkg && (
@@ -61,7 +76,7 @@ if (pkg && Astro.request.method === 'POST') {
             <div class="inner">
               <fieldset class="field">
                 <legend>{t('What is the problem?')}</legend>
-                {REPORT_REASONS.map((r) => (
+                {reasons.map((r) => (
                   <label style="display:flex;gap:8px;align-items:center;margin:6px 0">
                     <input type="radio" name="reason" value={r} required checked={reason === r} /> {reportReasonLabel(r, i18n)}
                   </label>
@@ -74,7 +89,7 @@ if (pkg && Astro.request.method === 'POST') {
               </div>
               <div class="field">
                 <button class="button" type="submit">{t('Send the report')}</button>
-                <a class="button secondary" href={`/packages/${id}`}>{t('Cancel')}</a>
+                <a class="button secondary" href={back}>{t('Cancel')}</a>
               </div>
             </div>
           </form>

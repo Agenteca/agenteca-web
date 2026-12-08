@@ -42,6 +42,9 @@ const UI_PAIRS: Array<[string, string]> = [
   ['control-border', 'surface-2'],
   ['focus', 'bg'],
   ['focus', 'surface'],
+  ['star', 'bg'],
+  ['star', 'surface'],
+  ['star', 'surface-2'],
 ];
 
 describe('contrastes WCAG AA', () => {
