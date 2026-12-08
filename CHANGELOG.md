@@ -14,10 +14,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 - "In short" box on each package page: what the package adds, explained in everyday words, whether it can start programs on the computer, the result of the security check.
 - Ratings and reviews: a Reviews tab with the mean, the distribution and the reviews (shown as plain text); signed-in visitors rate a package from 1 to 5 stars and can write a review, edit it or delete it; reviews can be reported, and administrators hide them from the package page or the moderation page.
 - GitHub stars and ratings on the cards and the package page; sorting by trend, GitHub stars and rating.
+- Install counts reported by `ahub` on the cards and the package page, and sorting by most installed.
+- A Privacy page (`/privacy`), linked from every page: install counts, account data and cookies.
 - Collections by profession or use on the home page, a page per collection (`/collections/<slug>`), and a page where administrators edit them with their titles in the five languages (`/moderation/collections`).
 
 ### Changed
 
+- Page titles keep the side margin of the page, aligned with its content.
 - Cross-site form check done by the site against `AGENTECA_SITE_URL` (Astro's own check refused every form behind a proxy).
 
 ## [0.1.0] - 2026-11-10

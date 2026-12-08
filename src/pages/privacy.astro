@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+
+const { t } = Astro.locals.i18n;
+---
+
+<Base title={t('Privacy')} description={t('What Agenteca knows about you, and why.')} current="privacy">
+  <div class="wrap page-head">
+    <h1>{t('Privacy')}</h1>
+    <p>{t('Agenteca collects as little as it can. Here is everything it knows about you, and why.')}</p>
+  </div>
+
+  <div class="wrap">
+    <div class="prose">
+      <section aria-labelledby="installs">
+        <h2 id="installs">{t('Install counts')}</h2>
+        <p>
+          {
+            t(
+              'When you install a package with ahub or an Agenteca extension, the catalog receives the package name, its version and the target tool. No identifier, no IP address kept, nothing about your project. These numbers are only used to show the number of installs. To turn it off: ahub config set install-count off.',
+            )
+          }
+        </p>
+        <ul>
+          <li>{t('The first time, ahub explains this and sends nothing: counting starts with the next install.')}</li>
+          <li>{t('It is also off when the DO_NOT_TRACK variable is set, and in continuous integration.')}</li>
+          <li>{t('Only the catalog that lists the package is told. The catalog keeps a total per package, day and tool.')}</li>
+          <li>
+            {
+              t(
+                'So that one computer is not counted many times, the catalog recognises it for one day by its address, in memory only: the address is never written down.',
+              )
+            }
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="account">
+        <h2 id="account">{t('Your account')}</h2>
+        <p>
+          {
+            t(
+              'You sign in with GitHub. Agenteca keeps your GitHub login, display name, profile picture and account number, and the no-reply address GitHub gives every account, never your personal email address. It asks GitHub for no permission beyond your public profile.',
+            )
+          }
+        </p>
+        <ul>
+          <li>{t('The packages you add, your reviews and your reports are linked to your account. Reviews are public, with your login.')}</li>
+          <li>{t('To check that you maintain a repository, the GitHub access given at sign-in is kept in memory for one hour at most, never written down.')}</li>
+          <li>{t('The server records actions such as sign-ins, publications and moderation, to deal with abuse.')}</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="cookies">
+        <h2 id="cookies">{t('Cookies')}</h2>
+        <p>
+          {
+            t(
+              'The site only sets the cookies it needs: your session while you are signed in, a short-lived one during the GitHub sign-in, your language and your theme. No advertising, no audience measurement, no tracking. Profile pictures are loaded from GitHub.',
+            )
+          }
+        </p>
+      </section>
+    </div>
+  </div>
+</Base>

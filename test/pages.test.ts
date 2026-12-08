@@ -38,6 +38,7 @@ const PACKAGES = [
     featured: true,
     stars: 1234,
     rating: { average: 4.5, count: 2 },
+    installs: 5678,
     installCommand: 'ahub add acme/code-review#v1.2.0',
     createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
@@ -62,6 +63,7 @@ const PACKAGES = [
     featured: false,
     stars: null,
     rating: { average: null, count: 0 },
+    installs: 0,
     installCommand: 'ahub add acme/piege',
     createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
@@ -704,11 +706,16 @@ describe('maintainers, reports and moderation', () => {
 });
 
 describe('ratings, reviews and collections', () => {
-  it('shows the rating and the GitHub stars on the cards, and the collections on the home page', async () => {
+  it('shows the rating, the GitHub stars and the installs on the cards, and the collections on the home page', async () => {
     const { doc, dom } = await page('/');
     const card = doc.querySelector('.grid .card')!;
     expect(text(card.querySelector('.rating'))).toContain('Noté 4,5 sur 5 (2 notes)');
     expect(text(card.querySelector('.gh-stars'))).toContain('1 234 étoiles sur GitHub');
+    expect(text(card.querySelector('.install-count'))).toContain('5 678 installations');
+    // A package without installs shows no count.
+    expect(
+      [...doc.querySelectorAll('.grid .card')].filter((c) => c.querySelector('.install-count')),
+    ).toHaveLength(1);
     const tile = doc.querySelector('.collections a')!;
     expect(tile.getAttribute('href')).toBe('/collections/writing');
     expect(text(tile)).toContain('Écriture');
@@ -716,6 +723,7 @@ describe('ratings, reviews and collections', () => {
     expect([...doc.querySelectorAll('#sort option')].map((o) => o.getAttribute('value'))).toEqual([
       'relevance',
       'trending',
+      'installs',
       'stars',
       'rating',
       'updated',
@@ -915,6 +923,21 @@ describe('langues', () => {
     const res = await fetch(`${base}/`, { headers: { 'accept-language': 'fr', cookie: 'lang=hi' } });
     expect(await res.text()).toContain('<html lang="hi"');
     expect((await page('/?lang=xx')).doc.documentElement.lang).toBe('fr');
+  });
+});
+
+describe('privacy', () => {
+  it('says what is collected, linked from every page', async () => {
+    const home = await page('/');
+    expect(home.doc.querySelector('.site-footer a[href="/privacy"]')!.textContent).toBe('Confidentialité');
+    const { status, doc, dom } = await page('/privacy');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Confidentialité');
+    const body = text(doc.querySelector('main'));
+    expect(body).toContain('le catalogue reçoit le nom du paquet, sa version et l’outil visé');
+    expect(body).toContain('ahub config set install-count off');
+    expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/privacy');
+    expect(await a11y(dom)).toEqual([]);
   });
 });
 

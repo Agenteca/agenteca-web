@@ -2,6 +2,7 @@
 import type { PackageItem } from '../lib/api';
 import { timeAgo } from '../lib/format';
 import GitHubStars from './GitHubStars.astro';
+import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
 import RatingStars from './RatingStars.astro';
 import ScanBadge from './ScanBadge.astro';
@@ -29,6 +30,7 @@ const { pkg, headingLevel: Heading = 'h3' } = Astro.props;
     <ScanBadge scan={pkg.scan} />
     <RatingStars rating={pkg.rating} />
     <GitHubStars stars={pkg.stars} />
+    <InstallCount installs={pkg.installs} />
     <span class="end">{timeAgo(pkg.updatedAt, locale)}</span>
   </div>
 </article>

@@ -1,5 +1,6 @@
 ---
 import GitHubStars from '../../components/GitHubStars.astro';
+import InstallCount from '../../components/InstallCount.astro';
 import PackageIcon from '../../components/PackageIcon.astro';
 import PlainSummary from '../../components/PlainSummary.astro';
 import RatingStars from '../../components/RatingStars.astro';
@@ -259,6 +260,12 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
                     {pkg.stars !== null && pkg.stars > 0 && (
                       <>
                         <GitHubStars stars={pkg.stars} />
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    {pkg.installs > 0 && (
+                      <>
+                        <InstallCount installs={pkg.installs} />
                         <span aria-hidden="true">·</span>
                       </>
                     )}

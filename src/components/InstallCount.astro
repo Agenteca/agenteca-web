@@ -1,0 +1,22 @@
+---
+import { compactNumber } from '../lib/format';
+
+interface Props {
+  installs: number;
+}
+const { plural, locale } = Astro.locals.i18n;
+const { installs } = Astro.props;
+---
+
+{
+  // No install reported yet: nothing is shown.
+  installs > 0 && (
+    <span class="install-count" title={plural(installs, '{0} install|{0} installs')}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+      </svg>
+      <span aria-hidden="true">{compactNumber(installs, locale)}</span>
+      <span class="visually-hidden">{plural(installs, '{0} install|{0} installs')}</span>
+    </span>
+  )
+}

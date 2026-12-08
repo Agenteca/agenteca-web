@@ -47,6 +47,8 @@ export interface PackageItem {
   /** Stars of the GitHub repository at the last check (null outside GitHub, or not checked yet). */
   stars: number | null;
   rating: Rating;
+  /** Installs reported by ahub: an anonymous total. */
+  installs: number;
   installCommand: string;
   webUrl?: string;
   createdAt: string;
@@ -275,8 +277,8 @@ async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
   throw new ApiError(502, 'upstream_error', res.status, code, err.error?.message);
 }
 
-export type Sort = 'relevance' | 'updated' | 'name' | 'stars' | 'rating' | 'trending';
-export const SORTS: Sort[] = ['relevance', 'trending', 'stars', 'rating', 'updated', 'name'];
+export type Sort = 'relevance' | 'updated' | 'name' | 'stars' | 'rating' | 'trending' | 'installs';
+export const SORTS: Sort[] = ['relevance', 'trending', 'installs', 'stars', 'rating', 'updated', 'name'];
 
 export function parseSort(value: string | null): Sort {
   return value && (SORTS as string[]).includes(value) ? (value as Sort) : 'relevance';

@@ -1357,8 +1357,10 @@ aside.side {
 
 /* --- Forms (publish, edit, report) ----------------------------------------- */
 
+/* Vertical padding only: the side padding of .wrap keeps the title aligned with the content. */
 .page-head {
-  padding: 40px 0 24px;
+  padding-top: 40px;
+  padding-bottom: 24px;
 }
 .page-head h1 {
   margin: 0 0 8px;
@@ -1684,6 +1686,13 @@ fieldset {
   color: var(--text);
   font-weight: 650;
 }
+.footer-link {
+  color: var(--muted);
+}
+.footer-link[aria-current='page'] {
+  color: var(--text);
+  font-weight: 650;
+}
 
 /* The menu comes first: the small search field steps aside when the header gets crowded. */
 @media (max-width: 1240px) {
@@ -1715,7 +1724,8 @@ fieldset {
 .rating.large .stars {
   font-size: 1.35rem;
 }
-.gh-stars {
+.gh-stars,
+.install-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;

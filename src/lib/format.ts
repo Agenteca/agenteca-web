@@ -229,6 +229,7 @@ export function ratingSentence(rating: Rating, i18n: I18n): string {
 
 export function sortLabel(sort: Sort, { t }: I18n): string {
   if (sort === 'trending') return t('Trending');
+  if (sort === 'installs') return t('Most installed');
   if (sort === 'stars') return t('Most stars on GitHub');
   if (sort === 'rating') return t('Best rated');
   if (sort === 'updated') return t('Recently updated');
