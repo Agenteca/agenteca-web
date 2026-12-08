@@ -194,6 +194,12 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
       return t('Only published packages can be rated.');
     case 'UNKNOWN_PACKAGE':
       return t('Some packages of the list do not exist: {0}', [error.detail ?? '']);
+    case 'LAST_ADMIN':
+      return t(
+        'You are the only administrator: make someone else an administrator before deleting your account.',
+      );
+    case 'SESSION_REQUIRED':
+      return t('Sign in again, then delete your account from this page.');
     case 'PUBLICATION_REJECTED':
       return t('The publication was refused: {0}', [error.detail ?? '']);
     case 'FORBIDDEN':

@@ -16,6 +16,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 - GitHub stars and ratings on the cards and the package page; sorting by trend, GitHub stars and rating.
 - Install counts reported by `ahub` on the cards and the package page, and sorting by most installed.
 - A Privacy page (`/privacy`), linked from every page: install counts, account data and cookies.
+- A My account page (`/account`, in the user menu): link to withdraw Agenteca's access in the GitHub settings, and account deletion with a confirmation, keeping or deleting the packages one added.
 - Collections by profession or use on the home page, a page per collection (`/collections/<slug>`), and a page where administrators edit them with their titles in the five languages (`/moderation/collections`).
 
 ### Changed

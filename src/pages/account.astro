@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import { api } from '../lib/api';
+import { refusalSentence } from '../lib/format';
+import { clearSession, signInHref } from '../lib/session';
+
+const i18n = Astro.locals.i18n;
+const { t, plural } = i18n;
+const { token, user } = Astro.locals;
+if (!token || !user) return Astro.redirect(signInHref('/account'), 303);
+
+let problem: string | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'delete-account') {
+    if (form.get('confirm') !== 'yes') {
+      problem = t('Tick the box to confirm that you want to delete your account.');
+    } else {
+      try {
+        await api.deleteAccount(token, form.get('packages') === 'delete');
+        clearSession(Astro.cookies);
+        return Astro.redirect('/?account=deleted', 303);
+      } catch (e) {
+        problem = refusalSentence(e, i18n);
+      }
+    }
+  }
+}
+// The count only decides whether the choice about packages is offered.
+const packages = await api
+  .myPackages(token)
+  .then((r) => r.items.length)
+  .catch(() => 0);
+---
+
+<Base title={t('My account')}>
+  <div class="wrap page-head">
+    <h1>{t('My account')}</h1>
+    <p>{t('Signed in as {0}.', [user.login ?? user.name ?? user.email])}</p>
+  </div>
+
+  <div class="wrap">
+    <div class="account">
+      {user.login && (
+        <section class="panel" aria-labelledby="github-access">
+          <div class="inner prose">
+            <h2 id="github-access">{t('Access to GitHub')}</h2>
+            <p>{t('Agenteca only reads your public GitHub profile. You can withdraw its access at any time in your GitHub settings, under Applications.')}</p>
+            <p>
+              <a href="https://github.com/settings/applications" rel="noopener noreferrer">{t('Open the GitHub settings')}</a>
+            </p>
+          </div>
+        </section>
+      )}
+
+      <section class="panel danger-zone" aria-labelledby="delete-account">
+        <div class="inner">
+          <h2 id="delete-account">{t('Delete my account')}</h2>
+          <ul class="prose">
+            <li>{t('Your account, your sessions and your API tokens are deleted, and so are your reviews.')}</li>
+            <li>{t('Your reports stay, so that moderators can still deal with them, but without your name.')}</li>
+            <li>{t('The packages you added stay in the catalog without a maintainer, unless you delete them too.')}</li>
+            <li>{t('This cannot be undone. Signing in again later creates a new, empty account.')}</li>
+          </ul>
+          {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+          <form method="post">
+            <input type="hidden" name="action" value="delete-account" />
+            {
+              packages > 0 && (
+                <div class="field">
+                  <label class="check">
+                    <input type="checkbox" name="packages" value="delete" />
+                    {plural(packages, 'Also delete the package I added|Also delete the {0} packages I added')}
+                  </label>
+                  <p class="help">{t('A package taken down by a moderator stays in any case.')}</p>
+                </div>
+              )
+            }
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" name="confirm" value="yes" required />
+                {t('I understand that my account will be deleted for good.')}
+              </label>
+            </div>
+            <button class="button danger" type="submit">{t('Delete my account')}</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>

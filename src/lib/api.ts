@@ -339,6 +339,12 @@ export const api = {
     call('/api/v1/auth/github', { method: 'POST', body: { code, redirectUri } }),
   signOut: (token: string): Promise<unknown> => call('/api/v1/auth/logout', { method: 'POST', token }),
   me: (token: string): Promise<User> => call('/api/v1/me', { token }),
+  /** Deletes the account of the session; its packages too when `deletePackages` is true. */
+  deleteAccount: (
+    token: string,
+    deletePackages: boolean,
+  ): Promise<{ ok: true; deletedPackages: number; keptPackages: number }> =>
+    call(`/api/v1/me${deletePackages ? '?deletePackages=true' : ''}`, { method: 'DELETE', token }),
   myPackages: (token: string): Promise<{ items: PackageItem[] }> => call('/api/v1/me/packages', { token }),
   myRepositories: (token: string): Promise<{ items: Repository[] }> =>
     call('/api/v1/me/github/repositories', { token }),

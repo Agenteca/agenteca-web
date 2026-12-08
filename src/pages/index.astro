@@ -95,6 +95,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
   </section>
 
   <div class="wrap">
+    {params.get('account') === 'deleted' && <div class="notice ok" role="status"><p>{t('Your account was deleted.')}</p></div>}
     {
       failure && (
         <div class="notice danger" role="alert">

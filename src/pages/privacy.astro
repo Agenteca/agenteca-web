@@ -48,6 +48,10 @@ const { t } = Astro.locals.i18n;
           <li>{t('The packages you add, your reviews and your reports are linked to your account. Reviews are public, with your login.')}</li>
           <li>{t('To check that you maintain a repository, the GitHub access given at sign-in is kept in memory for one hour at most, never written down.')}</li>
           <li>{t('The server records actions such as sign-ins, publications and moderation, to deal with abuse.')}</li>
+          <li>
+            {t('You can delete your account at any time on the My account page: your reviews go with it, your reports stay without your name, and you choose whether the packages you added stay.')}
+            <a href="/account">{t('My account')}</a>
+          </li>
         </ul>
       </section>
 

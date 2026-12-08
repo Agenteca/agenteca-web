@@ -141,6 +141,8 @@ const REVIEW = {
 };
 /** Requests received by the fake API that change something, to check what the site sent. */
 const writes: Array<{ method: string; path: string; body: unknown }> = [];
+/** Query strings of the account deletions received by the fake API. */
+const accountDeletes: string[] = [];
 
 let api: Server;
 let web: ChildProcess;
@@ -171,6 +173,11 @@ function mockApi(): Promise<Server> {
         ? send(200, { token: 'session-alice', user: USERS['session-alice'] })
         : send(401, { error: { code: 'GITHUB_OAUTH_FAILED', message: 'no' } });
     if (p === '/api/v1/auth/logout') return send(200, { ok: true });
+    if (p === '/api/v1/me' && req.method === 'DELETE') {
+      if (user?.role === 'admin') return send(409, { error: { code: 'LAST_ADMIN', message: 'only admin' } });
+      accountDeletes.push(url.search);
+      return send(200, { ok: true, deletedPackages: url.search ? 1 : 0, keptPackages: url.search ? 0 : 1 });
+    }
     if (p === '/api/v1/me')
       return user ? send(200, user) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
     if (p === '/api/v1/me/packages')
@@ -923,6 +930,53 @@ describe('langues', () => {
     const res = await fetch(`${base}/`, { headers: { 'accept-language': 'fr', cookie: 'lang=hi' } });
     expect(await res.text()).toContain('<html lang="hi"');
     expect((await page('/?lang=xx')).doc.documentElement.lang).toBe('fr');
+  });
+});
+
+describe('my account', () => {
+  it('asks to sign in first', async () => {
+    const r = await page('/account');
+    expect(r.status).toBe(303);
+    expect(r.headers.get('location')).toContain('/auth/github');
+  });
+
+  it('explains what deleting the account does, asks for a confirmation, then signs out', async () => {
+    const { status, doc, dom } = await page('/account', undefined, { cookie: ALICE });
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Mon compte');
+    expect(doc.querySelector('.user-menu a[href="/account"]')).not.toBeNull();
+    // Alice added a package: she chooses whether it goes too.
+    expect(text(doc.querySelector('label:has(input[name="packages"])'))).toBe(
+      'Supprimer aussi le paquet que j’ai ajouté',
+    );
+    expect(await a11y(dom)).toEqual([]);
+
+    const unconfirmed = await page('/account', undefined, {
+      cookie: ALICE,
+      form: { action: 'delete-account' },
+    });
+    expect(text(unconfirmed.doc.querySelector('[role="alert"]'))).toContain('Cochez la case');
+    expect(accountDeletes).toEqual([]);
+
+    const done = await page('/account', undefined, {
+      cookie: ALICE,
+      form: { action: 'delete-account', confirm: 'yes', packages: 'delete' },
+    });
+    expect(done.status).toBe(303);
+    expect(done.headers.get('location')).toBe('/?account=deleted');
+    expect(done.headers.get('set-cookie')).toMatch(/agenteca_session=[^;]*;.*Expires=Thu, 01 Jan 1970/i);
+    expect(accountDeletes).toEqual(['?deletePackages=true']);
+    const home = await page('/?account=deleted');
+    expect(text(home.doc.querySelector('.notice.ok'))).toBe('Votre compte a été supprimé.');
+  });
+
+  it('explains why the only administrator cannot delete their account', async () => {
+    const r = await page('/account', undefined, {
+      cookie: ROOT,
+      form: { action: 'delete-account', confirm: 'yes' },
+    });
+    expect(r.status).toBe(200);
+    expect(text(r.doc.querySelector('[role="alert"]'))).toContain('seul administrateur');
   });
 });
 

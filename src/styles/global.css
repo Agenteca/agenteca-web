@@ -2092,3 +2092,32 @@ a.plain-link:hover {
     transition: none !important;
   }
 }
+
+/* My account ----------------------------------------------------------- */
+.account {
+  display: grid;
+  gap: 20px;
+  max-width: 800px;
+}
+.account .inner {
+  padding: 20px 22px;
+}
+.account h2 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+}
+.account ul.prose {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.danger-zone {
+  border-color: var(--danger);
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.check input {
+  margin-top: 3px;
+}
