@@ -409,6 +409,7 @@ describe('page catalogue', () => {
         ['Codex 1', '/?tool=codex'],
         ['GitHub Copilot 0', '/?tool=copilot'],
         ['Cursor 1', '/?tool=cursor'],
+        ['OpenCode 0', '/?tool=opencode'],
       ],
     );
     expect(text(doc.querySelector('#featured-title'))).toBe('À la une');

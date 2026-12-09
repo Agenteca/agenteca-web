@@ -128,7 +128,7 @@ const steps = [
               Claude Code: <code>.claude/skills/{draft?.name ?? 'my-skill'}/SKILL.md</code>
             </li>
             <li>
-              Codex, GitHub Copilot, Cursor: <code>.agents/skills/{draft?.name ?? 'my-skill'}/SKILL.md</code>
+              Codex, GitHub Copilot, Cursor, OpenCode: <code>.agents/skills/{draft?.name ?? 'my-skill'}/SKILL.md</code>
             </li>
           </ul>
           <p>{t('Then ask your assistant for something that matches the description. If it does not use the skill, make the description more precise; if the result is not right, add steps or an example.')}</p>
@@ -203,7 +203,7 @@ const steps = [
       <section class="panel side-card">
         <h2>{t('What you need')}</h2>
         <ul class="next-steps">
-          <li>{t('An AI assistant: Claude Code, Codex, GitHub Copilot or Cursor.')}</li>
+          <li>{t('An AI assistant: Claude Code, Codex, GitHub Copilot, Cursor or OpenCode.')}</li>
           <li>{t('A free GitHub account.')}</li>
           <li>{t('An idea of a task you explain often.')}</li>
         </ul>

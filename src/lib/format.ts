@@ -16,6 +16,7 @@ export const TOOL_LABELS: Record<Tool, string> = {
   codex: 'Codex',
   copilot: 'GitHub Copilot',
   cursor: 'Cursor',
+  opencode: 'OpenCode',
 };
 
 export function parseTool(value: string | null): Tool | undefined {
