@@ -14,6 +14,7 @@
   "A version freezes your skill as it is, so that people install exactly what was checked.": "Une version fige votre skill tel qu’il est, pour que l’on installe exactement ce qui a été contrôlé.",
   "Access to GitHub": "Accès à GitHub",
   "Add a GitHub repository you maintain. It is published as soon as the security check passes, and every new version tag becomes a new version of the package.": "Ajoutez un dépôt GitHub que vous maintenez. Il est publié dès que le contrôle de sécurité passe, et chaque nouveau tag de version devient une nouvelle version du paquet.",
+  "Added by @{0}": "Ajouté par @{0}",
   "Address": "Adresse",
   "Address of the repository or of a folder in it": "Adresse du dépôt ou d’un dossier de celui-ci",
   "Agenteca collects as little as it can. Here is everything it knows about you, and why.": "Agenteca collecte le moins possible. Voici tout ce qu’il sait de vous, et pourquoi.",

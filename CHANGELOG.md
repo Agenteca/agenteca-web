@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- Packages are credited to the owner of their repository; when another account added them (an administrator importing a package), the package page says who ("Added by @…").
 - OpenCode among the tools: filter, colour, texts and the folder of skills in the guide.
 - "Vitrine" design: home page with a large search, tool filters, featured packages, uses (tags) and cards; package page with an install box (assistant, terminal, editor), tabs Overview (README), Contents, Versions and Security; light and dark themes with a switch. Mock-ups in `design/`.
 - Sign-in with GitHub (`/auth/github`), "Publish a package" (pick one of your repositories or type an address, checks, catalog entry), "My packages", editing and deletion of an entry, reports, moderation page for administrators.

@@ -1,6 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
-import { timeAgo } from '../lib/format';
+import { authorship, timeAgo } from '../lib/format';
 import GitHubStars from './GitHubStars.astro';
 import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
@@ -14,6 +14,7 @@ interface Props {
 }
 const { t, locale } = Astro.locals.i18n;
 const { pkg, headingLevel: Heading = 'h3' } = Astro.props;
+const { author } = authorship(pkg);
 ---
 
 <article class="card">
@@ -21,7 +22,7 @@ const { pkg, headingLevel: Heading = 'h3' } = Astro.props;
     <PackageIcon name={pkg.name} />
     <div>
       <Heading><a href={`/packages/${pkg.id}`}>{pkg.name}</a></Heading>
-      {pkg.owner?.login && <span class="by">@{pkg.owner.login}</span>}
+      {author && <span class="by">@{author}</span>}
     </div>
   </div>
   <p>{pkg.description ?? t('No description.')}</p>

@@ -23,6 +23,28 @@ export function parseTool(value: string | null): Tool | undefined {
   return value && value in TOOL_LABELS ? (value as Tool) : undefined;
 }
 
+/** Owner of the repository of a package when it is on GitHub: `anthropics` for `github.com/anthropics/skills/…`. */
+export function repositoryOwner(repository: string): string | undefined {
+  const parts = repository.replace(/^https?:\/\//, '').split('/');
+  if (parts[0] === 'github.com') parts.shift();
+  else if (parts[0]?.includes('.')) return undefined;
+  return parts[0] && parts[1] ? parts[0] : undefined;
+}
+
+/**
+ * Who the site names for a package: the owner of its repository, who wrote it, and the account
+ * that added it to the catalog when that is someone else (an administrator importing a package).
+ */
+export function authorship(pkg: { repository: string; owner: { login: string | null } | null }): {
+  author: string | undefined;
+  addedBy: string | undefined;
+} {
+  const login = pkg.owner?.login ?? undefined;
+  const author = repositoryOwner(pkg.repository);
+  if (!author) return { author: login, addedBy: undefined };
+  return { author, addedBy: login && login.toLowerCase() !== author.toLowerCase() ? login : undefined };
+}
+
 export function parsePage(value: string | null): number {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 10_000 ? n : 1;

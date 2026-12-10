@@ -14,6 +14,7 @@
   "A version freezes your skill as it is, so that people install exactly what was checked.": "版本会把技能固定在当前状态，让大家安装的正是经过检查的内容。",
   "Access to GitHub": "GitHub 访问权限",
   "Add a GitHub repository you maintain. It is published as soon as the security check passes, and every new version tag becomes a new version of the package.": "添加一个你维护的 GitHub 仓库。安全检查通过后立即发布，每个新的版本标签都会成为软件包的新版本。",
+  "Added by @{0}": "由 @{0} 添加",
   "Address": "地址",
   "Address of the repository or of a folder in it": "仓库地址，或仓库中某个文件夹的地址",
   "Agenteca collects as little as it can. Here is everything it knows about you, and why.": "Agenteca 尽可能少地收集信息。以下是它了解您的全部信息及原因。",

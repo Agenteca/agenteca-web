@@ -14,6 +14,7 @@
   "A version freezes your skill as it is, so that people install exactly what was checked.": "संस्करण आपके स्किल को उसी रूप में स्थिर कर देता है, ताकि लोग वही इंस्टॉल करें जिसकी जाँच हुई थी।",
   "Access to GitHub": "GitHub तक पहुँच",
   "Add a GitHub repository you maintain. It is published as soon as the security check passes, and every new version tag becomes a new version of the package.": "ऐसी GitHub रिपॉज़िटरी जोड़ें जिसका आप रखरखाव करते हैं। सुरक्षा जाँच पास होते ही यह प्रकाशित हो जाती है, और हर नया संस्करण टैग पैकेज का नया संस्करण बन जाता है।",
+  "Added by @{0}": "@{0} द्वारा जोड़ा गया",
   "Address": "पता",
   "Address of the repository or of a folder in it": "रिपॉज़िटरी का पता, या उसके किसी फ़ोल्डर का",
   "Agenteca collects as little as it can. Here is everything it knows about you, and why.": "Agenteca जितना हो सके उतना कम इकट्ठा करता है। यहाँ वह सब है जो वह आपके बारे में जानता है, और क्यों।",

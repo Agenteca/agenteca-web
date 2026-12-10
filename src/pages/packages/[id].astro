@@ -17,6 +17,7 @@ import {
   type VersionItem,
 } from '../../lib/api';
 import {
+  authorship,
   contentsLine,
   failureSentence,
   formatDate,
@@ -194,6 +195,7 @@ const readmeHtml =
       })
     : undefined;
 const isOwner = Boolean(user && pkg?.owner?.login && pkg.owner.login === user.login);
+const { author, addedBy } = pkg ? authorship(pkg) : { author: undefined, addedBy: undefined };
 const mine = reviews?.mine ?? undefined;
 const draft = reviewDraft ?? (mine ? { rating: mine.rating, body: mine.body } : { rating: 0, body: '' });
 const reviewPages = reviews ? Math.max(1, Math.ceil(reviews.total / reviews.pageSize)) : 1;
@@ -241,11 +243,17 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
                 <div>
                   <h1>{pkg.name}</h1>
                   <p class="subline">
-                    {pkg.owner?.login && (
+                    {author && (
                       <>
                         <span class="who">
-                          {pkg.owner.avatarUrl && <img src={pkg.owner.avatarUrl} alt="" width="20" height="20" />}@{pkg.owner.login}
+                          {!addedBy && pkg.owner?.avatarUrl && <img src={pkg.owner.avatarUrl} alt="" width="20" height="20" />}@{author}
                         </span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    {addedBy && (
+                      <>
+                        <span class="added-by">{t('Added by @{0}', [addedBy])}</span>
                         <span aria-hidden="true">·</span>
                       </>
                     )}

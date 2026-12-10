@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apiBase, searchQuery } from '../src/lib/api.js';
 import {
+  authorship,
   contrastRatio,
   formatDate,
   formatSize,
@@ -95,5 +96,29 @@ describe('display helpers', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrastRatio('#ffffff', '#ffffff')).toBe(1);
     expect(contrastRatio('#767676', '#ffffff')).toBeGreaterThan(4.5);
+  });
+});
+
+describe('authorship', () => {
+  it('names the owner of the repository, and the account that added it when another one did', () => {
+    expect(
+      authorship({ repository: 'github.com/anthropics/skills/skills/pdf', owner: { login: 'Agenteca' } }),
+    ).toEqual({
+      author: 'anthropics',
+      addedBy: 'Agenteca',
+    });
+    expect(authorship({ repository: 'https://github.com/Acme/tool', owner: { login: 'acme' } })).toEqual({
+      author: 'Acme',
+      addedBy: undefined,
+    });
+    expect(authorship({ repository: 'acme/tool', owner: null })).toEqual({
+      author: 'acme',
+      addedBy: undefined,
+    });
+    // Outside GitHub, only the account is known.
+    expect(authorship({ repository: 'gitlab.com/acme/tool', owner: { login: 'alice' } })).toEqual({
+      author: 'alice',
+      addedBy: undefined,
+    });
   });
 });
