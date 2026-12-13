@@ -45,6 +45,35 @@ export function authorship(pkg: { repository: string; owner: { login: string | n
   return { author, addedBy: login && login.toLowerCase() !== author.toLowerCase() ? login : undefined };
 }
 
+/**
+ * Readable name of a use (tag) of the catalog, in the language of the page. The tags of the
+ * official catalog have names; any other is shown as written, with spaces.
+ */
+export function usageLabel(tag: string, { t }: I18n): string {
+  const known: Record<string, () => string> = {
+    'agent-building': () => t('Agent building'),
+    audio: () => t('Audio'),
+    ci: () => t('Continuous integration'),
+    'code-review': () => t('Code review'),
+    data: () => t('Data'),
+    deploy: () => t('Deployment'),
+    design: () => t('Design'),
+    development: () => t('Development'),
+    documents: () => t('Documents'),
+    git: () => t('Git'),
+    mcp: () => t('MCP servers'),
+    'open-source': () => t('Open source'),
+    productivity: () => t('Productivity'),
+    refactoring: () => t('Refactoring'),
+    security: () => t('Security'),
+    testing: () => t('Testing'),
+  };
+  const label = known[tag];
+  if (label) return label();
+  const words = tag.replace(/[-_]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function parsePage(value: string | null): number {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 10_000 ? n : 1;

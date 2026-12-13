@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- The uses of the catalog (its tags) have readable, translated names on the home page, the package page and the title of a filtered list ("Development", "Agent building"…); other tags are shown as written.
 - Packages are credited to the owner of their repository; when another account added them (an administrator importing a package), the package page says who ("Added by @…").
 - OpenCode among the tools: filter, colour, texts and the folder of skills in the guide.
 - "Vitrine" design: home page with a large search, tool filters, featured packages, uses (tags) and cards; package page with an install box (assistant, terminal, editor), tabs Overview (README), Contents, Versions and Security; light and dark themes with a switch. Mock-ups in `design/`.

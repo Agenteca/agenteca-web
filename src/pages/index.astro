@@ -4,7 +4,7 @@ import FeatureCard from '../components/FeatureCard.astro';
 import PackageCard from '../components/PackageCard.astro';
 import Base from '../layouts/Base.astro';
 import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, TOOLS } from '../lib/api';
-import { collectionText, failureSentence, iconGradient, parsePage, parseTool, sortLabel, TOOL_LABELS } from '../lib/format';
+import { collectionText, failureSentence, iconGradient, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -51,7 +51,7 @@ const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)
 const choices = { q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort };
 const link = (p: number) => `/${searchQuery({ ...choices, page: p })}#results`;
 const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(name ? { tool: name } : {}), ...(tag ? { tag } : {}), sort })}`;
-const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"', [tag]) : t('All packages');
+const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"', [usageLabel(tag, i18n)]) : t('All packages');
 ---
 
 <Base title={q ? t('Search: {0}', [q]) : t('Catalog')} hero current="explore">
@@ -166,7 +166,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
             {tags.map((x) => (
               <li>
                 <a href={`/${searchQuery({ tag: x.tag })}#results`}>
-                  <b>{x.tag}</b>
+                  <b>{usageLabel(x.tag, i18n)}</b>
                   <span>{plural(x.count, '{0} package|{0} packages')}</span>
                 </a>
               </li>

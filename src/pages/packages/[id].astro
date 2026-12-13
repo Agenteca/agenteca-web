@@ -30,6 +30,7 @@ import {
   severityLabel,
   statusLabel,
   timeAgo,
+  usageLabel,
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
 import { signInHref } from '../../lib/session';
@@ -881,7 +882,7 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
                         {pkg.tags.map((tag, i) => (
                           <>
                             {i > 0 && ', '}
-                            <a href={`/?${new URLSearchParams({ tag })}#results`}>{tag}</a>
+                            <a href={`/?${new URLSearchParams({ tag })}#results`}>{usageLabel(tag, i18n)}</a>
                           </>
                         ))}
                       </dd>
