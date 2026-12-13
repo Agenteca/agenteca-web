@@ -9,7 +9,7 @@ interface Props {
   description?: string;
   /** The header sits on the coloured band of the home page, without the small search field. */
   hero?: boolean;
-  current?: 'explore' | 'publish' | 'guide' | 'mine' | 'moderation' | 'privacy';
+  current?: 'explore' | 'publish' | 'guide' | 'mine' | 'moderation' | 'privacy' | 'legal';
 }
 const { t, locale } = Astro.locals.i18n;
 const { user, theme } = Astro.locals;
@@ -143,6 +143,7 @@ const nav = [
           }
         </p>
         <a class="footer-link" href="/privacy" aria-current={current === 'privacy' ? 'page' : undefined}>{t('Privacy')}</a>
+        <a class="footer-link" href="/legal" aria-current={current === 'legal' ? 'page' : undefined}>{t('Legal notice')}</a>
         <nav aria-label={t('Language')}>
           <ul class="languages">
             {

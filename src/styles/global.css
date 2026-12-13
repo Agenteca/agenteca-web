@@ -2127,3 +2127,8 @@ a.plain-link:hover {
 .check input {
   margin-top: 3px;
 }
+
+.prose address {
+  font-style: normal;
+  margin-bottom: 1em;
+}

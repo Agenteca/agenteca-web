@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- Legal notice page (`/legal`, linked from the footer): publisher (a private individual, not named, contact address), host (OVH Hosting Limited, servers in London), ownership of the packages and how to have one taken down, licenses of Agenteca. The privacy page now says who is responsible, where the data is, how long it is kept and the rights of each person (with the CNIL).
 - The uses of the catalog (its tags) have readable, translated names on the home page, the package page and the title of a filtered list ("Development", "Agent building"…); other tags are shown as written.
 - Packages are credited to the owner of their repository; when another account added them (an administrator importing a package), the package page says who ("Added by @…").
 - OpenCode among the tools: filter, colour, texts and the folder of skills in the guide.

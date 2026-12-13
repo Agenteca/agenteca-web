@@ -996,6 +996,30 @@ describe('privacy', () => {
   });
 });
 
+describe('legal notice', () => {
+  it('names the publisher contact and the host, linked from every page', async () => {
+    const home = await page('/');
+    expect(home.doc.querySelector('.site-footer a[href="/legal"]')!.textContent).toBe('Mentions légales');
+    const { status, doc, dom } = await page('/legal');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Mentions légales');
+    const body = text(doc.querySelector('main'));
+    expect(body).toContain('édité par un particulier, à titre non professionnel');
+    expect(body).toContain('OVH Hosting Limited');
+    expect(body).toContain('468585');
+    expect(doc.querySelector('main a[href="mailto:agenteca@proton.me"]')).not.toBeNull();
+    expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/legal');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('the privacy page says who is responsible, how long data is kept and the rights', async () => {
+    const body = text((await page('/privacy')).doc.querySelector('main'));
+    expect(body).toContain('Qui est responsable');
+    expect(body).toContain('Sauvegardes de la base de données : 14 jours.');
+    expect(body).toContain('CNIL');
+  });
+});
+
 describe('guide for building an agent', () => {
   it('explains the six steps and writes a SKILL.md from a form, without JavaScript', async () => {
     const { status, doc, dom } = await page('/guide');

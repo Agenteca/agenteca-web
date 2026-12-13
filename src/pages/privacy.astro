@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 
 const { t } = Astro.locals.i18n;
+const CONTACT = 'agenteca@proton.me';
 ---
 
 <Base title={t('Privacy')} description={t('What Agenteca knows about you, and why.')} current="privacy">
@@ -12,6 +13,18 @@ const { t } = Astro.locals.i18n;
 
   <div class="wrap">
     <div class="prose">
+      <section aria-labelledby="controller">
+        <h2 id="controller">{t('Who is responsible')}</h2>
+        <p>
+          {
+            t(
+              'Your data is handled by the publisher of Agenteca, a private individual. For any question or request about your data, write to the contact address.',
+            )
+          }
+          <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+        </p>
+      </section>
+
       <section aria-labelledby="installs">
         <h2 id="installs">{t('Install counts')}</h2>
         <p>
@@ -55,6 +68,40 @@ const { t } = Astro.locals.i18n;
         </ul>
       </section>
 
+      <section aria-labelledby="hosting">
+        <h2 id="hosting">{t('Where the data is')}</h2>
+        <p>
+          {
+            t(
+              'The site and its data are hosted by OVH Hosting Limited, on servers in London (United Kingdom). The European Union recognises that the United Kingdom protects personal data as well as it does (adequacy decision).',
+            )
+          }
+        </p>
+      </section>
+
+      <section aria-labelledby="retention">
+        <h2 id="retention">{t('How long it is kept')}</h2>
+        <ul>
+          <li>{t('Your account and what is linked to it: until you delete it.')}</li>
+          <li>{t('A session: 12 hours. The GitHub access given at sign-in: one hour, in memory only.')}</li>
+          <li>{t('The server log (sign-ins, publications, moderation): a file of limited size, whose oldest entries are erased first.')}</li>
+          <li>{t('Backups of the database: 14 days.')}</li>
+          <li>{t('Install counts: totals per package, day and tool, with nothing that identifies you.')}</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="rights">
+        <h2 id="rights">{t('Your rights')}</h2>
+        <p>
+          {
+            t(
+              'You can ask to see, correct or delete your data, or object to its use, by writing to the contact address. You can delete your account yourself on the My account page. If you think your rights are not respected, you can complain to the CNIL (the French data protection authority) or to the authority of your country.',
+            )
+          }
+          <a href="https://www.cnil.fr">cnil.fr</a>
+        </p>
+      </section>
+
       <section aria-labelledby="cookies">
         <h2 id="cookies">{t('Cookies')}</h2>
         <p>
@@ -65,6 +112,10 @@ const { t } = Astro.locals.i18n;
           }
         </p>
       </section>
+
+      <p>
+        <a href="/legal">{t('Legal notice')}</a>
+      </p>
     </div>
   </div>
 </Base>

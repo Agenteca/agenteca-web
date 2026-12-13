@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+
+const { t } = Astro.locals.i18n;
+const CONTACT = 'agenteca@proton.me';
+---
+
+<Base title={t('Legal notice')} description={t('Who publishes Agenteca, who hosts it, and how to reach us.')} current="legal">
+  <div class="wrap page-head">
+    <h1>{t('Legal notice')}</h1>
+    <p>{t('Agenteca is an open-source catalog of AI agent packages.')}</p>
+  </div>
+
+  <div class="wrap">
+    <div class="prose">
+      <section aria-labelledby="publisher">
+        <h2 id="publisher">{t('Publisher')}</h2>
+        <p>
+          {
+            t(
+              'This site is published by a private individual, on a non-professional basis. As the law allows, their identity is not shown here: it is known to the host. The publisher is also the director of publication.',
+            )
+          }
+        </p>
+        <p>{t('Contact:')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+      </section>
+
+      <section aria-labelledby="host">
+        <h2 id="host">{t('Host')}</h2>
+        <address>
+          OVH Hosting Limited<br />
+          Enterprise House, O'Brien Road, Co. Carlow, R93 Y0Y3, Ireland<br />
+          {t('Company registration number: {0}', ['468585'])}<br />
+          {t('Phone:')} +353 1 691 72 83
+        </address>
+        <p>{t('The servers are in London (Erith, United Kingdom).')}</p>
+      </section>
+
+      <section aria-labelledby="content">
+        <h2 id="content">{t('Packages and content')}</h2>
+        <p>
+          {
+            t(
+              'The packages listed come from public repositories: they belong to their authors and are distributed under their own licenses, shown on each package page. Agenteca indexes them and links to their source.',
+            )
+          }
+        </p>
+        <p>
+          {
+            t(
+              'To have a package taken down (rights, security, unlawful content), use the Report button on its page, or write to the contact address.',
+            )
+          }
+        </p>
+        <p>
+          {
+            t(
+              'The code of Agenteca is open source: the server and this site under the AGPL-3.0 license, the command line, the extensions and the plugins under the Apache-2.0 license.',
+            )
+          }
+          <a href="https://github.com/Agenteca">github.com/Agenteca</a>
+        </p>
+      </section>
+
+      <section aria-labelledby="data">
+        <h2 id="data">{t('Personal data')}</h2>
+        <p>
+          {t('How Agenteca handles personal data is explained on the Privacy page.')}
+          <a href="/privacy">{t('Privacy')}</a>
+        </p>
+      </section>
+    </div>
+  </div>
+</Base>
