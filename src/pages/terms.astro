@@ -1,0 +1,127 @@
+---
+import Base from '../layouts/Base.astro';
+
+const { t } = Astro.locals.i18n;
+const CONTACT = 'agenteca@proton.me';
+---
+
+<Base title={t('Terms of use')} description={t('The rules for using Agenteca and for publishing packages in it.')} current="terms">
+  <div class="wrap page-head">
+    <h1>{t('Terms of use')}</h1>
+    <p>
+      {
+        t(
+          'These terms apply to the Agenteca site, its API and its MCP server, and to the ahub command line, the extensions and the plugins when they use the Agenteca catalog. By using them, you accept these terms.',
+        )
+      }
+    </p>
+    <p>{t('Last updated: 13 December 2026.')}</p>
+  </div>
+
+  <div class="wrap">
+    <div class="prose">
+      <section aria-labelledby="service">
+        <h2 id="service">{t('The service')}</h2>
+        <p>
+          {
+            t(
+              'Agenteca is a free catalog of AI agent packages: skills, agents, commands, hooks and MCP servers. It is run by a private individual, on a non-professional basis and with no commercial purpose. You can search and read the catalog without an account.',
+            )
+          }
+        </p>
+      </section>
+
+      <section aria-labelledby="packages">
+        <h2 id="packages">{t('The packages')}</h2>
+        <p>
+          {
+            t(
+              'Packages are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each package page.',
+            )
+          }
+        </p>
+        <p>
+          {
+            t(
+              'Every package is scanned automatically, but the scan only catches known tricks: it does not prove that a package is safe or that it works. An agent acts on your behalf: read what you install. Installing a package is your decision and your responsibility.',
+            )
+          }
+        </p>
+      </section>
+
+      <section aria-labelledby="publishing">
+        <h2 id="publishing">{t('Publishing a package')}</h2>
+        <p>
+          {
+            t(
+              'To add a package, you sign in with GitHub and must be able to write to its repository. You remain responsible for what you publish.',
+            )
+          }
+        </p>
+        <p>
+          {
+            t(
+              'You must not publish malicious code, hidden or invisible instructions, content that deceives users or the agents that read it, unlawful content, or content that infringes the rights of others.',
+            )
+          }
+        </p>
+        <p>
+          {
+            t(
+              'Agenteca may refuse, block or remove a package, a review or an account that breaks these rules, or on a justified request. To report a problem, use the Report button on a package page, or write to the contact address.',
+            )
+          }
+        </p>
+      </section>
+
+      <section aria-labelledby="reviews">
+        <h2 id="reviews">{t('Reviews')}</h2>
+        <p>{t('Reviews must be honest and about the package. Abusive, misleading or promotional reviews are removed.')}</p>
+      </section>
+
+      <section aria-labelledby="api">
+        <h2 id="api">{t('The API and the MCP server')}</h2>
+        <p>
+          {
+            t(
+              'The API and the MCP server are open to everyone, with limits. Do not try to disrupt them, to get around their limits or to reach what is not public.',
+            )
+          }
+        </p>
+      </section>
+
+      <section aria-labelledby="liability">
+        <h2 id="liability">{t('Availability and liability')}</h2>
+        <p>
+          {
+            t(
+              'Agenteca is provided as it is, free of charge, with no guarantee of availability or results. It can change or stop at any time. As far as the law allows, the publisher is not liable for damage caused by the packages listed or by the use of the service.',
+            )
+          }
+        </p>
+      </section>
+
+      <section aria-labelledby="code">
+        <h2 id="code">{t('The code of Agenteca')}</h2>
+        <p>
+          {
+            t(
+              'The code of Agenteca is open source: the server and this site under the AGPL-3.0 license, the command line, the extensions and the plugins under the Apache-2.0 license.',
+            )
+          }
+          <a href="https://github.com/Agenteca">github.com/Agenteca</a>
+        </p>
+      </section>
+
+      <section aria-labelledby="changes">
+        <h2 id="changes">{t('Changes and applicable law')}</h2>
+        <p>{t('These terms may change: the date at the top shows the current version. They are governed by French law.')}</p>
+        <p>{t('Contact:')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+      </section>
+
+      <p>
+        <a href="/privacy">{t('Privacy')}</a> · <a href="/legal">{t('Legal notice')}</a>
+      </p>
+    </div>
+  </div>
+</Base>

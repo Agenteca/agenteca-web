@@ -48,6 +48,24 @@ const CONTACT = 'agenteca@proton.me';
         </ul>
       </section>
 
+      <section aria-labelledby="searches">
+        <h2 id="searches">{t('Searches and assistants')}</h2>
+        <p>
+          {
+            t(
+              'When you search the catalog, on this site, with ahub, in an extension or through an assistant connected to the Agenteca MCP server (such as Claude, ChatGPT or Codex), the server receives your search words and the names of the packages you read. It answers and records nothing: no log of searches, no profile.',
+            )
+          }
+        </p>
+        <p>
+          {
+            t(
+              'With an assistant, the request comes from the assistant, which decides what it sends: Agenteca receives neither your conversation nor your account with that assistant. Your conversation is covered by the privacy policy of the assistant you use.',
+            )
+          }
+        </p>
+      </section>
+
       <section aria-labelledby="account">
         <h2 id="account">{t('Your account')}</h2>
         <p>
@@ -77,6 +95,7 @@ const CONTACT = 'agenteca@proton.me';
             )
           }
         </p>
+        <p>{t('Nobody else receives your data: it is not sold, shared or used for advertising.')}</p>
       </section>
 
       <section aria-labelledby="retention">
@@ -114,7 +133,7 @@ const CONTACT = 'agenteca@proton.me';
       </section>
 
       <p>
-        <a href="/legal">{t('Legal notice')}</a>
+        <a href="/legal">{t('Legal notice')}</a> · <a href="/terms">{t('Terms of use')}</a>
       </p>
     </div>
   </div>

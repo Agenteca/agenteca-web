@@ -1012,6 +1012,29 @@ describe('legal notice', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
+  it('the terms of use are linked from every page and cover packages, publishing and liability', async () => {
+    const home = await page('/');
+    expect(home.doc.querySelector('.site-footer a[href="/terms"]')!.textContent).toBe(
+      'Conditions d’utilisation',
+    );
+    const { status, doc, dom } = await page('/terms');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Conditions d’utilisation');
+    const body = text(doc.querySelector('main'));
+    expect(body).toContain('Installer un paquet est votre décision et votre responsabilité.');
+    expect(body).toContain('soumises au droit français');
+    expect(doc.querySelector('main a[href="mailto:agenteca@proton.me"]')).not.toBeNull();
+    expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/terms');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('the privacy page says what searches and assistants send', async () => {
+    const body = text((await page('/privacy')).doc.querySelector('main'));
+    expect(body).toContain('Recherches et assistants');
+    expect(body).toContain('pas de journal des recherches');
+    expect(body).toContain('Personne d’autre ne reçoit vos données');
+  });
+
   it('the privacy page says who is responsible, how long data is kept and the rights', async () => {
     const body = text((await page('/privacy')).doc.querySelector('main'));
     expect(body).toContain('Qui est responsable');
