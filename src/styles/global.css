@@ -1011,6 +1011,29 @@ select,
   color: var(--muted);
   margin: 10px 2px 0;
 }
+.get {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 2px 0;
+  font-size: 0.85rem;
+}
+.get span {
+  color: var(--muted);
+}
+.get a {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--text);
+  text-decoration: none;
+}
+.get a:hover,
+.get a:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .install .actions {
   margin-top: 14px;
   padding-top: 14px;

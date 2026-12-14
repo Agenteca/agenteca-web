@@ -203,6 +203,22 @@ const reviewPages = reviews ? Math.max(1, Math.ceil(reviews.total / reviews.page
 const reviewsLink = (page: number) => `${pageLink({ tab: 'reviews', reviews: page > 1 ? String(page) : undefined })}#tabs`;
 const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
+// Where to get Agenteca for each way of installing: the plugins, the command line and the extensions.
+const getAgenteca = {
+  assistant: [
+    { name: 'Claude Code', url: 'https://github.com/Agenteca/agenteca-claude-code' },
+    { name: 'Codex', url: 'https://github.com/Agenteca/agenteca-codex' },
+    { name: 'GitHub Copilot', url: 'https://github.com/Agenteca/agenteca-copilot' },
+    { name: 'OpenCode', url: 'https://github.com/Agenteca/agenteca-opencode' },
+  ],
+  terminal: [{ name: 'npm · @agenteca/cli', url: 'https://www.npmjs.com/package/@agenteca/cli' }],
+  editor: [
+    { name: 'Visual Studio Marketplace', url: 'https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca' },
+    { name: 'Open VSX', url: 'https://open-vsx.org/extension/agenteca/agenteca' },
+    { name: 'JetBrains Marketplace', url: 'https://plugins.jetbrains.com/plugin/36194-agenteca' },
+  ],
+};
+const MCP_URL = 'https://agenteca.org/mcp';
 ---
 
 <Base title={pkg?.name ?? t('Package not found')} description={pkg?.description ?? undefined} current="explore">
@@ -331,6 +347,17 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
                   <p class="hint">
                     {t('In Claude Code, Codex or GitHub Copilot, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
                   </p>
+                  <p class="get">
+                    <span>{t('Get the plugin:')}</span>
+                    {getAgenteca.assistant.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
+                  </p>
+                  <p class="hint">
+                    <Fragment
+                      set:html={t('ChatGPT and other assistants that take an MCP server can search and read the catalog through {0}.', [
+                        `<code>${MCP_URL}</code>`,
+                      ])}
+                    />
+                  </p>
                 </div>
                 <div class="install-option" data-option="terminal">
                   <h3>{t('In a terminal')}</h3>
@@ -348,6 +375,10 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
                       ])}
                     />
                   </p>
+                  <p class="get">
+                    <span>{t('Get ahub:')}</span>
+                    {getAgenteca.terminal.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
+                  </p>
                 </div>
                 <div class="install-option" data-option="editor">
                   <h3>{t('In your editor')}</h3>
@@ -356,6 +387,10 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
                   </a>
                   <p class="hint">
                     {t('In VS Code, Cursor or a JetBrains IDE, the Agenteca extension shows the plan before installing. In a JetBrains IDE, search for {0} in the Agenteca window.', [pkg.name])}
+                  </p>
+                  <p class="get">
+                    <span>{t('Get the extension:')}</span>
+                    {getAgenteca.editor.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
                   </p>
                 </div>
                 <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />

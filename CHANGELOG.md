@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- The Install block of a package links to every place Agenteca can be installed from: the Claude Code, Codex, GitHub Copilot and OpenCode plugins (Assistant), `@agenteca/cli` on npm (Terminal), the Visual Studio Marketplace, Open VSX and the JetBrains Marketplace (Editor); it also gives the address of the MCP server for ChatGPT and other assistants.
 - New Agenteca icon, the "network of agents" (an A made of linked nodes): favicon, logo of the header and footer, icon for phones (`/icon-512.png`). Its sources are in `design/icon/`.
 
 ### Added
