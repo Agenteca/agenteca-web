@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Changed
+
+- New Agenteca icon, the "network of agents" (an A made of linked nodes): favicon, logo of the header and footer, icon for phones (`/icon-512.png`). Its sources are in `design/icon/`.
+
 ### Added
 
 - Legal notice page (`/legal`, linked from the footer): publisher (a private individual, not named, contact address), host (OVH Hosting Limited, servers in London), ownership of the packages and how to have one taken down, licenses of Agenteca. The privacy page now says who is responsible, where the data is, how long it is kept and the rights of each person (with the CNIL).

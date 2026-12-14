@@ -45,6 +45,7 @@ const nav = [
     <title>{title} — Agenteca</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-512.png" />
     {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={inLanguage(code)} />)}
     <script is:inline>
       document.documentElement.classList.add('js');
@@ -54,7 +55,7 @@ const nav = [
     <a class="skip-link" href="#content">{t('Skip to content')}</a>
     <div class:list={['topband', { 'hero-band': hero }]}>
       <header class="wrap bar">
-        <a class="logo" href="/"><span class="mark" aria-hidden="true">A</span>Agenteca</a>
+        <a class="logo" href="/"><img class="mark" src="/icon.svg" alt="" width="30" height="30" />Agenteca</a>
         <nav class="site-nav" aria-label={t('Main menu')}>
           <ul>
             {
@@ -134,7 +135,7 @@ const nav = [
     </main>
     <footer class="site-footer">
       <div class="wrap">
-        <span class="logo"><span class="mark" aria-hidden="true">A</span>Agenteca</span>
+        <span class="logo"><img class="mark" src="/icon.svg" alt="" width="30" height="30" />Agenteca</span>
         <p>
           {
             t(
