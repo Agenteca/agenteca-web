@@ -559,6 +559,7 @@
   "Your review was deleted.": "你的评价已删除。",
   "Your rights": "您的权利",
   "admin": "管理员",
+  "and {0} more: {1}": "以及另外 {0} 个：{1}",
   "latest": "最新",
   "or": "或",
   "reported by {0} on {1}": "由 {0} 于 {1} 举报",

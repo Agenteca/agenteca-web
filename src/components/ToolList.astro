@@ -5,17 +5,30 @@ import { TOOL_LABELS } from '../lib/format';
 interface Props {
   tools: Tool[];
   label: string;
+  /** Shows at most this many tools, then "+N" with the others in its title (cards). */
+  max?: number;
 }
-const { tools, label } = Astro.props;
+const { t } = Astro.locals.i18n;
+const { tools, label, max } = Astro.props;
+const shown = max !== undefined && tools.length > max ? tools.slice(0, max) : tools;
+const rest = tools.slice(shown.length).map((tool) => TOOL_LABELS[tool]);
 ---
 
 <ul class="tools" aria-label={label}>
   {
-    tools.map((tool) => (
+    shown.map((tool) => (
       <li class="tool">
         <span class={`dot ${tool}`} aria-hidden="true" />
         {TOOL_LABELS[tool]}
       </li>
     ))
+  }
+  {
+    rest.length > 0 && (
+      <li class="tool more" title={rest.join(', ')}>
+        <span aria-hidden="true">+{rest.length}</span>
+        <span class="visually-hidden">{t('and {0} more: {1}', [rest.length, rest.join(', ')])}</span>
+      </li>
+    )
   }
 </ul>

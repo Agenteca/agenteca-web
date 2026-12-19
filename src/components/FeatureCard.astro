@@ -23,7 +23,7 @@ const { author } = authorship(pkg);
     <h3><a href={`/packages/${pkg.id}`}>{pkg.name}</a></h3>
     {author && <span class="by">@{author}</span>}
     <p>{pkg.description ?? t('No description.')}</p>
-    <ToolList tools={pkg.tools} label={t('Works with')} />
+    <ToolList tools={pkg.tools} label={t('Works with')} max={4} />
     {(pkg.rating.count > 0 || (pkg.stars ?? 0) > 0 || pkg.installs > 0) && (
       <div class="card-stats">
         <RatingStars rating={pkg.rating} />
