@@ -370,6 +370,7 @@ beforeAll(async () => {
       PORT: String(port),
       AGENTECA_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
       AGENTECA_SITE_URL: `http://127.0.0.1:${port}`,
+      AGENTECA_GOOGLE_SITE_VERIFICATION: 'test-verification-token',
     },
     stdio: 'ignore',
   });
@@ -392,12 +393,52 @@ afterAll(async () => {
 
 const text = (el: Element | null): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+describe('search engines', () => {
+  it('give every page an absolute canonical address and its other languages', async () => {
+    const { doc } = await page('/?tag=development&sort=name&lang=fr');
+    expect(doc.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe(
+      `${base}/?tag=development&lang=fr`,
+    );
+    const alternates = [...doc.querySelectorAll('link[rel=alternate]')].map((l) => [
+      l.getAttribute('hreflang'),
+      l.getAttribute('href'),
+    ]);
+    expect(alternates).toContainEqual(['es', `${base}/?tag=development&sort=name&lang=es`]);
+    expect(alternates).toContainEqual(['x-default', `${base}/?tag=development`]);
+    expect(doc.querySelector('meta[name=google-site-verification]')!.getAttribute('content')).toBe(
+      'test-verification-token',
+    );
+    expect(doc.querySelector('meta[property="og:url"]')!.getAttribute('content')).toBe(
+      `${base}/?tag=development&lang=fr`,
+    );
+    expect(doc.querySelector('meta[name=robots]')).toBeNull();
+    // A search and the pages of an account are not for search engines.
+    expect((await page('/?q=pdf')).doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe(
+      'noindex',
+    );
+  });
+
+  it('serve robots.txt and a sitemap of the public pages and of every package', async () => {
+    const robots = await fetch(`${base}/robots.txt`);
+    expect(robots.headers.get('content-type')).toContain('text/plain');
+    const rules = await robots.text();
+    expect(rules).toContain('Disallow: /account');
+    expect(rules).toContain(`Sitemap: ${base}/sitemap.xml`);
+    const map = await fetch(`${base}/sitemap.xml`);
+    expect(map.status).toBe(200);
+    expect(map.headers.get('content-type')).toContain('application/xml');
+    const xml = await map.text();
+    expect(xml).toContain(`<loc>${base}/download</loc>`);
+    for (const p of PACKAGES) expect(xml).toContain(`<loc>${base}/packages/${p.id}</loc>`);
+  });
+});
+
 describe('page catalogue', () => {
   it('shows the search, the tools, the featured packages and the catalog, usable without JavaScript', async () => {
     const { status, doc, dom } = await page('/');
     expect(status).toBe(200);
     expect(doc.documentElement.lang).toBe('fr');
-    expect(doc.title).toBe('Catalogue — Agenteca');
+    expect(doc.title).toBe('Catalogue d’agents IA, de skills et de serveurs MCP — Agenteca');
     expect(text(doc.querySelector('h1'))).toBe('Trouvez l’agent qu’il manque à votre équipe');
     const form = doc.querySelector('form.big-search')!;
     expect(form.getAttribute('method')).toBe('get');

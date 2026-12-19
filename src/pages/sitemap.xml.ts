@@ -1,0 +1,58 @@
+import type { APIRoute } from 'astro';
+import { api, type PackageItem } from '../lib/api';
+import { siteUrl } from '../lib/session';
+
+/** The public pages, every package and every collection, for search engines. Kept 10 minutes. */
+let cache: { at: number; site: string; body: string } | undefined;
+const TTL = 10 * 60 * 1000;
+const STATIC = ['/', '/download', '/guide', '/publish', '/privacy', '/legal', '/terms'];
+
+const xml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+async function allPackages(): Promise<PackageItem[]> {
+  const items: PackageItem[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const p = await api.search({ page, pageSize: 100, sort: 'name' });
+    items.push(...p.items);
+    if (p.items.length < 100) break;
+  }
+  return items;
+}
+
+export async function sitemap(site: string): Promise<string> {
+  const [packages, collections] = await Promise.all([
+    allPackages(),
+    api.collections().catch(() => ({ items: [] })),
+  ]);
+  const urls: Array<{ loc: string; lastmod?: string }> = [
+    ...STATIC.map((p) => ({ loc: `${site}${p}` })),
+    ...collections.items.map((c) => ({ loc: `${site}/collections/${encodeURIComponent(c.slug)}` })),
+    ...packages.map((p) => ({ loc: `${site}/packages/${p.id}`, lastmod: p.updatedAt?.slice(0, 10) })),
+  ];
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls.map(
+      (u) =>
+        `  <url><loc>${xml(u.loc)}</loc>${u.lastmod ? `<lastmod>${xml(u.lastmod)}</lastmod>` : ''}</url>`,
+    ),
+    '</urlset>',
+    '',
+  ].join('\n');
+}
+
+export const GET: APIRoute = async ({ request }) => {
+  const site = siteUrl(request);
+  const now = Date.now();
+  if (!cache || cache.site !== site || now - cache.at > TTL) {
+    try {
+      cache = { at: now, site, body: await sitemap(site) };
+    } catch {
+      if (!cache) return new Response('Sitemap unavailable', { status: 503 });
+    }
+  }
+  return new Response(cache.body, {
+    headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600' },
+  });
+};

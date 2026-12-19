@@ -1,0 +1,20 @@
+import type { APIRoute } from 'astro';
+import { siteUrl } from '../lib/session';
+
+/** Search engines: everything public, not the pages of an account; where the sitemap is. */
+export const GET: APIRoute = ({ request }) => {
+  const site = siteUrl(request);
+  const body = [
+    'User-agent: *',
+    'Disallow: /auth/',
+    'Disallow: /account',
+    'Disallow: /mine',
+    'Disallow: /moderation',
+    '',
+    `Sitemap: ${site}/sitemap.xml`,
+    '',
+  ].join('\n');
+  return new Response(body, {
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+  });
+};

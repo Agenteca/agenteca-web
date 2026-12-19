@@ -1,7 +1,7 @@
 ---
 import { cachedProviders } from '../lib/api';
 import { HTML_LANG, LOCALE_NAMES, LOCALES } from '../lib/i18n';
-import { signInHref } from '../lib/session';
+import { signInHref, siteUrl } from '../lib/session';
 import '../styles/global.css';
 
 interface Props {
@@ -21,6 +21,25 @@ const {
 } = Astro.props;
 const providers = await cachedProviders();
 const here = `${Astro.url.pathname}${Astro.url.search}`;
+
+/** Address of the site, for the links that search engines and other sites read. */
+const site = siteUrl(Astro.request);
+/** The page that search engines keep: its path, with only the parameters that change what it shows. */
+const canonicalParams = new URLSearchParams();
+for (const key of ['tag', 'tool', 'lang']) {
+  const value = Astro.url.searchParams.get(key);
+  if (value) canonicalParams.set(key, value);
+}
+const canonical = `${site}${Astro.url.pathname}${canonicalParams.size > 0 ? `?${canonicalParams}` : ''}`;
+const withoutLang = new URLSearchParams(canonicalParams);
+withoutLang.delete('lang');
+const xDefault = `${site}${Astro.url.pathname}${withoutLang.size > 0 ? `?${withoutLang}` : ''}`;
+/** Pages of an account, or a search: not for search engines. */
+const noindex =
+  /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) || Astro.url.searchParams.has('q');
+const verificationToken = process.env.AGENTECA_GOOGLE_SITE_VERIFICATION?.trim() ?? '';
+/** Google Search Console: the token of the meta tag method, when it is set. */
+const verification = /^[A-Za-z0-9_-]{10,100}$/.test(verificationToken) ? verificationToken : undefined;
 
 /** The page being read, in another language. */
 const inLanguage = (code: string): string => {
@@ -47,7 +66,18 @@ const nav = [
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
-    {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={inLanguage(code)} />)}
+    <link rel="canonical" href={canonical} />
+    {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={`${site}${inLanguage(code)}`} />)}
+    <link rel="alternate" hreflang="x-default" href={xDefault} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {verification && <meta name="google-site-verification" content={verification} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Agenteca" />
+    <meta property="og:title" content={`${title} — Agenteca`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={`${site}/icon-512.png`} />
+    <meta name="twitter:card" content="summary" />
     <script is:inline>
       document.documentElement.classList.add('js');
     </script>

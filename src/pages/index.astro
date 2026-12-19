@@ -54,7 +54,12 @@ const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(nam
 const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"', [usageLabel(tag, i18n)]) : t('All packages');
 ---
 
-<Base title={q ? t('Search: {0}', [q]) : t('Catalog')} hero current="explore">
+<Base
+  title={q ? t('Search: {0}', [q]) : t('Catalog of AI agents, skills and MCP servers')}
+  description={t('Find, read and install AI agents, skills, commands and MCP servers for Claude Code, Codex, GitHub Copilot, Cursor and OpenCode. Every package is checked before you install it.')}
+  hero
+  current="explore"
+>
   <section class="hero wrap" slot="band" aria-labelledby="hero-title">
     <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own agent without code, and share it')}</a>
     <h1 id="hero-title">
