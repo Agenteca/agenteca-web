@@ -29,6 +29,16 @@
   --copilot: #8250df;
   --cursor: #2d2d2d;
   --opencode: #2f6fd6;
+  --codebuddy: #0884a3;
+  --antigravity: #1a73e8;
+  --deepseek: #4d6bfe;
+  --gemini: #8e44ad;
+  --mistral: #e8590c;
+  --kimi: #be185d;
+  --qoder: #4d7c0f;
+  --qwen: #4338ca;
+  --trae: #dc2626;
+  --zcode: #a16207;
   --hero:
     radial-gradient(1200px 420px at 15% -10%, #e3defe 0%, transparent 60%),
     radial-gradient(900px 380px at 95% 0%, #ffe3d8 0%, transparent 55%), #fafaff;
@@ -63,6 +73,16 @@
   --copilot: #ab8cf3;
   --cursor: #d0d0d0;
   --opencode: #7aa5f2;
+  --codebuddy: #4cc4dd;
+  --antigravity: #8ab4f8;
+  --deepseek: #93a8ff;
+  --gemini: #c39bd3;
+  --mistral: #ff9b5e;
+  --kimi: #f472b6;
+  --qoder: #9bc94f;
+  --qwen: #8b8cf8;
+  --trae: #f87171;
+  --zcode: #e3b341;
   --hero:
     radial-gradient(1200px 420px at 15% -10%, #2a2366 0%, transparent 60%),
     radial-gradient(900px 380px at 95% 0%, #3d2220 0%, transparent 55%), #0e0f1b;
@@ -98,6 +118,16 @@
     --copilot: #ab8cf3;
     --cursor: #d0d0d0;
     --opencode: #7aa5f2;
+    --codebuddy: #4cc4dd;
+    --antigravity: #8ab4f8;
+    --deepseek: #93a8ff;
+    --gemini: #c39bd3;
+    --mistral: #ff9b5e;
+    --kimi: #f472b6;
+    --qoder: #9bc94f;
+    --qwen: #8b8cf8;
+    --trae: #f87171;
+    --zcode: #e3b341;
     --hero:
       radial-gradient(1200px 420px at 15% -10%, #2a2366 0%, transparent 60%),
       radial-gradient(900px 380px at 95% 0%, #3d2220 0%, transparent 55%), #0e0f1b;
@@ -428,6 +458,36 @@ textarea {
 }
 .dot.opencode {
   background: var(--opencode);
+}
+.dot.codebuddy {
+  background: var(--codebuddy);
+}
+.dot.kimi {
+  background: var(--kimi);
+}
+.dot.qoder {
+  background: var(--qoder);
+}
+.dot.qwen {
+  background: var(--qwen);
+}
+.dot.trae {
+  background: var(--trae);
+}
+.dot.zcode {
+  background: var(--zcode);
+}
+.dot.antigravity {
+  background: var(--antigravity);
+}
+.dot.deepseek {
+  background: var(--deepseek);
+}
+.dot.gemini {
+  background: var(--gemini);
+}
+.dot.mistral {
+  background: var(--mistral);
 }
 .tools {
   display: flex;

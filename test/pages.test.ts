@@ -451,6 +451,16 @@ describe('page catalogue', () => {
         ['GitHub Copilot 0', '/?tool=copilot'],
         ['Cursor 1', '/?tool=cursor'],
         ['OpenCode 0', '/?tool=opencode'],
+        ['Antigravity 0', '/?tool=antigravity'],
+        ['CodeBuddy 0', '/?tool=codebuddy'],
+        ['DeepSeek Harness 0', '/?tool=deepseek'],
+        ['Gemini CLI 0', '/?tool=gemini'],
+        ['Kimi Code 0', '/?tool=kimi'],
+        ['Mistral Vibe 0', '/?tool=mistral'],
+        ['Qoder 0', '/?tool=qoder'],
+        ['Qwen Code 0', '/?tool=qwen'],
+        ['TRAE 0', '/?tool=trae'],
+        ['ZCode 0', '/?tool=zcode'],
       ],
     );
     expect(text(doc.querySelector('#featured-title'))).toBe('À la une');

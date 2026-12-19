@@ -1,7 +1,38 @@
 /** Client of the Agenteca Server API (contract: openapi.json of the agenteca-server repository). */
 
-export type Tool = 'claude' | 'codex' | 'copilot' | 'cursor' | 'opencode';
-export const TOOLS: Tool[] = ['claude', 'codex', 'copilot', 'cursor', 'opencode'];
+export type Tool =
+  | 'claude'
+  | 'codex'
+  | 'copilot'
+  | 'cursor'
+  | 'opencode'
+  | 'antigravity'
+  | 'codebuddy'
+  | 'deepseek'
+  | 'gemini'
+  | 'kimi'
+  | 'mistral'
+  | 'qoder'
+  | 'qwen'
+  | 'trae'
+  | 'zcode';
+export const TOOLS: Tool[] = [
+  'claude',
+  'codex',
+  'copilot',
+  'cursor',
+  'opencode',
+  'antigravity',
+  'codebuddy',
+  'deepseek',
+  'gemini',
+  'kimi',
+  'mistral',
+  'qoder',
+  'qwen',
+  'trae',
+  'zcode',
+];
 
 export type PackageStatus = 'published' | 'pending' | 'blocked' | 'removed';
 

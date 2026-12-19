@@ -17,6 +17,16 @@ export const TOOL_LABELS: Record<Tool, string> = {
   copilot: 'GitHub Copilot',
   cursor: 'Cursor',
   opencode: 'OpenCode',
+  antigravity: 'Antigravity',
+  codebuddy: 'CodeBuddy',
+  deepseek: 'DeepSeek Harness',
+  gemini: 'Gemini CLI',
+  kimi: 'Kimi Code',
+  mistral: 'Mistral Vibe',
+  qoder: 'Qoder',
+  qwen: 'Qwen Code',
+  trae: 'TRAE',
+  zcode: 'ZCode',
 };
 
 export function parseTool(value: string | null): Tool | undefined {
