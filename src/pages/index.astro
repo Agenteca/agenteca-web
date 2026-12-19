@@ -3,7 +3,7 @@ import CollectionIcon from '../components/CollectionIcon.astro';
 import FeatureCard from '../components/FeatureCard.astro';
 import PackageCard from '../components/PackageCard.astro';
 import Base from '../layouts/Base.astro';
-import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, TOOLS } from '../lib/api';
+import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, type Tool, TOOLS } from '../lib/api';
 import { collectionText, failureSentence, iconGradient, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
 
 const i18n = Astro.locals.i18n;
@@ -50,6 +50,11 @@ try {
 const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 const choices = { q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort };
 const link = (p: number) => `/${searchQuery({ ...choices, page: p })}#results`;
+// Five tools in the row (those most used where the visitor's language is spoken), the others in a menu.
+const mainTools: Tool[] =
+  locale === 'zh' ? ['claude', 'qwen', 'kimi', 'trae', 'codebuddy'] : ['claude', 'codex', 'copilot', 'cursor', 'gemini'];
+const rowTools: Tool[] = tool && !mainTools.includes(tool) ? [...mainTools, tool] : mainTools;
+const moreTools = TOOLS.filter((name) => !rowTools.includes(name));
 const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(name ? { tool: name } : {}), ...(tag ? { tag } : {}), sort })}`;
 const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"', [usageLabel(tag, i18n)]) : t('All packages');
 ---
@@ -86,7 +91,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
           </a>
         </li>
         {
-          TOOLS.map((name) => (
+          rowTools.map((name) => (
             <li>
               <a href={toolLink(name)} aria-current={tool === name ? 'true' : undefined}>
                 <span class={`dot ${name}`} aria-hidden="true" />
@@ -95,6 +100,23 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
             </li>
           ))
         }
+        <li class="more-tools">
+          <details data-more-tools>
+            <summary>
+              {t('More tools')} <span class="count">{moreTools.length}</span>
+            </summary>
+            <ul>
+              {moreTools.map((name) => (
+                <li>
+                  <a href={toolLink(name)}>
+                    <span class={`dot ${name}`} aria-hidden="true" />
+                    {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </li>
       </ul>
     </nav>
   </section>
@@ -260,6 +282,19 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Packages tagged "{0}"
 </Base>
 
 <script>
+  // The menu of the other tools closes on Escape or a click elsewhere.
+  const more = document.querySelector<HTMLDetailsElement>('[data-more-tools]');
+  if (more) {
+    document.addEventListener('click', (e) => {
+      if (more.open && !more.contains(e.target as Node)) more.open = false;
+    });
+    more.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && more.open) {
+        more.open = false;
+        more.querySelector('summary')?.focus();
+      }
+    });
+  }
   // Progressive enhancement: the sort applies as soon as it is chosen.
   for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]')) {
     select.form?.querySelector<HTMLElement>('[data-autosubmit-button]')?.setAttribute('hidden', '');

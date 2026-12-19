@@ -456,6 +456,25 @@ textarea {
 .dot.cursor {
   background: var(--cursor);
 }
+.dot.all {
+  background: conic-gradient(var(--claude) 0 25%, var(--codex) 0 50%, var(--gemini) 0 75%, var(--qwen) 0);
+}
+.tools-all summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+}
+.tools-all summary::-webkit-details-marker {
+  display: none;
+}
+.tools-all summary::after {
+  content: '▾';
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+.tools-all[open] summary {
+  margin-bottom: 8px;
+}
 .dot.opencode {
   background: var(--opencode);
 }
@@ -689,6 +708,66 @@ textarea {
 .tool-picker .count {
   font-size: 0.78rem;
   opacity: 0.75;
+}
+.more-tools {
+  position: relative;
+}
+.more-tools summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px dashed var(--control-border);
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+.more-tools summary::-webkit-details-marker {
+  display: none;
+}
+.more-tools summary::after {
+  content: '▾';
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.more-tools details[open] summary {
+  border-style: solid;
+  border-color: var(--text);
+}
+.more-tools ul {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(190px, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+}
+.more-tools ul a {
+  width: 100%;
+  white-space: nowrap;
+  border: none;
+  border-radius: 10px;
+  justify-content: flex-start;
+}
+.more-tools ul a:hover {
+  background: var(--surface-2);
+}
+@media (max-width: 520px) {
+  .more-tools ul {
+    grid-template-columns: 1fr;
+  }
 }
 .section {
   padding: 44px 0 4px;
@@ -1102,16 +1181,27 @@ select,
   color: var(--muted);
   margin: 0 0 6px;
 }
+.get-title {
+  display: block;
+}
+.get-plugins select {
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
 .get-plugin {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 6px 10px;
   margin-top: 6px;
 }
-.get-plugin summary {
-  cursor: pointer;
+.get-name {
+  margin: 2px 0 0;
   font-size: 0.9rem;
   font-weight: 600;
+}
+.js .get-name {
+  display: none;
 }
 .get-plugin .command {
   margin-top: 8px;
@@ -1677,9 +1767,9 @@ fieldset {
   font-size: 0.85rem;
 }
 .tool-select {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
 }
 .tool-select label {
   display: inline-flex;

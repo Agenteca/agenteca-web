@@ -403,7 +403,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                 {pkg.featured && <li class="badge accent">{t('Featured')}</li>}
               </ul>
               <div style="margin-top:12px">
-                <ToolList tools={pkg.tools} label={t('Works with')} />
+                <ToolList tools={pkg.tools} label={t('Works with')} expand />
               </div>
             </div>
 
@@ -432,11 +432,18 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   <p class="hint">
                     {t('In your AI assistant, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
                   </p>
-                  <div class="get-plugins">
-                    <p class="get-title">{t('Get the Agenteca plugin for your tool:')}</p>
+                  <div class="get-plugins" data-get-plugins>
+                    <label class="get-title" for="get-tool">
+                      {t('Get the Agenteca plugin for your tool:')}
+                    </label>
+                    <select id="get-tool" hidden data-get-tool>
+                      {getPlugin.map((g) => (
+                        <option value={g.id}>{g.name}</option>
+                      ))}
+                    </select>
                     {getPlugin.map((g) => (
-                      <details class="get-plugin">
-                        <summary>{g.name}</summary>
+                      <div class="get-plugin" data-tool={g.id}>
+                        <h4 class="get-name">{g.name}</h4>
                         {g.commands.map((c, i) => (
                           <div class="command small">
                             <code id={`get-${g.id}-${i}`}>{c}</code>
@@ -456,7 +463,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                             </>
                           )}
                         </p>
-                      </details>
+                      </div>
                     ))}
                   </div>
                   <p class="hint">
@@ -1061,6 +1068,31 @@ const MCP_URL = 'https://agenteca.org/mcp';
     tabs.hidden = false;
     for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'assistant'));
     show('assistant');
+  }
+  // One plugin at a time: the tool chosen last, on any package page.
+  const toolSelect = document.querySelector<HTMLSelectElement>('[data-get-tool]');
+  if (toolSelect) {
+    const panels = document.querySelectorAll<HTMLElement>('.get-plugin[data-tool]');
+    const pick = (id: string) => {
+      toolSelect.value = id;
+      for (const panel of panels) panel.hidden = panel.dataset.tool !== id;
+    };
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem('agenteca-tool');
+    } catch {
+      // storage refused: the first tool is shown
+    }
+    toolSelect.hidden = false;
+    pick([...panels].some((panel) => panel.dataset.tool === saved) ? saved! : (panels[0]?.dataset.tool ?? ''));
+    toolSelect.addEventListener('change', () => {
+      pick(toolSelect.value);
+      try {
+        localStorage.setItem('agenteca-tool', toolSelect.value);
+      } catch {
+        // not remembered
+      }
+    });
   }
   const status = document.querySelector<HTMLElement>('[data-copy-status]');
   for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
