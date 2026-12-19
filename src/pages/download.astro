@@ -1,0 +1,90 @@
+---
+import Base from '../layouts/Base.astro';
+
+const { t } = Astro.locals.i18n;
+// The packages of the latest release of the app: their names have no version, so these links always
+// give the latest one (see .github/workflows/release.yml in agenteca-desktop).
+const RELEASES = 'https://github.com/Agenteca/agenteca-desktop/releases';
+const latest = (file: string) => `${RELEASES}/latest/download/${file}`;
+const downloads = [
+  {
+    id: 'windows',
+    name: 'Windows',
+    file: 'Agenteca-Setup.exe',
+    detail: t('Windows 10 or 11, 64-bit. It installs for your account only, with no administrator rights.'),
+  },
+  {
+    id: 'deb',
+    name: 'Ubuntu, Debian',
+    file: 'agenteca_amd64.deb',
+    detail: t('64-bit. Install it with the command below; it also installs Git if needed.'),
+    command: 'sudo apt install ./agenteca_amd64.deb',
+  },
+  {
+    id: 'appimage',
+    name: t('Other Linux distributions'),
+    file: 'Agenteca-x86_64.AppImage',
+    detail: t('64-bit AppImage: make it executable, then run it.'),
+    command: 'chmod +x Agenteca-x86_64.AppImage && ./Agenteca-x86_64.AppImage',
+  },
+];
+---
+
+<Base
+  title={t('Download Agenteca')}
+  description={t('The Agenteca app for Windows and Linux: browse the catalog, read every package and install it with no command line.')}
+  current="download"
+>
+  <div class="wrap page-head">
+    <h1>{t('Agenteca for Windows and Linux')}</h1>
+    <p>
+      {t('Browse the catalog, read what a package contains and install it for Claude Code, Codex, GitHub Copilot, Cursor or OpenCode, with no command line. Nothing is written before you approve the plan.')}
+    </p>
+  </div>
+
+  <div class="wrap">
+    <ul class="download-grid">
+      {
+        downloads.map((d) => (
+          <li class="download-card">
+            <h2>{d.name}</h2>
+            <p>{d.detail}</p>
+            {d.command && (
+              <p>
+                <code>{d.command}</code>
+              </p>
+            )}
+            <a class="button" href={latest(d.file)} download>
+              {t('Download')} <span class="file">{d.file}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="prose">
+      <section aria-labelledby="before">
+        <h2 id="before">{t('Before you start')}</h2>
+        <ul>
+          <li>{t('Installing packages needs Git. The app tells you if it is missing; searching and reading work without it.')}</li>
+          <li>
+            {t('The Windows installer is not signed yet: Windows SmartScreen warns before the first launch. Click "More info", then "Run anyway".')}
+          </li>
+          <li>{t('There is no version for macOS yet.')}</li>
+        </ul>
+      </section>
+      <section aria-labelledby="trust">
+        <h2 id="trust">{t('Open source')}</h2>
+        <p>
+          {t('The app is open source (Apache-2.0) and includes the ahub command line. It has no account and no telemetry.')}
+          {' '}
+          <a href={`${RELEASES}/latest`} rel="noopener noreferrer">{t('Release notes and SHA-256 checksums')}</a>
+          {' · '}
+          <a href="https://github.com/Agenteca/agenteca-desktop" rel="noopener noreferrer">{t('Source code')}</a>
+          {' · '}
+          <a href="https://github.com/Agenteca/agenteca-desktop/blob/main/PRIVACY.md" rel="noopener noreferrer">{t('Privacy policy of the app')}</a>
+        </p>
+      </section>
+    </div>
+  </div>
+</Base>

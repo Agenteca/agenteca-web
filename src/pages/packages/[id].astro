@@ -204,13 +204,35 @@ const reviewsLink = (page: number) => `${pageLink({ tab: 'reviews', reviews: pag
 const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 // Where to get Agenteca for each way of installing: the plugins, the command line and the extensions.
+// The assistants install plugins from marketplaces added inside the tool itself: their commands.
+const getPlugin = [
+  {
+    id: 'claude',
+    name: 'Claude Code',
+    commands: ['/plugin marketplace add agenteca/agenteca-claude-code', '/plugin install agenteca@agenteca'],
+    note: t('In Claude Code.'),
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    commands: ['codex plugin marketplace add agenteca/agenteca-codex'],
+    note: t('In a terminal, then install the agenteca plugin from /plugins in Codex.'),
+  },
+  {
+    id: 'copilot',
+    name: 'GitHub Copilot CLI',
+    commands: ['copilot plugin marketplace add agenteca/agenteca-copilot', 'copilot plugin install agenteca@agenteca'],
+    note: t('In a terminal.'),
+  },
+  {
+    id: 'opencode',
+    name: 'OpenCode',
+    commands: ['ahub add Agenteca/agenteca-opencode -g --tool opencode'],
+    note: t('In a terminal, with ahub. Or add the Agenteca skill catalog to opencode.json.'),
+    more: 'https://github.com/Agenteca/agenteca-opencode#install',
+  },
+];
 const getAgenteca = {
-  assistant: [
-    { name: 'Claude Code', url: 'https://github.com/Agenteca/agenteca-claude-code' },
-    { name: 'Codex', url: 'https://github.com/Agenteca/agenteca-codex' },
-    { name: 'GitHub Copilot', url: 'https://github.com/Agenteca/agenteca-copilot' },
-    { name: 'OpenCode', url: 'https://github.com/Agenteca/agenteca-opencode' },
-  ],
   terminal: [{ name: 'npm · @agenteca/cli', url: 'https://www.npmjs.com/package/@agenteca/cli' }],
   editor: [
     { name: 'Visual Studio Marketplace', url: 'https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca' },
@@ -347,10 +369,33 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   <p class="hint">
                     {t('In Claude Code, Codex or GitHub Copilot, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
                   </p>
-                  <p class="get">
-                    <span>{t('Get the plugin:')}</span>
-                    {getAgenteca.assistant.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
-                  </p>
+                  <div class="get-plugins">
+                    <p class="get-title">{t('Get the Agenteca plugin for your tool:')}</p>
+                    {getPlugin.map((g) => (
+                      <details class="get-plugin">
+                        <summary>{g.name}</summary>
+                        {g.commands.map((c, i) => (
+                          <div class="command small">
+                            <code id={`get-${g.id}-${i}`}>{c}</code>
+                            <button class="copy" type="button" data-copy={`get-${g.id}-${i}`} hidden>
+                              {t('Copy')}
+                            </button>
+                          </div>
+                        ))}
+                        <p class="hint">
+                          {g.note}
+                          {g.more && (
+                            <>
+                              {' '}
+                              <a href={g.more} rel="noopener noreferrer">
+                                {t('How to')}
+                              </a>
+                            </>
+                          )}
+                        </p>
+                      </details>
+                    ))}
+                  </div>
                   <p class="hint">
                     <Fragment
                       set:html={t('ChatGPT and other assistants that take an MCP server can search and read the catalog through {0}.', [
@@ -393,6 +438,9 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     {getAgenteca.editor.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
                   </p>
                 </div>
+                <p class="get-app">
+                  {t('Or with the Agenteca app for Windows and Linux.')} <a href="/download">{t('Download the app')}</a>
+                </p>
                 <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />
                 <div class="actions">
                   {repositoryUrl && (

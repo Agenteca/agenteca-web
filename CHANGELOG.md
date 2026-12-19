@@ -5,8 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- Download page (`/download`, in the menu): the Agenteca app for Windows (installer), Ubuntu and Debian (`.deb`) and other Linux distributions (AppImage), always the latest release, with what to know before starting (Git, unsigned Windows installer, no macOS yet). The Install block of a package links to it.
+
 ### Changed
 
+- The Assistant tab of the Install block gives, for Claude Code, Codex, GitHub Copilot CLI and OpenCode, the commands that add the Agenteca plugin from the marketplace of each tool, ready to copy, instead of links to their repositories.
 - The Install block of a package links to every place Agenteca can be installed from: the Claude Code, Codex, GitHub Copilot and OpenCode plugins (Assistant), `@agenteca/cli` on npm (Terminal), the Visual Studio Marketplace, Open VSX and the JetBrains Marketplace (Editor); it also gives the address of the MCP server for ChatGPT and other assistants.
 - New Agenteca icon, the "network of agents" (an A made of linked nodes): favicon, logo of the header and footer, icon for phones (`/icon-512.png`). Its sources are in `design/icon/`.
 

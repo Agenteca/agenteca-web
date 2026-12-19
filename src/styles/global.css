@@ -1034,6 +1034,42 @@ select,
   border-color: var(--accent);
   color: var(--accent);
 }
+.get-plugins {
+  margin: 12px 2px 0;
+}
+.get-title {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.get-plugin {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-top: 6px;
+}
+.get-plugin summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.get-plugin .command {
+  margin-top: 8px;
+}
+.get-plugin .command code {
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.get-plugin .hint {
+  margin-top: 6px;
+}
+.get-app {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 14px 2px 0;
+}
 .install .actions {
   margin-top: 14px;
   padding-top: 14px;
@@ -2149,4 +2185,44 @@ a.plain-link:hover {
 .prose address {
   font-style: normal;
   margin-bottom: 1em;
+}
+
+/* --- Download ------------------------------------------------------------------- */
+
+.download-grid {
+  list-style: none;
+  margin: 8px 0 32px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.download-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.download-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.download-card p {
+  margin: 0;
+  color: var(--muted);
+}
+.download-card code {
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+.download-card .button {
+  margin-top: auto;
+}
+.download-card .file {
+  font-weight: 400;
+  opacity: 0.85;
+  font-size: 0.85em;
 }
