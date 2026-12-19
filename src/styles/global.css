@@ -2226,3 +2226,13 @@ a.plain-link:hover {
   opacity: 0.85;
   font-size: 0.85em;
 }
+
+.side-card pre.cli {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  overflow-x: auto;
+  margin: 8px 0;
+}
