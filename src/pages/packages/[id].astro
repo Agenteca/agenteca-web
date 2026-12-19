@@ -231,6 +231,69 @@ const getPlugin = [
     note: t('In a terminal, with ahub. Or add the Agenteca skill catalog to opencode.json.'),
     more: 'https://github.com/Agenteca/agenteca-opencode#install',
   },
+  {
+    id: 'gemini',
+    name: 'Gemini CLI',
+    commands: ['gemini extensions install https://github.com/Agenteca/agenteca-gemini'],
+    note: t('In a terminal.'),
+    more: 'https://github.com/Agenteca/agenteca-gemini#install',
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity',
+    commands: ['agy plugin install https://github.com/Agenteca/agenteca-antigravity'],
+    note: t('In a terminal.'),
+    more: 'https://github.com/Agenteca/agenteca-antigravity#install',
+  },
+  {
+    id: 'qwen',
+    name: 'Qwen Code',
+    commands: ['qwen extensions install https://github.com/Agenteca/agenteca-qwen'],
+    note: t('In a terminal.'),
+    more: 'https://github.com/Agenteca/agenteca-qwen#install',
+  },
+  {
+    id: 'kimi',
+    name: 'Kimi Code',
+    commands: ['/plugins install https://github.com/Agenteca/agenteca-kimi'],
+    note: t('In Kimi Code, then /reload.'),
+    more: 'https://github.com/Agenteca/agenteca-kimi#install',
+  },
+  {
+    id: 'codebuddy',
+    name: 'CodeBuddy Code',
+    commands: ['codebuddy plugin marketplace add Agenteca/agenteca-codebuddy', 'codebuddy plugin install agenteca@agenteca'],
+    note: t('In a terminal.'),
+    more: 'https://github.com/Agenteca/agenteca-codebuddy#install',
+  },
+  {
+    id: 'qoder',
+    name: 'Qoder',
+    commands: ['git clone https://github.com/Agenteca/agenteca-qoder.git', 'qoder plugins install ./agenteca-qoder --scope user'],
+    note: t('In a terminal.'),
+    more: 'https://github.com/Agenteca/agenteca-qoder#install',
+  },
+  {
+    id: 'zcode',
+    name: 'ZCode',
+    commands: ['Agenteca/agenteca-zcode'],
+    note: t('In ZCode: Plugin Marketplace, Add, Add plugin marketplace, then enter this name.'),
+    more: 'https://github.com/Agenteca/agenteca-zcode#install',
+  },
+  {
+    id: 'mistral',
+    name: 'Mistral Vibe',
+    commands: ['git clone https://github.com/Agenteca/agenteca-mistral.git ~/.vibe/plugins/agenteca'],
+    note: t('In a terminal, then /reload-plugins in Vibe.'),
+    more: 'https://github.com/Agenteca/agenteca-mistral#install',
+  },
+  {
+    id: 'trae',
+    name: 'TRAE',
+    commands: ['ahub add Agenteca/agenteca-trae -g --tool trae'],
+    note: t('In a terminal, with ahub. Then add the MCP server in the TRAE settings.'),
+    more: 'https://github.com/Agenteca/agenteca-trae#install',
+  },
 ];
 const getAgenteca = {
   terminal: [{ name: 'npm · @agenteca/cli', url: 'https://www.npmjs.com/package/@agenteca/cli' }],
@@ -367,7 +430,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     </button>
                   </div>
                   <p class="hint">
-                    {t('In Claude Code, Codex or GitHub Copilot, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
+                    {t('In your AI assistant, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
                   </p>
                   <div class="get-plugins">
                     <p class="get-title">{t('Get the Agenteca plugin for your tool:')}</p>
