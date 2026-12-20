@@ -449,7 +449,10 @@ describe('search engines', () => {
       l.getAttribute('hreflang'),
       l.getAttribute('href'),
     ]);
-    expect(alternates).toContainEqual(['es', `${base}/?tag=development&sort=name&lang=es`]);
+    // The other languages are the canonical pages, not this exact address (`sort` is dropped).
+    expect(alternates).toContainEqual(['es', `${base}/?tag=development&lang=es`]);
+    // English, the language without a `lang` parameter, is the same page as the default one.
+    expect(alternates).toContainEqual(['en', `${base}/?tag=development`]);
     expect(alternates).toContainEqual(['x-default', `${base}/?tag=development`]);
     expect(doc.querySelector('meta[name=google-site-verification]')!.getAttribute('content')).toBe(
       'test-verification-token',
@@ -462,6 +465,22 @@ describe('search engines', () => {
     expect((await page('/?q=pdf')).doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe(
       'noindex',
     );
+  });
+
+  it('make `/?lang=en` the same page as `/`, and name the site on the home page', async () => {
+    const english = (await page('/?lang=en')).doc;
+    expect(english.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe(`${base}/`);
+    const { doc } = await page('/');
+    expect(doc.title).toMatch(/^Agenteca — /);
+    const data = JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!);
+    const types = data['@graph'].map((n: { '@type': string }) => n['@type']);
+    expect(types).toEqual(['WebSite', 'Organization']);
+    expect(data['@graph'][0]).toMatchObject({ name: 'Agenteca', url: `${base}/` });
+    expect(data['@graph'][1].sameAs).toContain('https://github.com/Agenteca');
+    // Another page keeps the name at the end, and has no description of the site.
+    const other = (await page('/?tag=development')).doc;
+    expect(other.title).toMatch(/ — Agenteca$/);
+    expect(other.querySelector('script[type="application/ld+json"]')).toBeNull();
   });
 
   it('serve robots.txt and a sitemap of the public pages and of every package', async () => {
@@ -484,7 +503,7 @@ describe('page catalogue', () => {
     const { status, doc, dom } = await page('/');
     expect(status).toBe(200);
     expect(doc.documentElement.lang).toBe('fr');
-    expect(doc.title).toBe('Catalogue d’agents IA, de skills et de serveurs MCP — Agenteca');
+    expect(doc.title).toBe('Agenteca — Catalogue d’agents IA, de skills et de serveurs MCP');
     expect(text(doc.querySelector('h1'))).toBe('Trouvez l’agent qu’il manque à votre équipe');
     const form = doc.querySelector('form.big-search')!;
     expect(form.getAttribute('method')).toBe('get');

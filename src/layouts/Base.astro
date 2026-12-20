@@ -26,14 +26,57 @@ const here = `${Astro.url.pathname}${Astro.url.search}`;
 const site = siteUrl(Astro.request);
 /** The page that search engines keep: its path, with only the parameters that change what it shows. */
 const canonicalParams = new URLSearchParams();
-for (const key of ['tag', 'tool', 'lang']) {
+for (const key of ['tag', 'tool']) {
   const value = Astro.url.searchParams.get(key);
   if (value) canonicalParams.set(key, value);
 }
-const canonical = `${site}${Astro.url.pathname}${canonicalParams.size > 0 ? `?${canonicalParams}` : ''}`;
-const withoutLang = new URLSearchParams(canonicalParams);
-withoutLang.delete('lang');
-const xDefault = `${site}${Astro.url.pathname}${withoutLang.size > 0 ? `?${withoutLang}` : ''}`;
+/**
+ * The page in a language, as search engines should keep it: English, the language of the
+ * site when none is asked for, has no `lang` parameter, so `/` and `/?lang=en` are one page.
+ */
+const localized = (code: string): string => {
+  const params = new URLSearchParams(canonicalParams);
+  if (code !== 'en') params.set('lang', code);
+  return `${site}${Astro.url.pathname}${params.size > 0 ? `?${params}` : ''}`;
+};
+const asked = Astro.url.searchParams.get('lang');
+const canonical = localized(asked && (LOCALES as readonly string[]).includes(asked) ? asked : 'en');
+const xDefault = localized('en');
+/** The home page itself (not a search, a tag or a tool): the one that carries the name of the site. */
+const home = Astro.url.pathname === '/' && canonicalParams.size === 0 && !Astro.url.searchParams.has('q');
+const fullTitle = home ? `Agenteca — ${title}` : `${title} — Agenteca`;
+/** Who publishes the site, for search engines: the name Agenteca and the places where it is found. */
+const structuredData = home
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          '@id': `${site}/#website`,
+          name: 'Agenteca',
+          url: `${site}/`,
+          description,
+          inLanguage: HTML_LANG[locale],
+          publisher: { '@id': `${site}/#organization` },
+        },
+        {
+          '@type': 'Organization',
+          '@id': `${site}/#organization`,
+          name: 'Agenteca',
+          url: `${site}/`,
+          logo: `${site}/icon-512.png`,
+          email: 'agenteca@proton.me',
+          sameAs: [
+            'https://github.com/Agenteca',
+            'https://www.npmjs.com/org/agenteca',
+            'https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca',
+            'https://open-vsx.org/namespace/agenteca',
+            'https://plugins.jetbrains.com/plugin/36194-agenteca',
+          ],
+        },
+      ],
+    }
+  : undefined;
 /** Pages of an account, or a search: not for search engines. */
 const noindex =
   /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) || Astro.url.searchParams.has('q');
@@ -62,22 +105,23 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} — Agenteca</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
     <link rel="canonical" href={canonical} />
-    {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={`${site}${inLanguage(code)}`} />)}
+    {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={localized(code)} />)}
     <link rel="alternate" hreflang="x-default" href={xDefault} />
     {noindex && <meta name="robots" content="noindex" />}
     {verification && <meta name="google-site-verification" content={verification} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Agenteca" />
-    <meta property="og:title" content={`${title} — Agenteca`} />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={`${site}/icon-512.png`} />
     <meta name="twitter:card" content="summary" />
+    {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
     <script is:inline>
       document.documentElement.classList.add('js');
     </script>
