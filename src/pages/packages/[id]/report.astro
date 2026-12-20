@@ -26,7 +26,7 @@ try {
   pkg = await api.package(id, token);
 } catch (e) {
   Astro.response.status = e instanceof ApiError && e.status === 404 ? 404 : 502;
-  problem = Astro.response.status === 404 ? t('This package does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
+  problem = Astro.response.status === 404 ? t('This extension does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
 }
 if (pkg && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -49,9 +49,9 @@ if (pkg && Astro.request.method === 'POST') {
 }
 ---
 
-<Base title={reviewId ? t('Report a review') : t('Report a package')}>
+<Base title={reviewId ? t('Report a review') : t('Report an extension')}>
   <div class="wrap page-head">
-    <h1>{reviewId ? t('Report a review') : t('Report a package')}</h1>
+    <h1>{reviewId ? t('Report a review') : t('Report an extension')}</h1>
     {
       pkg && (
         <p>
@@ -68,7 +68,7 @@ if (pkg && Astro.request.method === 'POST') {
       sent ? (
         <div class="notice ok" role="status">
           <p>{t('Thank you. The catalog team will look at your report.')}</p>
-          <p><a href={back}>{t('Back to the package')}</a></p>
+          <p><a href={back}>{t('Back to the extension')}</a></p>
         </div>
       ) : (
         pkg && (

@@ -30,14 +30,14 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'When you install a package with ahub or an Agenteca extension, the catalog receives the package name, its version and the target tool. No identifier, no IP address kept, nothing about your project. These numbers are only used to show the number of installs. To turn it off: ahub config set install-count off.',
+              'When you install an extension with ahub, the app or an Agenteca plugin for your editor, the catalog receives the extension name, its version and the target tool. No identifier, no IP address kept, nothing about your project. These numbers are only used to show the number of installs. To turn it off: ahub config set install-count off.',
             )
           }
         </p>
         <ul>
           <li>{t('The first time, ahub explains this and sends nothing: counting starts with the next install.')}</li>
           <li>{t('It is also off when the DO_NOT_TRACK variable is set, and in continuous integration.')}</li>
-          <li>{t('Only the catalog that lists the package is told. The catalog keeps a total per package, day and tool.')}</li>
+          <li>{t('Only the catalog that lists the extension is told. The catalog keeps a total per extension, day and tool.')}</li>
           <li>
             {
               t(
@@ -53,7 +53,7 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'When you search the catalog, on this site, with ahub, in an extension or through an assistant connected to the Agenteca MCP server (such as Claude, ChatGPT or Codex), the server receives your search words and the names of the packages you read. It answers and records nothing: no log of searches, no profile.',
+              'When you search the catalog, on this site, with ahub, in your editor or through an assistant connected to the Agenteca MCP server (such as Claude, ChatGPT or Codex), the server receives your search words and the names of the extensions you read. It answers and records nothing: no log of searches, no profile.',
             )
           }
         </p>
@@ -76,11 +76,11 @@ const CONTACT = 'agenteca@proton.me';
           }
         </p>
         <ul>
-          <li>{t('The packages you add, your reviews and your reports are linked to your account. Reviews are public, with your login.')}</li>
+          <li>{t('The extensions you add, your reviews and your reports are linked to your account. Reviews are public, with your login.')}</li>
           <li>{t('To check that you maintain a repository, the GitHub access given at sign-in is kept in memory for one hour at most, never written down.')}</li>
           <li>{t('The server records actions such as sign-ins, publications and moderation, to deal with abuse.')}</li>
           <li>
-            {t('You can delete your account at any time on the My account page: your reviews go with it, your reports stay without your name, and you choose whether the packages you added stay.')}
+            {t('You can delete your account at any time on the My account page: your reviews go with it, your reports stay without your name, and you choose whether the extensions you added stay.')}
             <a href="/account">{t('My account')}</a>
           </li>
         </ul>
@@ -105,7 +105,7 @@ const CONTACT = 'agenteca@proton.me';
           <li>{t('A session: 12 hours. The GitHub access given at sign-in: one hour, in memory only.')}</li>
           <li>{t('The server log (sign-ins, publications, moderation): a file of limited size, whose oldest entries are erased first.')}</li>
           <li>{t('Backups of the database: 14 days.')}</li>
-          <li>{t('Install counts: totals per package, day and tool, with nothing that identifies you.')}</li>
+          <li>{t('Install counts: totals per extension, day and tool, with nothing that identifies you.')}</li>
         </ul>
       </section>
 

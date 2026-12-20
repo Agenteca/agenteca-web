@@ -24,6 +24,7 @@ import {
   formatDate,
   formatSize,
   iconGradient,
+  pageTitle,
   parsePage,
   ratingNumber,
   refusalSentence,
@@ -75,8 +76,8 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
         tone: 'ok',
         text:
           result.packages.length > 1
-            ? t('{0} packages of this repository are now yours.', [result.packages.length])
-            : t('This package is now yours: you can edit its entry and follow its statistics.'),
+            ? t('{0} extensions of this repository are now yours.', [result.packages.length])
+            : t('This extension is now yours: you can edit its entry and follow its statistics.'),
       };
     } else if (action === 'refresh') {
       await api.refresh(token, id);
@@ -85,10 +86,10 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
       const reason = String(form.get('reason') ?? '').trim();
       if (!reason) throw new Error('reason');
       await api.takeDown(token, id, reason.slice(0, 500));
-      notice = { tone: 'ok', text: t('Package taken down. Its maintainer sees the reason.') };
+      notice = { tone: 'ok', text: t('Extension taken down. Its maintainer sees the reason.') };
     } else if (action === 'restore') {
       await api.restore(token, id);
-      notice = { tone: 'ok', text: t('The package is back in the catalog.') };
+      notice = { tone: 'ok', text: t('The extension is back in the catalog.') };
     } else if (action === 'review') {
       const rating = Number(form.get('rating'));
       const body = String(form.get('body') ?? '').slice(0, 2000);
@@ -122,7 +123,7 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
     };
   }
 } else if (params.get('published')) {
-  notice = { tone: 'ok', text: t('Your package is in the catalog. Share its page, or install it to try it.') };
+  notice = { tone: 'ok', text: t('Your extension is in the catalog. Share its page, or install it to try it.') };
 }
 
 try {
@@ -319,7 +320,7 @@ const getPlugin: Array<{
     id: 'junie',
     name: 'Junie (JetBrains)',
     commands: [],
-    note: t('In a JetBrains IDE: Settings, Plugins, Marketplace, then search for Agenteca. Its window installs packages for Junie.'),
+    note: t('In a JetBrains IDE: Settings, Plugins, Marketplace, then search for Agenteca. Its window installs extensions for Junie.'),
     more: 'https://plugins.jetbrains.com/plugin/36194-agenteca',
     listed: true,
   },
@@ -356,15 +357,15 @@ const getAgenteca = {
 const MCP_URL = 'https://agenteca.org/mcp';
 ---
 
-<Base title={pkg?.name ?? t('Package not found')} description={pkg?.description ?? undefined} current="explore">
+<Base title={pkg ? pageTitle(pkg.name, pkg.description) : t('Extension not found')} description={pkg?.description ?? undefined} current="explore">
   {
     failure && (
       <div class="wrap page-head">
-        <h1>{failure.status === 404 ? t('Package not found') : t('Catalog unreachable')}</h1>
+        <h1>{failure.status === 404 ? t('Extension not found') : t('Catalog unreachable')}</h1>
         <div class="notice danger" role="alert">
           <p>
             {failure.status === 404
-              ? t('This package does not exist, or is no longer in the catalog.')
+              ? t('This extension does not exist, or is no longer in the catalog.')
               : `${failure.message} ${t('Try again in a moment.')}`}
           </p>
         </div>
@@ -610,10 +611,10 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     {t('Is this your repository?')}{' '}
                     {user ? (
                       <button class="link-button" type="submit" name="action" value="claim-preview">
-                        {t('Claim this package')}
+                        {t('Claim this extension')}
                       </button>
                     ) : (
-                      <a href={signInHref(`/packages/${pkg.id}`)}>{t('Sign in with GitHub to claim this package')}</a>
+                      <a href={signInHref(`/packages/${pkg.id}`)}>{t('Sign in with GitHub to claim this extension')}</a>
                     )}
                   </form>
                 )}
@@ -631,12 +632,12 @@ const MCP_URL = 'https://agenteca.org/mcp';
           {claimable && claimable.length > 0 && (
             <div class="notice" id="claim" role="status">
               <p>
-                <strong>{t('Claim this package')}</strong>
+                <strong>{t('Claim this extension')}</strong>
               </p>
               <p>
                 {thisClaimable && claimable.length === 1
-                  ? t('Your GitHub account can write to {0}: this package can become yours.', [repositoryName])
-                  : t('Your GitHub account can write to {0}. These packages of the repository can become yours: {1}.', [
+                  ? t('Your GitHub account can write to {0}: this extension can become yours.', [repositoryName])
+                  : t('Your GitHub account can write to {0}. These extensions of the repository can become yours: {1}.', [
                       repositoryName,
                       claimable.map((p) => p.name).join(', '),
                     ])}{' '}
@@ -645,12 +646,12 @@ const MCP_URL = 'https://agenteca.org/mcp';
               <form method="post" class="row-actions" style="justify-content:flex-start;margin-top:10px">
                 {thisClaimable && (
                   <button class="button small" type="submit" name="action" value="claim">
-                    {t('Claim this package')}
+                    {t('Claim this extension')}
                   </button>
                 )}
                 {(claimable.length > 1 || !thisClaimable) && (
                   <button class={`button small${thisClaimable ? ' secondary' : ''}`} type="submit" name="action" value="claim-all">
-                    {plural(claimable.length, 'Claim the package of the repository|Claim the {0} packages of the repository')}
+                    {plural(claimable.length, 'Claim the extension of the repository|Claim the {0} extensions of the repository')}
                   </button>
                 )}
               </form>
@@ -659,7 +660,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
           {pkg.status !== 'published' && (
             <div class={`notice ${pkg.status === 'removed' || pkg.status === 'blocked' ? 'danger' : 'warning'}`}>
               <p>
-                <strong>{statusLabel(pkg.status, i18n)}.</strong> {t('Only you and the catalog team see this package.')}
+                <strong>{statusLabel(pkg.status, i18n)}.</strong> {t('Only you and the catalog team see this extension.')}
               </p>
               {pkg.statusReason && <p>{t('Reason: {0}', [pkg.statusReason])}</p>}
             </div>
@@ -669,8 +670,8 @@ const MCP_URL = 'https://agenteca.org/mcp';
               <p>
                 <strong>
                   {pkg.owner?.login && pkg.owner.login === user?.login
-                    ? t('You maintain this package.')
-                    : t('You can manage this package as a member of the catalog team.')}
+                    ? t('You maintain this extension.')
+                    : t('You can manage this extension as a member of the catalog team.')}
                 </strong>{' '}
                 {t('New version tags are read automatically every few hours.')}
               </p>
@@ -716,7 +717,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
         {detail && c && (
           <div class="wrap package-body">
             <div>
-              <nav id="tabs" aria-label={t('Package sections')}>
+              <nav id="tabs" aria-label={t('Extension sections')}>
                 <ul class="tabs">
                   <li>
                     <a href={tabLink('readme')} aria-current={tab === 'readme' ? 'page' : undefined}>
@@ -753,7 +754,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     <article class="prose" set:html={readmeHtml} />
                   ) : (
                     <div class="empty">
-                      <p>{t('This package has no README. Its contents are listed in the Contents tab.')}</p>
+                      <p>{t('This extension has no README. Its contents are listed in the Contents tab.')}</p>
                     </div>
                   )}
                 </section>
@@ -761,12 +762,12 @@ const MCP_URL = 'https://agenteca.org/mcp';
 
               {tab === 'files' && (
                 <section class="tab-panel" aria-labelledby="contents-title">
-                  <h2 id="contents-title">{t('What this package installs')}</h2>
+                  <h2 id="contents-title">{t('What this extension installs')}</h2>
                   <p>{contentsLine(pkg.contents, i18n) || t('No primitive found.')}</p>
                   {executes > 0 && (
                     <div class="notice warning">
                       <p>
-                        <strong>{t('This package runs programs.')}</strong>{' '}
+                        <strong>{t('This extension runs programs.')}</strong>{' '}
                         {plural(
                           executes,
                           '{0} item below runs a command on your machine. Read it before installing.|{0} items below run a command on your machine. Read them before installing.',
@@ -776,7 +777,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     </div>
                   )}
                   <div class="files">
-                    <nav class="file-tree" aria-label={t('Files of the package')}>
+                    <nav class="file-tree" aria-label={t('Files of the extension')}>
                       {groups.map((g) => (
                         <>
                           <h3>{g.label}</h3>
@@ -886,11 +887,11 @@ const MCP_URL = 'https://agenteca.org/mcp';
 
                   <section class="panel">
                     <h2 class="panel-head">
-                      {t('What this package runs')}
+                      {t('What this extension runs')}
                       <span class={`badge ${executes > 0 ? 'warning' : 'ok'}`}>{plural(executes, '{0} item|{0} items')}</span>
                     </h2>
                     {executes === 0 ? (
-                      <p style="padding:14px 20px;margin:0">{t('No hook and no MCP server: this package starts no program.')}</p>
+                      <p style="padding:14px 20px;margin:0">{t('No hook and no MCP server: this extension starts no program.')}</p>
                     ) : (
                       <ul class="exec-list">
                         {c.hooks.map((h) => (
@@ -1004,10 +1005,10 @@ const MCP_URL = 'https://agenteca.org/mcp';
 
                   {!user ? (
                     <p class="notice">
-                      <a href={signInHref(`/packages/${pkg.id}?tab=reviews`)}>{t('Sign in to rate this package.')}</a>
+                      <a href={signInHref(`/packages/${pkg.id}?tab=reviews`)}>{t('Sign in to rate this extension.')}</a>
                     </p>
                   ) : isOwner ? (
-                    <p class="notice">{t('You maintain this package: you cannot rate it.')}</p>
+                    <p class="notice">{t('You maintain this extension: you cannot rate it.')}</p>
                   ) : pkg.status === 'published' ? (
                     <form class="panel review-form" method="post">
                       <input type="hidden" name="action" value="review" />
@@ -1015,7 +1016,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                         <p class="notice warning">{t('A moderator hid your review: only you can see it.')}</p>
                       )}
                       <fieldset class="star-input">
-                        <legend>{mine ? t('Your rating') : t('Rate this package')}</legend>
+                        <legend>{mine ? t('Your rating') : t('Rate this extension')}</legend>
                         <div class="stars-choice">
                           {[5, 4, 3, 2, 1].map((n) => (
                             <>
@@ -1143,7 +1144,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   </div>
                   <div>
                     <dt>{t('Format')}</dt>
-                    <dd>{pkg.nativePlugin ? t('Native plugin') : t('OpenAPM package')}</dd>
+                    <dd>{pkg.nativePlugin ? t('Native plugin') : t('OpenAPM extension')}</dd>
                   </div>
                   {pkg.tags.length > 0 && (
                     <div>

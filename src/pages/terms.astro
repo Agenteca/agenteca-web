@@ -5,7 +5,7 @@ const { t } = Astro.locals.i18n;
 const CONTACT = 'agenteca@proton.me';
 ---
 
-<Base title={t('Terms of use')} description={t('The rules for using Agenteca and for publishing packages in it.')} current="terms">
+<Base title={t('Terms of use')} description={t('The rules for using Agenteca and for publishing extensions in it.')} current="terms">
   <div class="wrap page-head">
     <h1>{t('Terms of use')}</h1>
     <p>
@@ -25,36 +25,36 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'Agenteca is a free catalog of AI agent packages: skills, agents, commands, hooks and MCP servers. It is run by a private individual, on a non-professional basis and with no commercial purpose. You can search and read the catalog without an account.',
+              'Agenteca is a free catalog of extensions for AI assistants: skills, agents, commands, hooks and MCP servers. It is run by a private individual, on a non-professional basis and with no commercial purpose. You can search and read the catalog without an account.',
             )
           }
         </p>
       </section>
 
       <section aria-labelledby="packages">
-        <h2 id="packages">{t('The packages')}</h2>
+        <h2 id="packages">{t('The extensions')}</h2>
         <p>
           {
             t(
-              'Packages are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each package page.',
+              'Extensions are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each extension page.',
             )
           }
         </p>
         <p>
           {
             t(
-              'Every package is scanned automatically, but the scan only catches known tricks: it does not prove that a package is safe or that it works. An agent acts on your behalf: read what you install. Installing a package is your decision and your responsibility.',
+              'Every extension is scanned automatically, but the scan only catches known tricks: it does not prove that an extension is safe or that it works. Your AI assistant acts on your behalf: read what you install. Installing an extension is your decision and your responsibility.',
             )
           }
         </p>
       </section>
 
       <section aria-labelledby="publishing">
-        <h2 id="publishing">{t('Publishing a package')}</h2>
+        <h2 id="publishing">{t('Publishing an extension')}</h2>
         <p>
           {
             t(
-              'To add a package, you sign in with GitHub and must be able to write to its repository. You remain responsible for what you publish.',
+              'To add an extension, you sign in with GitHub and must be able to write to its repository. You remain responsible for what you publish.',
             )
           }
         </p>
@@ -68,7 +68,7 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'Agenteca may refuse, block or remove a package, a review or an account that breaks these rules, or on a justified request. To report a problem, use the Report button on a package page, or write to the contact address.',
+              'Agenteca may refuse, block or remove an extension, a review or an account that breaks these rules, or on a justified request. To report a problem, use the Report button on an extension page, or write to the contact address.',
             )
           }
         </p>
@@ -76,7 +76,7 @@ const CONTACT = 'agenteca@proton.me';
 
       <section aria-labelledby="reviews">
         <h2 id="reviews">{t('Reviews')}</h2>
-        <p>{t('Reviews must be honest and about the package. Abusive, misleading or promotional reviews are removed.')}</p>
+        <p>{t('Reviews must be honest and about the extension. Abusive, misleading or promotional reviews are removed.')}</p>
       </section>
 
       <section aria-labelledby="api">
@@ -95,7 +95,7 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'Agenteca is provided as it is, free of charge, with no guarantee of availability or results. It can change or stop at any time. As far as the law allows, the publisher is not liable for damage caused by the packages listed or by the use of the service.',
+              'Agenteca is provided as it is, free of charge, with no guarantee of availability or results. It can change or stop at any time. As far as the law allows, the publisher is not liable for damage caused by the extensions listed or by the use of the service.',
             )
           }
         </p>

@@ -64,11 +64,11 @@ const scanTone = !preview ? '' : preview.scanBlocked ? 'danger' : preview.findin
 const executes = preview ? preview.contents.hooks.length + preview.contents.mcpServers.length : 0;
 ---
 
-<Base title={t('Publish a package')} current="publish">
+<Base title={t('Publish an extension')} current="publish">
   <div class="wrap page-head">
-    <h1>{t('Publish a package')}</h1>
+    <h1>{t('Publish an extension')}</h1>
     <p>
-      {t('Add a GitHub repository you maintain. It is published as soon as the security check passes, and every new version tag becomes a new version of the package.')}
+      {t('Add a GitHub repository you maintain. It is published as soon as the security check passes, and every new version tag becomes a new version of the extension.')}
     </p>
   </div>
 
@@ -141,7 +141,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
               <div class="field">
                 <label for="url">{t('Address of the repository or of a folder in it')}</label>
                 <input type="text" id="url" name="url" placeholder="https://github.com/owner/repo/tree/main/plugins/my-package" />
-                <p class="help">{t('A folder is useful when one repository holds several packages.')}</p>
+                <p class="help">{t('A folder is useful when one repository holds several extensions.')}</p>
               </div>
               <div class="field">
                 <button class="button" type="submit" name="action" value="preview">
@@ -192,7 +192,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
                   <li>
                     <span class="state ok" aria-hidden="true">✓</span>
                     <div>
-                      <b>{preview.nativePlugin ? t('Format recognised: native plugin') : t('Format recognised: Agenteca package')}</b>
+                      <b>{preview.nativePlugin ? t('Format recognised: native plugin') : t('Format recognised: Agenteca extension')}</b>
                       <p>
                         {contentsLine(
                           {
@@ -291,7 +291,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
                 <div class="field">
                   <label for="tags">{t('Tags')}</label>
                   <input type="text" id="tags" name="tags" value={tags} placeholder={t('review, documentation, tests')} />
-                  <p class="help">{t('Separated by commas. They help people find your package.')}</p>
+                  <p class="help">{t('Separated by commas. They help people find your extension.')}</p>
                 </div>
               </div>
             </section>
@@ -299,7 +299,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
               <p>
                 {preview.scanBlocked
                   ? t('Publication is not possible while the security check blocks every version.')
-                  : t('Published at once and visible to everyone. You can edit or delete it from "My packages".')}
+                  : t('Published at once and visible to everyone. You can edit or delete it from "My extensions".')}
               </p>
               <a class="button secondary" href="/publish">
                 {t('Start again')}
@@ -342,7 +342,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
             <b>{t('Every version is checked.')}</b> {t('A blocked version is not published: the previous one stays, and you see why.')}
           </li>
           <li>
-            <b>{t('Reports.')}</b> {t('Anyone can report a package; the catalog team can take it down.')}
+            <b>{t('Reports.')}</b> {t('Anyone can report an extension; the catalog team can take it down.')}
           </li>
         </ul>
       </section>
@@ -357,19 +357,19 @@ ahub publish</code></pre>
         <p class="muted">{t('From an assistant, the Agenteca MCP server can publish too, after your agreement.')}</p>
       </section>
       <section class="panel side-card">
-        <h2>{t('No package yet?')}</h2>
+        <h2>{t('No extension yet?')}</h2>
         <p class="muted">{t('The guide helps you write a skill and put it on GitHub, without code.')}</p>
-        <p><a class="button secondary small" href="/guide">{t('Create an agent')}</a></p>
+        <p><a class="button secondary small" href="/guide">{t('Create a skill')}</a></p>
       </section>
       <section class="panel side-card">
         <h2>{t('What can be published?')}</h2>
         <ul class="next-steps">
-          <li>{t('An Agenteca package (apm.yml with skills, agents, commands, hooks or MCP servers).')}</li>
+          <li>{t('An Agenteca extension (apm.yml with skills, agents, commands, hooks or MCP servers).')}</li>
           <li>{t('A plugin for Claude Code, Codex or GitHub Copilot.')}</li>
           <li>{t('A single skill: a folder with a SKILL.md file.')}</li>
         </ul>
         <p>
-          <a href="https://github.com/Agenteca/agenteca-registry/tree/main/examples/hello-agent" rel="noopener noreferrer">{t('See an example package')}</a>
+          <a href="https://github.com/Agenteca/agenteca-registry/tree/main/examples/hello-agent" rel="noopener noreferrer">{t('See an example extension')}</a>
         </p>
       </section>
     </aside>

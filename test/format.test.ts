@@ -5,6 +5,7 @@ import {
   contrastRatio,
   formatDate,
   formatSize,
+  pageTitle,
   parsePage,
   parseTool,
   scanSentence,
@@ -40,18 +41,18 @@ describe('display helpers', () => {
     expect(formatDate('2026-11-10T21:00:00.000Z', 'fr')).toBe('10 novembre 2026');
     expect(formatDate('2026-11-10T21:00:00.000Z', 'en')).toBe('November 10, 2026');
     expect(formatDate('2026-11-10T21:00:00.000Z', 'zh')).toBe('2026年11月10日');
-    const forms = '{0} package|{0} packages';
+    const forms = '{0} extension|{0} extensions';
     expect([0, 1, 2].map((n) => createI18n('en').plural(n, forms))).toEqual([
-      '0 packages',
-      '1 package',
-      '2 packages',
+      '0 extensions',
+      '1 extension',
+      '2 extensions',
     ]);
     expect([0, 1, 2].map((n) => createI18n('fr').plural(n, forms))).toEqual([
-      '0 paquet',
-      '1 paquet',
-      '2 paquets',
+      '0 extension',
+      '1 extension',
+      '2 extensions',
     ]);
-    expect(createI18n('zh').plural(3, forms)).toBe('3 个包');
+    expect(createI18n('zh').plural(3, forms)).toBe('3 个扩展');
     expect(createI18n('es').t('Page {0} of {1}', [2, 3])).toBe('Página 2 de 3');
     expect(createI18n('hi').t('a text nobody translated')).toBe('a text nobody translated');
   });
@@ -120,5 +121,34 @@ describe('authorship', () => {
       author: 'alice',
       addedBy: undefined,
     });
+  });
+});
+
+describe('the title of an extension page', () => {
+  it('adds what the extension does, from the first sentence of its description', () => {
+    expect(
+      pageTitle(
+        'netlify-deploy',
+        'Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when asked.',
+      ),
+    ).toBe('netlify-deploy: Deploy web projects to Netlify using the Netlify CLI…');
+    expect(pageTitle('pdf', 'Read and fill PDF forms.')).toBe('pdf: Read and fill PDF forms');
+    expect(pageTitle('xlsx', '打开、创建、修正和转换电子表格。结果始终是电子表格文件。')).toBe(
+      'xlsx: 打开、创建、修正和转换电子表格',
+    );
+  });
+
+  it('keeps the name alone without a useful description', () => {
+    expect(pageTitle('pdf', null)).toBe('pdf');
+    expect(pageTitle('pdf', 'PDF')).toBe('pdf');
+    expect(pageTitle('a-very-long-name-that-leaves-no-room-for-anything-else-at-all', 'Does things.')).toBe(
+      'a-very-long-name-that-leaves-no-room-for-anything-else-at-all',
+    );
+  });
+
+  it('stays within the length of a search result', () => {
+    const title = pageTitle('code-review', 'Review a pull request '.repeat(10));
+    expect(title.length).toBeLessThanOrEqual(70);
+    expect(title.endsWith('…')).toBe(true);
   });
 });

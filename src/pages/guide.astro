@@ -31,9 +31,9 @@ const steps = [
 ];
 ---
 
-<Base title={t('Build and publish your agent')} description={t('Create a skill for your AI assistant and share it, without writing code.')} current="guide">
+<Base title={t('Build and publish your skill')} description={t('Create a skill for your AI assistant and share it, without writing code.')} current="guide">
   <div class="wrap page-head">
-    <h1>{t('Build and publish your agent')}</h1>
+    <h1>{t('Build and publish your skill')}</h1>
     <p>
       {t('A skill is a set of instructions that your AI assistant follows when it needs them. You write it in plain words, then share it on Agenteca. No code, about fifteen minutes.')}
     </p>
@@ -60,7 +60,7 @@ const steps = [
             <div class="field">
               <label for="title">{t('Name of your skill')}</label>
               <input type="text" id="title" name="title" value={fields.title} maxlength="80" required placeholder={t('For example: Meeting notes')} aria-invalid={problem('title') ? 'true' : undefined} />
-              <p class="help">{t('Short and clear. It becomes the name of the package, in lowercase with dashes.')}</p>
+              <p class="help">{t('Short and clear. It becomes the name of the extension, in lowercase with dashes.')}</p>
             </div>
             <div class="field">
               <label for="description">{t('What it does, and when to use it')}</label>
@@ -166,8 +166,8 @@ const steps = [
       <section class="panel step" id="step-5" aria-labelledby="step-5-title">
         <header><span class="number">5</span><h2 id="step-5-title">{steps[4]}</h2></header>
         <div class="inner">
-          <p>{t('Sign in on Agenteca with your GitHub account, open "Publish a package", choose your repository and check it. If the security check passes, your skill is published at once.')}</p>
-          <p><a class="button" href="/publish">{t('Publish a package')}</a></p>
+          <p>{t('Sign in on Agenteca with your GitHub account, open "Publish an extension", choose your repository and check it. If the security check passes, your skill is published at once.')}</p>
+          <p><a class="button" href="/publish">{t('Publish an extension')}</a></p>
         </div>
       </section>
 
@@ -194,7 +194,7 @@ const steps = [
         </details>
         <details class="panel side-card">
           <summary><b>{t('Can I remove it later?')}</b></summary>
-          <p>{t('Yes, from "My packages". People who installed it keep their copy.')}</p>
+          <p>{t('Yes, from "My extensions". People who installed it keep their copy.')}</p>
         </details>
       </section>
     </div>
@@ -219,7 +219,7 @@ const steps = [
       </section>
       <section class="panel side-card">
         <h2>{t('Want to go further?')}</h2>
-        <p class="muted">{t('A package can also hold agents, commands and MCP servers. See an example package:')}</p>
+        <p class="muted">{t('An extension can also hold agents, commands and MCP servers. See an example extension:')}</p>
         <p><a href="https://github.com/Agenteca/agenteca-registry/tree/main/examples/hello-agent" rel="noopener noreferrer">hello-agent</a></p>
       </section>
     </aside>

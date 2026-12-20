@@ -249,9 +249,9 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
     case 'SOURCE_UNREACHABLE':
       return t('The repository could not be read. Check the address and that it is public.');
     case 'PACKAGE_INVALID':
-      return t('No agent package was found in this repository (no apm.yml, plugin or SKILL.md).');
+      return t('No extension was found in this repository (no apm.yml, plugin or SKILL.md).');
     case 'NAME_TAKEN':
-      return t('Another package already uses this name. Choose another name.');
+      return t('Another extension already uses this name. Choose another name.');
     case 'ALREADY_LISTED':
       return t('This repository is already in the catalog.');
     case 'RATE_LIMITED':
@@ -259,11 +259,11 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
     case 'GITHUB_ACCOUNT_REQUIRED':
       return t('Sign in with GitHub to add the repositories you maintain.');
     case 'OWN_PACKAGE':
-      return t('You cannot rate a package you added.');
+      return t('You cannot rate an extension you added.');
     case 'NOT_PUBLISHED':
-      return t('Only published packages can be rated.');
+      return t('Only published extensions can be rated.');
     case 'UNKNOWN_PACKAGE':
-      return t('Some packages of the list do not exist: {0}', [error.detail ?? '']);
+      return t('Some extensions of the list do not exist: {0}', [error.detail ?? '']);
     case 'LAST_ADMIN':
       return t(
         'You are the only administrator: make someone else an administrator before deleting your account.',
@@ -287,18 +287,18 @@ export function claimRefusal(error: unknown, i18n: I18n): string {
   switch (error.code) {
     case 'NOT_MAINTAINER':
       return t(
-        'Your GitHub account cannot write to this repository: only its maintainers can claim this package.',
+        'Your GitHub account cannot write to this repository: only its maintainers can claim this extension.',
       );
     case 'OWNER_IS_MAINTAINER':
       return t(
-        'This package is already maintained by someone who can write to the repository. Ask them to hand it over.',
+        'This extension is already maintained by someone who can write to the repository. Ask them to hand it over.',
       );
     case 'ALREADY_OWNER':
-      return t('You already maintain this package.');
+      return t('You already maintain this extension.');
     case 'PACKAGE_REMOVED':
-      return t('A package taken down by the moderators cannot be claimed.');
+      return t('An extension taken down by the moderators cannot be claimed.');
     case 'GITHUB_ACCOUNT_REQUIRED':
-      return t('Sign in with GitHub to claim the packages of your repositories.');
+      return t('Sign in with GitHub to claim the extensions of your repositories.');
     default:
       return refusalSentence(error, i18n);
   }
@@ -344,4 +344,26 @@ export function collectionText(
 ) {
   const tr = locale === 'en' ? undefined : c.translations[locale];
   return { title: tr?.title || c.title, description: tr?.description || c.description };
+}
+
+/**
+ * The title of an extension's page for search engines and tabs: its name and what it does, from the
+ * first sentence of its description, cut at a word (or a character, in languages without spaces) so
+ * that the whole title stays readable in a list of results.
+ */
+export function pageTitle(name: string, description: string | null | undefined, max = 70): string {
+  const text = (description ?? '').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
+  const sentence =
+    text
+      .split(/(?<=[.!?。！？])\s*/)[0]
+      ?.replace(/[.。]$/, '')
+      .trim() ?? '';
+  if (!sentence || sentence.toLowerCase() === name.toLowerCase()) return name;
+  const room = max - name.length - 2;
+  if (room < 15) return name;
+  if (sentence.length <= room) return `${name}: ${sentence}`;
+  const cut = sentence.slice(0, room - 1);
+  const space = cut.lastIndexOf(' ');
+  const short = space > room / 2 ? cut.slice(0, space) : cut;
+  return `${name}: ${short.replace(/[,;:\s]+$/, '')}…`;
 }

@@ -15,7 +15,7 @@ const { t, locale } = Astro.locals.i18n;
 const { user, theme } = Astro.locals;
 const {
   title,
-  description = t('Catalog of AI agents for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more.'),
+  description = t('Catalog of skills and extensions for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more.'),
   hero = false,
   current,
 } = Astro.props;
@@ -79,7 +79,11 @@ const structuredData = home
   : undefined;
 /** Pages of an account, or a search: not for search engines. */
 const noindex =
-  /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) || Astro.url.searchParams.has('q');
+  /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) ||
+  Astro.url.searchParams.has('q') ||
+  // A tab or a file of an extension: copies of its repository, not pages of their own.
+  Astro.url.searchParams.has('tab') ||
+  Astro.url.searchParams.has('file');
 const verificationToken = process.env.AGENTECA_GOOGLE_SITE_VERIFICATION?.trim() ?? '';
 /** Google Search Console: the token of the meta tag method, when it is set. */
 const verification = /^[A-Za-z0-9_-]{10,100}$/.test(verificationToken) ? verificationToken : undefined;
@@ -92,10 +96,10 @@ const inLanguage = (code: string): string => {
 };
 const nav = [
   { key: 'explore', href: '/', label: t('Explore') },
-  { key: 'publish', href: '/publish', label: t('Publish a package') },
-  { key: 'guide', href: '/guide', label: t('Create an agent') },
+  { key: 'publish', href: '/publish', label: t('Publish an extension') },
+  { key: 'guide', href: '/guide', label: t('Create a skill') },
   { key: 'download', href: '/download', label: t('Download') },
-  ...(user ? [{ key: 'mine', href: '/mine', label: t('My packages') }] : []),
+  ...(user ? [{ key: 'mine', href: '/mine', label: t('My extensions') }] : []),
   ...(user?.role === 'admin' ? [{ key: 'moderation', href: '/moderation', label: t('Moderation') }] : []),
 ];
 ---
@@ -109,10 +113,18 @@ const nav = [
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
-    <link rel="canonical" href={canonical} />
-    {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={localized(code)} />)}
-    <link rel="alternate" hreflang="x-default" href={xDefault} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {
+      noindex ? (
+        // Not for search engines: no canonical page either, so that "noindex" cannot pass to it.
+        <meta name="robots" content="noindex, follow" />
+      ) : (
+        <>
+          <link rel="canonical" href={canonical} />
+          {LOCALES.map((code) => <link rel="alternate" hreflang={HTML_LANG[code]} href={localized(code)} />)}
+          <link rel="alternate" hreflang="x-default" href={xDefault} />
+        </>
+      )
+    }
     {verification && <meta name="google-site-verification" content={verification} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Agenteca" />
@@ -170,13 +182,13 @@ const nav = [
                 </summary>
                 <ul>
                   <li>
-                    <a href="/mine">{t('My packages')}</a>
+                    <a href="/mine">{t('My extensions')}</a>
                   </li>
                   <li>
                     <a href="/account">{t('My account')}</a>
                   </li>
                   <li>
-                    <a href="/publish">{t('Publish a package')}</a>
+                    <a href="/publish">{t('Publish an extension')}</a>
                   </li>
                   {user.role === 'admin' && (
                     <li>
@@ -214,7 +226,7 @@ const nav = [
         <p>
           {
             t(
-              'Packages come from public repositories and are checked automatically, but always read their content before installing them: an agent acts on your behalf.',
+              'Extensions come from public repositories and are checked automatically, but always read their content before installing them: your AI assistant acts on your behalf.',
             )
           }
         </p>

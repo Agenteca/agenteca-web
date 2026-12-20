@@ -95,7 +95,7 @@ if (admin && Astro.request.method === 'POST') {
           : m === 'title'
             ? t('Give the collection a title in English.')
             : m.startsWith('missing:')
-              ? t('These packages were not found in the catalog: {0}', [m.slice('missing:'.length)])
+              ? t('These extensions were not found in the catalog: {0}', [m.slice('missing:'.length)])
               : refusalSentence(e, i18n),
     };
   }
@@ -133,7 +133,7 @@ const isNew = !collections.some((c) => c.slug === form.slug);
 <Base title={t('Collections')} current="moderation">
   <div class="wrap page-head">
     <h1>{t('Collections')}</h1>
-    <p>{t('Selections of packages by profession or use, shown on the home page. Only published packages appear in them.')}</p>
+    <p>{t('Selections of extensions by profession or use, shown on the home page. Only published extensions appear in them.')}</p>
     <p><a href="/moderation">← {t('Moderation')}</a></p>
   </div>
   <div class="wrap">
@@ -155,7 +155,7 @@ const isNew = !collections.some((c) => c.slug === form.slug);
                     <div style="flex:1;min-width:0">
                       <strong>{collectionText(c, locale).title}</strong>
                       <p class="muted" style="margin:0">
-                        {plural(c.packageCount, '{0} package|{0} packages')} · <span class="mono">/collections/{c.slug}</span>
+                        {plural(c.packageCount, '{0} extension|{0} extensions')} · <span class="mono">/collections/{c.slug}</span>
                       </p>
                     </div>
                     <a class="button secondary small" href={`/moderation/collections?edit=${c.slug}#editor`}>{t('Edit')}</a>
@@ -201,7 +201,7 @@ const isNew = !collections.some((c) => c.slug === form.slug);
                 </fieldset>
               ))}
               <div class="field">
-                <label for="packages">{t('Packages, one name per line, in the order shown')}</label>
+                <label for="packages">{t('Extensions, one name per line, in the order shown')}</label>
                 <textarea id="packages" name="packages" rows="8" class="mono">{form.names}</textarea>
               </div>
               <div class="row-actions" style="justify-content:flex-start">

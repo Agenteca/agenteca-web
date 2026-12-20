@@ -24,7 +24,7 @@ if (user?.role === 'admin' && Astro.request.method === 'POST') {
       const reason = String(form.get('reason') ?? '').trim();
       if (!reason) throw new Error('reason');
       await api.takeDown(token, Number(form.get('package')), reason.slice(0, 500));
-      notice = { tone: 'ok', text: t('Package taken down. Its maintainer sees the reason.') };
+      notice = { tone: 'ok', text: t('Extension taken down. Its maintainer sees the reason.') };
     }
   } catch (e) {
     notice = { tone: 'danger', text: e instanceof Error && e.message === 'reason' ? t('Give a reason: the maintainer will read it.') : refusalSentence(e, i18n) };
@@ -47,7 +47,7 @@ if (user?.role !== 'admin') {
 <Base title={t('Moderation')} current="moderation">
   <div class="wrap page-head">
     <h1>{t('Moderation')}</h1>
-    <p>{t('Reports sent by visitors. Taking a package down hides it from the catalog; its maintainer sees the reason.')}</p>
+    <p>{t('Reports sent by visitors. Taking an extension down hides it from the catalog; its maintainer sees the reason.')}</p>
     {user?.role === 'admin' && <p><a class="button secondary small" href="/moderation/collections">{t('Manage the collections')}</a></p>}
   </div>
   <div class="wrap">

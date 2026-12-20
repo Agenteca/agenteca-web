@@ -12,7 +12,7 @@ const { token } = Astro.locals;
 if (!token) return Astro.redirect(signInHref('/mine'), 303);
 
 let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
-if (Astro.url.searchParams.get('deleted')) notice = { tone: 'ok', text: t('The package was deleted from the catalog.') };
+if (Astro.url.searchParams.get('deleted')) notice = { tone: 'ok', text: t('The extension was deleted from the catalog.') };
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const id = Number(form.get('id'));
@@ -36,10 +36,10 @@ try {
 const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status === 'pending' ? 'warning' : 'danger');
 ---
 
-<Base title={t('My packages')} current="mine">
+<Base title={t('My extensions')} current="mine">
   <div class="wrap page-head">
-    <h1>{t('My packages')}</h1>
-    <p>{t('The packages you added, whatever their state. New version tags are read automatically every few hours.')}</p>
+    <h1>{t('My extensions')}</h1>
+    <p>{t('The extensions you added, whatever their state. New version tags are read automatically every few hours.')}</p>
   </div>
   <div class="wrap">
     {notice && <div class={`notice ${notice.tone}`} role="status"><p>{notice.text}</p></div>}
@@ -47,8 +47,8 @@ const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status ===
     {
       !failure && items.length === 0 && (
         <div class="empty">
-          <p>{t('You have not added any package yet.')}</p>
-          <p><a class="button" href="/publish">{t('Publish a package')}</a></p>
+          <p>{t('You have not added any extension yet.')}</p>
+          <p><a class="button" href="/publish">{t('Publish an extension')}</a></p>
         </div>
       )
     }

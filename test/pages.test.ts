@@ -463,8 +463,19 @@ describe('search engines', () => {
     expect(doc.querySelector('meta[name=robots]')).toBeNull();
     // A search and the pages of an account are not for search engines.
     expect((await page('/?q=pdf')).doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe(
-      'noindex',
+      'noindex, follow',
     );
+  });
+
+  it('keep the tabs and files of an extension out of search engines, with no canonical page', async () => {
+    const { doc } = await page('/packages/1?tab=files&file=SKILL.md');
+    expect(doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe('noindex, follow');
+    expect(doc.querySelector('link[rel=canonical]')).toBeNull();
+    expect(doc.querySelector('link[rel=alternate][hreflang]')).toBeNull();
+    // The page of the extension itself is indexed, with its name and what it does in the title.
+    const main = (await page('/packages/1')).doc;
+    expect(main.querySelector('meta[name=robots]')).toBeNull();
+    expect(main.title).toMatch(/^code-review: .+ — Agenteca$/);
   });
 
   it('make `/?lang=en` the same page as `/`, and name the site on the home page', async () => {
@@ -503,8 +514,8 @@ describe('page catalogue', () => {
     const { status, doc, dom } = await page('/');
     expect(status).toBe(200);
     expect(doc.documentElement.lang).toBe('fr');
-    expect(doc.title).toBe('Agenteca — Catalogue d’agents IA, de skills et de serveurs MCP');
-    expect(text(doc.querySelector('h1'))).toBe('Trouvez l’agent qu’il manque à votre équipe');
+    expect(doc.title).toBe('Agenteca — Catalogue de compétences et d’extensions pour assistants IA');
+    expect(text(doc.querySelector('h1'))).toBe('Trouvez la compétence qui manque à votre équipe');
     const form = doc.querySelector('form.big-search')!;
     expect(form.getAttribute('method')).toBe('get');
     expect(doc.querySelector('label[for="q"]')).not.toBeNull();
@@ -534,7 +545,7 @@ describe('page catalogue', () => {
     expect([...doc.querySelectorAll('.tiles a')].map((a) => a.getAttribute('href'))).toEqual([
       '/?tag=qualit%C3%A9#results',
     ]);
-    expect(text(doc.querySelector('#results [role="status"]'))).toBe('2 paquets');
+    expect(text(doc.querySelector('#results [role="status"]'))).toBe('2 extensions');
     expect(
       [...doc.querySelectorAll('.grid .card h3 a')].map((a) => [a.textContent, a.getAttribute('href')]),
     ).toEqual([
@@ -554,7 +565,7 @@ describe('page catalogue', () => {
     expect(doc.querySelector('.tool-picker a[aria-current="true"]')!.getAttribute('href')).toBe(
       '/?q=relecture&tool=cursor',
     );
-    expect(text(doc.querySelector('#results [role="status"]'))).toBe('1 paquet pour cette recherche');
+    expect(text(doc.querySelector('#results [role="status"]'))).toBe('1 extension pour cette recherche');
     expect(text(doc.querySelector('#results-title'))).toBe('Résultats pour « relecture »');
     // While searching, the home sections step aside.
     expect(doc.querySelector('.feature-card')).toBeNull();
@@ -565,7 +576,7 @@ describe('page catalogue', () => {
 
   it('explains a search with no result and paginates long lists', async () => {
     const empty = await page('/?q=introuvable');
-    expect(text(empty.doc.querySelector('#results [role="status"]'))).toBe('Aucun paquet trouvé');
+    expect(text(empty.doc.querySelector('#results [role="status"]'))).toBe('Aucune extension trouvée');
     expect(empty.doc.querySelector('.empty a[href="/"]')).not.toBeNull();
     expect(await a11y(empty.dom)).toEqual([]);
 
@@ -629,7 +640,7 @@ describe('page paquet', () => {
       'S .apm/skills/review/SKILL.md',
     );
     expect(text(doc.querySelector('main'))).toContain(
-      'Ce paquet lance des programmes. 2 éléments ci-dessous exécutent une commande',
+      'Cette extension lance des programmes. 2 éléments ci-dessous exécutent une commande',
     );
     expect(text(doc.querySelector('.file-tree'))).toContain('(fichier binaire non affiché)');
     expect(await a11y(dom)).toEqual([]);
@@ -673,7 +684,7 @@ describe('page paquet', () => {
     for (const path of ['/packages/999', '/packages/abc', '/packages/-1']) {
       const { status, doc, dom } = await page(path);
       expect(status, path).toBe(404);
-      expect(text(doc.querySelector('h1'))).toBe('Paquet introuvable');
+      expect(text(doc.querySelector('h1'))).toBe('Extension introuvable');
       expect(doc.querySelector('[role="alert"]')).not.toBeNull();
       expect(await a11y(dom)).toEqual([]);
     }
@@ -821,7 +832,7 @@ describe('claiming a package', () => {
     writes.length = 0;
     const done = await page('/packages/1', undefined, { cookie: ALICE, form: { action: 'claim-all' } });
     expect(text(done.doc.querySelector('.notice.ok'))).toContain(
-      '2 paquets de ce dépôt sont maintenant à vous.',
+      '2 extensions de ce dépôt sont maintenant à vous.',
     );
     expect(writes).toEqual([
       { method: 'POST', path: '/api/v1/packages/1/claim', body: { repository: true } },
@@ -1126,13 +1137,13 @@ describe('langues', () => {
   it("answers in English by default, and in the browser's language otherwise", async () => {
     const en = await page('/', 'de-DE,de;q=0.9');
     expect(en.doc.documentElement.lang).toBe('en');
-    expect(text(en.doc.querySelector('h1'))).toBe('Find the agent your team is missing');
-    expect(text(en.doc.querySelector('#results [role="status"]'))).toBe('2 packages');
+    expect(text(en.doc.querySelector('h1'))).toBe('Find the skill your team is missing');
+    expect(text(en.doc.querySelector('#results [role="status"]'))).toBe('2 extensions');
     expect(en.headers.get('content-language')).toBe('en');
 
     const es = await page('/', 'es-MX,es;q=0.9,en;q=0.8');
     expect(es.doc.documentElement.lang).toBe('es');
-    expect(text(es.doc.querySelector('h1'))).toBe('Encuentra el agente que le falta a tu equipo');
+    expect(text(es.doc.querySelector('h1'))).toBe('Encuentra la habilidad que le falta a tu equipo');
 
     const zh = await page('/packages/1?tab=files', 'zh-CN,zh;q=0.9');
     expect(zh.doc.documentElement.lang).toBe('zh-Hans');
@@ -1183,7 +1194,7 @@ describe('my account', () => {
     expect(doc.querySelector('.user-menu a[href="/account"]')).not.toBeNull();
     // Alice added a package: she chooses whether it goes too.
     expect(text(doc.querySelector('label:has(input[name="packages"])'))).toBe(
-      'Supprimer aussi le paquet que j’ai ajouté',
+      'Supprimer aussi l’extension que j’ai ajoutée',
     );
     expect(await a11y(dom)).toEqual([]);
 
@@ -1224,7 +1235,7 @@ describe('privacy', () => {
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('Confidentialité');
     const body = text(doc.querySelector('main'));
-    expect(body).toContain('le catalogue reçoit le nom du paquet, sa version et l’outil visé');
+    expect(body).toContain('le catalogue reçoit le nom de l’extension, sa version et l’outil visé');
     expect(body).toContain('ahub config set install-count off');
     expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/privacy');
     expect(await a11y(dom)).toEqual([]);
@@ -1256,7 +1267,7 @@ describe('legal notice', () => {
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('Conditions d’utilisation');
     const body = text(doc.querySelector('main'));
-    expect(body).toContain('Installer un paquet est votre décision et votre responsabilité.');
+    expect(body).toContain('Installer une extension est votre décision et votre responsabilité.');
     expect(body).toContain('soumises au droit français');
     expect(doc.querySelector('main a[href="mailto:agenteca@proton.me"]')).not.toBeNull();
     expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/terms');
@@ -1282,7 +1293,7 @@ describe('guide for building an agent', () => {
   it('explains the six steps and writes a SKILL.md from a form, without JavaScript', async () => {
     const { status, doc, dom } = await page('/guide');
     expect(status).toBe(200);
-    expect(text(doc.querySelector('h1'))).toBe('Créer et publier votre agent');
+    expect(text(doc.querySelector('h1'))).toBe('Créer et publier votre compétence');
     expect(doc.querySelectorAll('section.step')).toHaveLength(6);
     expect(doc.querySelector('.site-nav a[aria-current="page"]')!.getAttribute('href')).toBe('/guide');
     expect(await a11y(dom)).toEqual([]);

@@ -59,7 +59,7 @@ const packages = await api
           <ul class="prose">
             <li>{t('Your account, your sessions and your API tokens are deleted, and so are your reviews.')}</li>
             <li>{t('Your reports stay, so that moderators can still deal with them, but without your name.')}</li>
-            <li>{t('The packages you added stay in the catalog without a maintainer, unless you delete them too.')}</li>
+            <li>{t('The extensions you added stay in the catalog without a maintainer, unless you delete them too.')}</li>
             <li>{t('This cannot be undone. Signing in again later creates a new, empty account.')}</li>
           </ul>
           {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
@@ -70,9 +70,9 @@ const packages = await api
                 <div class="field">
                   <label class="check">
                     <input type="checkbox" name="packages" value="delete" />
-                    {plural(packages, 'Also delete the package I added|Also delete the {0} packages I added')}
+                    {plural(packages, 'Also delete the extension I added|Also delete the {0} extensions I added')}
                   </label>
-                  <p class="help">{t('A package taken down by a moderator stays in any case.')}</p>
+                  <p class="help">{t('An extension taken down by a moderator stays in any case.')}</p>
                 </div>
               )
             }

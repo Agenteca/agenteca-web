@@ -23,7 +23,7 @@ try {
   pkg = await api.package(id, token);
 } catch (e) {
   Astro.response.status = e instanceof ApiError && e.status === 404 ? 404 : 502;
-  problem = Astro.response.status === 404 ? t('This package does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
+  problem = Astro.response.status === 404 ? t('This extension does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
 }
 
 if (pkg && Astro.request.method === 'POST') {
@@ -78,20 +78,20 @@ const translationOf = (language: DescriptionTranslation['language']) =>
   translations.find((x) => x.language === language);
 ---
 
-<Base title={pkg ? t('Edit {0}', [pkg.name]) : t('Package not found')} current="mine">
+<Base title={pkg ? t('Edit {0}', [pkg.name]) : t('Extension not found')} current="mine">
   <div class="wrap page-head">
-    <h1>{pkg ? t('Edit {0}', [pkg.name]) : t('Package not found')}</h1>
-    <p>{t('These changes are kept when the repository is read again. The content of the package itself comes from its repository.')}</p>
+    <h1>{pkg ? t('Edit {0}', [pkg.name]) : t('Extension not found')}</h1>
+    <p>{t('These changes are kept when the repository is read again. The content of the extension itself comes from its repository.')}</p>
   </div>
   <div class="wrap">
     {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
-    {saved && <div class="notice ok" role="status"><p>{t('Changes saved.')} <a href={`/packages/${id}`}>{t('See the package')}</a></p></div>}
+    {saved && <div class="notice ok" role="status"><p>{t('Changes saved.')} <a href={`/packages/${id}`}>{t('See the extension')}</a></p></div>}
     {
       pkg && confirmDelete && (
         <form class="panel step" method="post">
           <div class="inner">
             <h2>{t('Delete {0} from the catalog?', [pkg.name])}</h2>
-            <p>{t('The package disappears from the catalog. Your repository is not touched, and people who installed it keep their files.')}</p>
+            <p>{t('The extension disappears from the catalog. Your repository is not touched, and people who installed it keep their files.')}</p>
             <input type="hidden" name="action" value="delete-confirmed" />
             <button class="button danger" type="submit">{t('Delete')}</button>
             <a class="button secondary" href={`/packages/${id}/edit`}>{t('Cancel')}</a>
@@ -117,7 +117,7 @@ const translationOf = (language: DescriptionTranslation['language']) =>
               <fieldset class="field">
                 <legend>{t('Compatible tools')}</legend>
                 <label style="display:flex;gap:8px;align-items:center;margin:4px 0">
-                  <input type="radio" name="tools-mode" value="declared" /> {t('As the package declares them')}
+                  <input type="radio" name="tools-mode" value="declared" /> {t('As the extension declares them')}
                 </label>
                 <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px">
                   <input type="radio" name="tools-mode" value="chosen" checked /> {t('These ones:')}
@@ -141,12 +141,12 @@ const translationOf = (language: DescriptionTranslation['language']) =>
               )}
               <div class="field">
                 <button class="button" type="submit" name="action" value="save">{t('Save')}</button>
-                <a class="button secondary" href={`/packages/${id}`}>{t('Back to the package')}</a>
+                <a class="button secondary" href={`/packages/${id}`}>{t('Back to the extension')}</a>
               </div>
             </div>
           </form>
           <aside class="panel side-card">
-            <h2>{t('Delete the package')}</h2>
+            <h2>{t('Delete the extension')}</h2>
             <p class="muted">{t('Removes it from the catalog. You can add it again later.')}</p>
             <form method="post">
               <button class="button danger" type="submit" name="action" value="delete">{t('Delete…')}</button>
@@ -187,7 +187,7 @@ const translationOf = (language: DescriptionTranslation['language']) =>
                   </div>
                 </>
               ) : (
-                <p class="muted">{t('This package has no description to translate.')}</p>
+                <p class="muted">{t('This extension has no description to translate.')}</p>
               )}
             </div>
           </form>
