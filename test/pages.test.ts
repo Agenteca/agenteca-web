@@ -488,6 +488,14 @@ describe('search engines', () => {
     expect(types).toEqual(['WebSite', 'Organization']);
     expect(data['@graph'][0]).toMatchObject({ name: 'Agenteca', url: `${base}/` });
     expect(data['@graph'][1].sameAs).toContain('https://github.com/Agenteca');
+    expect(data['@graph'][1].sameAs).toContain('https://www.linkedin.com/company/agenteca');
+    // The same profiles are linked from the footer of every page.
+    expect(
+      doc.querySelector('.site-footer a[href="https://www.linkedin.com/company/agenteca"]')!.textContent,
+    ).toBe('LinkedIn');
+    expect(doc.querySelector('.site-footer a[href="https://github.com/Agenteca"]')!.textContent).toBe(
+      'GitHub',
+    );
     // Another page keeps the name at the end, and has no description of the site.
     const other = (await page('/?tag=development')).doc;
     expect(other.title).toMatch(/ — Agenteca$/);
