@@ -936,7 +936,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                                   <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
                                 </td>
                                 <td>
-                                  <a href={fileLink(f.path)}>{f.path}</a>
+                                  <a href={fileLink(f.path)}>{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>
                                   {t(', line {0}', [f.line])}
                                 </td>
                                 <td>{f.message}</td>
