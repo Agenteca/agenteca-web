@@ -1616,6 +1616,20 @@ aside.side {
   font-size: 1.04rem;
   max-width: 700px;
 }
+.translations .original {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.translations textarea {
+  min-height: 84px;
+}
+.warning-text {
+  color: var(--warning, #b45309);
+}
 .two-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;

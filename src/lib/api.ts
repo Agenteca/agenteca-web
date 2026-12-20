@@ -319,6 +319,15 @@ export function parseSort(value: string | null): Sort {
   return value && (SORTS as string[]).includes(value) ? (value as Sort) : 'relevance';
 }
 
+/** Translation of the description of a package in a language of the site. */
+export interface DescriptionTranslation {
+  language: 'fr' | 'es' | 'zh' | 'hi';
+  text: string;
+  /** Made from an earlier description: no longer shown until it is updated. */
+  stale: boolean;
+  updatedAt: string;
+}
+
 export interface SearchParams {
   /** Language of the descriptions (the site's): the catalog answers with its translations. */
   lang?: string;
@@ -405,6 +414,23 @@ export const api = {
     call(`/api/v1/packages/${id}/refresh`, { method: 'POST', token, timeoutMs: 120_000 }),
   remove: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/packages/${id}`, { method: 'DELETE', token }),
+  descriptions: (
+    id: number,
+    token?: string,
+  ): Promise<{ original: string | null; items: DescriptionTranslation[] }> =>
+    call(`/api/v1/packages/${id}/descriptions`, token ? { token } : {}),
+  setDescription: (
+    token: string,
+    id: number,
+    language: DescriptionTranslation['language'],
+    text: string,
+  ): Promise<DescriptionTranslation> =>
+    call(`/api/v1/packages/${id}/descriptions/${language}`, { method: 'PUT', token, body: { text } }),
+  removeDescription: (
+    token: string,
+    id: number,
+    language: DescriptionTranslation['language'],
+  ): Promise<unknown> => call(`/api/v1/packages/${id}/descriptions/${language}`, { method: 'DELETE', token }),
   /** Takes over a package listed by someone else, as a maintainer of its repository. */
   claim: (
     token: string,

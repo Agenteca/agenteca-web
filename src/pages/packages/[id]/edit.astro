@@ -1,7 +1,8 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { api, ApiError, type PackageItem, type Tool, TOOLS } from '../../../lib/api';
+import { api, ApiError, type DescriptionTranslation, type PackageItem, type Tool, TOOLS } from '../../../lib/api';
 import { failureSentence, refusalSentence, TOOL_LABELS } from '../../../lib/format';
+import { HTML_LANG, LOCALE_NAMES } from '../../../lib/i18n';
 import { signInHref } from '../../../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -14,6 +15,9 @@ let pkg: PackageItem | undefined;
 let problem: string | undefined;
 let saved = false;
 let confirmDelete = false;
+/** Languages of the site in which the description can be translated. */
+const LANGUAGES: Array<DescriptionTranslation['language']> = ['fr', 'es', 'zh', 'hi'];
+let translations: DescriptionTranslation[] = [];
 try {
   if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
   pkg = await api.package(id, token);
@@ -31,6 +35,18 @@ if (pkg && Astro.request.method === 'POST') {
     } else if (action === 'delete-confirmed') {
       await api.remove(token, id);
       return Astro.redirect('/mine?deleted=1', 303);
+    } else if (action === 'translations') {
+      const current = new Map((await api.descriptions(id, token)).items.map((x) => [x.language, x]));
+      for (const language of LANGUAGES) {
+        const text = String(form.get(`translation-${language}`) ?? '').trim();
+        const before = current.get(language);
+        if (!text) {
+          if (before) await api.removeDescription(token, id, language);
+        } else if (!before || before.stale || before.text !== text) {
+          await api.setDescription(token, id, language, text.slice(0, 1000));
+        }
+      }
+      saved = true;
     } else {
       const description = String(form.get('description') ?? '').trim();
       const tags = String(form.get('tags') ?? '')
@@ -41,8 +57,11 @@ if (pkg && Astro.request.method === 'POST') {
       const declared = form.get('tools-mode') === 'declared';
       const tools = form.getAll('tools').map(String).filter((x): x is Tool => (TOOLS as string[]).includes(x));
       if (!declared && tools.length === 0) throw new Error('tools');
+      const changed = description !== (pkg.description ?? '');
       pkg = await api.edit(token, id, {
-        description: description === '' ? null : description.slice(0, 300),
+        // Unchanged, the description is not sent: a long published text is not cut, and its
+        // translations stay valid.
+        ...(changed ? { description: description === '' ? null : description.slice(0, 300) } : {}),
         tags,
         tools: declared ? null : tools,
         ...(user?.role === 'admin' ? { featured: form.get('featured') === 'on' } : {}),
@@ -54,6 +73,9 @@ if (pkg && Astro.request.method === 'POST') {
     Astro.response.status = e instanceof ApiError ? e.status : 400;
   }
 }
+if (pkg) translations = (await api.descriptions(id, token).catch(() => ({ items: [] }))).items;
+const translationOf = (language: DescriptionTranslation['language']) =>
+  translations.find((x) => x.language === language);
 ---
 
 <Base title={pkg ? t('Edit {0}', [pkg.name]) : t('Package not found')} current="mine">
@@ -130,6 +152,45 @@ if (pkg && Astro.request.method === 'POST') {
               <button class="button danger" type="submit" name="action" value="delete">{t('Delete…')}</button>
             </form>
           </aside>
+          <form class="panel step translations" method="post" id="translations">
+            <div class="inner">
+              <h2>{t('Translations of the description')}</h2>
+              <p class="help">
+                {t('Visitors who read the site in another language see the description in their language. Leave a field empty to show the description as published.')}
+              </p>
+              {pkg.description ? (
+                <>
+                  <p class="original">{pkg.description}</p>
+                  {LANGUAGES.map((language) => {
+                    const existing = translationOf(language);
+                    return (
+                      <div class="field">
+                        <label for={`translation-${language}`}>{LOCALE_NAMES[language]}</label>
+                        <textarea
+                          id={`translation-${language}`}
+                          name={`translation-${language}`}
+                          lang={HTML_LANG[language]}
+                          maxlength="1000"
+                        >{existing?.text ?? ''}</textarea>
+                        {existing?.stale && (
+                          <p class="help warning-text">
+                            {t('Made from an earlier description: no longer shown. Update it, then save.')}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div class="field">
+                    <button class="button" type="submit" name="action" value="translations">
+                      {t('Save the translations')}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p class="muted">{t('This package has no description to translate.')}</p>
+              )}
+            </div>
+          </form>
         </div>
       )
     }

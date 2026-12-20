@@ -274,6 +274,29 @@ function mockApi(): Promise<Server> {
       );
       return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
     }
+    if (p === '/api/v1/packages/1/descriptions')
+      return send(200, {
+        original: 'Relecture de code assistée',
+        items: [
+          { language: 'es', text: 'Revisión antigua', stale: true, updatedAt: '2026-12-01T00:00:00Z' },
+          {
+            language: 'fr',
+            text: 'Relecture de code, traduite',
+            stale: false,
+            updatedAt: '2026-12-01T00:00:00Z',
+          },
+        ],
+      });
+    const translation = /^\/api\/v1\/packages\/1\/descriptions\/(fr|es|zh|hi)$/.exec(p);
+    if (translation)
+      return user
+        ? send(
+            200,
+            req.method === 'DELETE'
+              ? { ok: true }
+              : { language: translation[1], text: body.text, stale: false, updatedAt: 'now' },
+          )
+        : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
     if (p === '/api/v1/packages/1/claim') {
       if (!user) return send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
       const other = { ...PACKAGES[0], id: 3, name: 'other-skill' };
@@ -673,11 +696,72 @@ describe('translated descriptions', () => {
     const es = await page('/packages/1', 'es-ES,es;q=0.9');
     expect(text(es.doc.querySelector('.package-hero .description'))).toBe('Revisión de código asistida');
     const original = es.doc.querySelector('details.original-description');
-    expect(text(original?.querySelector('summary'))).toBe('Descripción traducida. Ver el texto original');
-    expect(text(original?.querySelector('p'))).toBe('Relecture de code assistée');
+    expect(text(original?.querySelector('summary') ?? null)).toBe(
+      'Descripción traducida. Ver el texto original',
+    );
+    expect(text(original?.querySelector('p') ?? null)).toBe('Relecture de code assistée');
     expect(await a11y(es.dom)).toEqual([]);
     const fr = await page('/packages/1');
     expect(fr.doc.querySelector('details.original-description')).toBeNull();
+  });
+});
+
+describe('translating a description', () => {
+  it('lets the maintainer fill, update and empty the translations, writing only what changed', async () => {
+    const edit = await page('/packages/1/edit', undefined, { cookie: ALICE });
+    expect(edit.status).toBe(200);
+    const field = (lang: string) => edit.doc.getElementById(`translation-${lang}`) as HTMLTextAreaElement;
+    expect(field('fr').value).toBe('Relecture de code, traduite');
+    expect(field('es').value).toBe('Revisión antigua');
+    expect(field('zh').value).toBe('');
+    expect(field('zh').getAttribute('lang')).toBe('zh-Hans');
+    expect(text(field('es').parentElement)).toContain('elle n’est plus affichée');
+    expect(await a11y(edit.dom)).toEqual([]);
+
+    writes.length = 0;
+    const saved = await page('/packages/1/edit', undefined, {
+      cookie: ALICE,
+      form: {
+        action: 'translations',
+        'translation-fr': '',
+        'translation-es': 'Revisión de código asistida',
+        'translation-zh': '',
+        'translation-hi': 'सहायक कोड समीक्षा',
+      },
+    });
+    expect(text(saved.doc.querySelector('.notice.ok'))).toContain('Modifications enregistrées.');
+    expect(writes).toEqual([
+      { method: 'DELETE', path: '/api/v1/packages/1/descriptions/fr', body: undefined },
+      {
+        method: 'PUT',
+        path: '/api/v1/packages/1/descriptions/es',
+        body: { text: 'Revisión de código asistida' },
+      },
+      { method: 'PUT', path: '/api/v1/packages/1/descriptions/hi', body: { text: 'सहायक कोड समीक्षा' } },
+    ]);
+  });
+});
+
+describe('editing an entry', () => {
+  it('does not send an unchanged description, so a long one is not cut and its translations stay valid', async () => {
+    writes.length = 0;
+    await page('/packages/1/edit', undefined, {
+      cookie: ALICE,
+      form: {
+        action: 'save',
+        description: 'Relecture de code assistée',
+        tags: 'qualité',
+        'tools-mode': 'chosen',
+        tools: ['claude', 'cursor'],
+      },
+    });
+    expect(writes).toEqual([
+      {
+        method: 'PATCH',
+        path: '/api/v1/packages/1',
+        body: { tags: ['qualité'], tools: ['claude', 'cursor'] },
+      },
+    ]);
   });
 });
 
