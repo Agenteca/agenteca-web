@@ -1057,6 +1057,19 @@ select,
   margin: 18px 0 16px;
   max-width: 680px;
 }
+.original-description {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.original-description summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.original-description p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
 .chips {
   display: flex;
   gap: 8px;

@@ -19,7 +19,7 @@ try {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) throw new ApiError(404, 'not_found');
   [collection, result] = await Promise.all([
     api.collection(slug, Astro.locals.token),
-    api.search({ collection: slug, sort, page }),
+    api.search({ collection: slug, sort, page, lang: locale }),
   ]);
 } catch (e) {
   failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };

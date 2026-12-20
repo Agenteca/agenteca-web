@@ -128,7 +128,7 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
 try {
   if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
   [pkg, versions, reviews] = await Promise.all([
-    api.package(id, token),
+    api.package(id, token, locale),
     api.versions(id, token).then((r) => r.items),
     // Reviews are secondary: the page shows without them if they cannot be read.
     api.reviews(id, reviewPage, token).catch(() => undefined),
@@ -422,6 +422,12 @@ const MCP_URL = 'https://agenteca.org/mcp';
                 </div>
               </div>
               <p class="description">{pkg.description ?? t('No description.')}</p>
+              {pkg.originalDescription && (
+                <details class="original-description">
+                  <summary>{t('Translated description. See the original text')}</summary>
+                  <p>{pkg.originalDescription}</p>
+                </details>
+              )}
               <ul class="chips" aria-label={t('At a glance')}>
                 <li>
                   <ScanBadge scan={pkg.scan} />

@@ -288,7 +288,18 @@ function mockApi(): Promise<Server> {
     }
     if (p === '/api/v1/packages/1/reports')
       return user ? send(201, { id: 1 }) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
-    if (p === '/api/v1/packages/1') return send(200, PACKAGES[0]);
+    if (p === '/api/v1/packages/1')
+      return send(
+        200,
+        url.searchParams.get('lang') === 'es'
+          ? {
+              ...PACKAGES[0],
+              description: 'Revisión de código asistida',
+              descriptionLanguage: 'es',
+              originalDescription: PACKAGES[0]!.description,
+            }
+          : PACKAGES[0],
+      );
     if (p === '/api/v1/packages/1/versions')
       return send(200, { items: [version('1.2.0'), version('1.1.0')] });
     if (p === '/api/v1/packages/1/versions/1.2.0') return send(200, DETAIL);
@@ -654,6 +665,19 @@ describe('sign-in with GitHub', () => {
     expect(doc.querySelector('.site-nav a[href="/mine"]')).not.toBeNull();
     expect(doc.querySelector('.site-nav a[href="/moderation"]')).toBeNull();
     expect(await a11y(dom)).toEqual([]);
+  });
+});
+
+describe('translated descriptions', () => {
+  it('shows the description in the language of the page, with the original text a click away', async () => {
+    const es = await page('/packages/1', 'es-ES,es;q=0.9');
+    expect(text(es.doc.querySelector('.package-hero .description'))).toBe('Revisión de código asistida');
+    const original = es.doc.querySelector('details.original-description');
+    expect(text(original?.querySelector('summary'))).toBe('Descripción traducida. Ver el texto original');
+    expect(text(original?.querySelector('p'))).toBe('Relecture de code assistée');
+    expect(await a11y(es.dom)).toEqual([]);
+    const fr = await page('/packages/1');
+    expect(fr.doc.querySelector('details.original-description')).toBeNull();
   });
 });
 

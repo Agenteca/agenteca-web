@@ -64,6 +64,10 @@ export interface PackageItem {
   source: string;
   repository: string;
   description: string | null;
+  /** Language of `description` when it is a translation; null for the published text. */
+  descriptionLanguage?: string | null;
+  /** The description as published, when `description` is a translation. */
+  originalDescription?: string | null;
   license: string | null;
   tools: Tool[];
   tags: string[];
@@ -316,6 +320,8 @@ export function parseSort(value: string | null): Sort {
 }
 
 export interface SearchParams {
+  /** Language of the descriptions (the site's): the catalog answers with its translations. */
+  lang?: string;
   q?: string;
   tool?: Tool;
   tag?: string;
@@ -350,11 +356,13 @@ export const api = {
     if (p.sort) qs.set('sort', p.sort);
     if (p.featured) qs.set('featured', 'true');
     if (p.page) qs.set('page', String(p.page));
+    if (p.lang && p.lang !== 'en') qs.set('lang', p.lang);
     return call(`/api/v1/packages?${qs}`, base ? { base } : {});
   },
   tags: (): Promise<{ items: Array<{ tag: string; count: number }> }> => call('/api/v1/tags'),
-  package: (id: number, token?: string): Promise<PackageItem> =>
-    call(`/api/v1/packages/${id}`, token ? { token } : {}),
+  /** `lang`: language of the description; the entry editor asks for the published text. */
+  package: (id: number, token?: string, lang?: string): Promise<PackageItem> =>
+    call(`/api/v1/packages/${id}${lang && lang !== 'en' ? `?lang=${lang}` : ''}`, token ? { token } : {}),
   versions: (id: number, token?: string): Promise<{ items: VersionItem[] }> =>
     call(`/api/v1/packages/${id}/versions`, token ? { token } : {}),
   version: (id: number, version: string, token?: string): Promise<VersionDetail> =>
@@ -376,7 +384,8 @@ export const api = {
     deletePackages: boolean,
   ): Promise<{ ok: true; deletedPackages: number; keptPackages: number }> =>
     call(`/api/v1/me${deletePackages ? '?deletePackages=true' : ''}`, { method: 'DELETE', token }),
-  myPackages: (token: string): Promise<{ items: PackageItem[] }> => call('/api/v1/me/packages', { token }),
+  myPackages: (token: string, lang?: string): Promise<{ items: PackageItem[] }> =>
+    call(`/api/v1/me/packages${lang && lang !== 'en' ? `?lang=${lang}` : ''}`, { token }),
   myRepositories: (token: string): Promise<{ items: Repository[] }> =>
     call('/api/v1/me/github/repositories', { token }),
 
