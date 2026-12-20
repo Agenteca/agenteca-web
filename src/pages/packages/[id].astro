@@ -235,7 +235,18 @@ const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 // Where to get Agenteca for each way of installing: the plugins, the command line and the extensions.
 // The assistants install plugins from marketplaces added inside the tool itself: their commands.
-const getPlugin = [
+/**
+ * The Agenteca plugin of each tool. `listed`: in the official marketplace or gallery of the tool;
+ * the others wait for it, and the page recommends the app meanwhile.
+ */
+const getPlugin: Array<{
+  id: string;
+  name: string;
+  commands: string[];
+  note: string;
+  more?: string;
+  listed?: boolean;
+}> = [
   {
     id: 'claude',
     name: 'Claude Code',
@@ -266,6 +277,7 @@ const getPlugin = [
     name: 'Gemini CLI',
     commands: ['gemini extensions install https://github.com/Agenteca/agenteca-gemini'],
     note: t('In a terminal.'),
+    listed: true,
     more: 'https://github.com/Agenteca/agenteca-gemini#install',
   },
   {
@@ -447,7 +459,10 @@ const MCP_URL = 'https://agenteca.org/mcp';
               <section class="panel install" aria-labelledby="install-title">
                 <h2 id="install-title">{isLatest ? t('Install') : t('Install version {0}', [detail.version])}</h2>
                 <div class="install-tabs" role="tablist" hidden data-install-tabs>
-                  <button type="button" role="tab" aria-selected="true" data-option="assistant">
+                  <button type="button" role="tab" aria-selected="true" data-option="app">
+                    {t('App')}
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" data-option="assistant">
                     {t('Assistant')}
                   </button>
                   <button type="button" role="tab" aria-selected="false" data-option="terminal">
@@ -456,6 +471,21 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   <button type="button" role="tab" aria-selected="false" data-option="editor">
                     {t('Editor')}
                   </button>
+                </div>
+                <div class="install-option" data-option="app">
+                  <h3>{t('With the Agenteca app')}</h3>
+                  <p class="hint">
+                    {t('The simplest way, on Windows and Linux: the app shows what will be installed, then installs it into the tools you choose.')}
+                  </p>
+                  <a class="button" href="/download">
+                    {t('Download the app')}
+                  </a>
+                  <ol class="app-steps">
+                    <li>{t('Install the app and open it.')}</li>
+                    <li>{t('Search for {0}.', [pkg.name])}</li>
+                    <li>{t('Choose your tools, check the plan, then install.')}</li>
+                  </ol>
+                  <p class="hint">{t('On a Mac, use the terminal or the extension of your editor.')}</p>
                 </div>
                 <div class="install-option" data-option="assistant">
                   <h3>{t('In your assistant')}</h3>
@@ -480,6 +510,12 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     {getPlugin.map((g) => (
                       <div class="get-plugin" data-tool={g.id}>
                         <h4 class="get-name">{g.name}</h4>
+                        {!g.listed && (
+                          <p class="pending">
+                            {t('The Agenteca plugin for {0} is waiting to be listed in its official marketplace. Until then, the simplest way is the Agenteca app.', [g.name])}{' '}
+                            <a href="/download">{t('Download the app')}</a>
+                          </p>
+                        )}
                         {g.commands.map((c, i) => (
                           <div class="command small">
                             <code id={`get-${g.id}-${i}`}>{c}</code>
@@ -544,9 +580,6 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     {getAgenteca.editor.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
                   </p>
                 </div>
-                <p class="get-app">
-                  {t('Or with the Agenteca app for Windows and Linux.')} <a href="/download">{t('Download the app')}</a>
-                </p>
                 <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />
                 <div class="actions">
                   {repositoryUrl && (
@@ -1132,7 +1165,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
 </Base>
 
 <script>
-  // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the three ways of
+  // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the four ways of
   // installing are shown one below the other and the commands stay selectable.
   const tabs = document.querySelector<HTMLElement>('[data-install-tabs]');
   if (tabs) {
@@ -1142,8 +1175,9 @@ const MCP_URL = 'https://agenteca.org/mcp';
       for (const o of options) o.hidden = o.dataset.option !== name;
     };
     tabs.hidden = false;
-    for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'assistant'));
-    show('assistant');
+    for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'app'));
+    // The app first, while the plugins of most tools wait for their marketplaces.
+    show('app');
   }
   // One plugin at a time: the tool chosen last, on any package page.
   const toolSelect = document.querySelector<HTMLSelectElement>('[data-get-tool]');

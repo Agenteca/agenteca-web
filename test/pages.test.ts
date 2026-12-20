@@ -577,6 +577,13 @@ describe('page paquet', () => {
     expect(doc.getElementById('cmd-assistant')!.textContent).toBe('/hub install code-review');
     expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.2.0');
     expect(doc.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
+    // The app comes first; the plugins not yet in their tool's marketplace say so and point to it.
+    expect(doc.querySelector('.install-option')!.getAttribute('data-option')).toBe('app');
+    expect(text(doc.querySelector('.install-option[data-option="app"] .app-steps'))).toContain(
+      'Cherchez code-review.',
+    );
+    expect(doc.querySelector('.get-plugin[data-tool="claude"] .pending a[href="/download"]')).not.toBeNull();
+    expect(doc.querySelector('.get-plugin[data-tool="gemini"] .pending')).toBeNull();
     // Without JavaScript, the tabs and copy buttons stay hidden and every command stays readable.
     expect((doc.querySelector('[data-install-tabs]') as HTMLElement).hidden).toBe(true);
     expect((doc.querySelector('button[data-copy="cmd-terminal"]') as HTMLButtonElement).hidden).toBe(true);
