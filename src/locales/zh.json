@@ -202,6 +202,7 @@
   "In Kimi Code, then /reload.": "在 Kimi Code 中运行，然后执行 /reload。",
   "In VS Code, Cursor or a JetBrains IDE, the Agenteca extension shows the plan before installing. In a JetBrains IDE, search for {0} in the Agenteca window.": "在 VS Code、Cursor 或 JetBrains IDE 中，Agenteca 扩展会在安装前显示计划。在 JetBrains IDE 中，请在 Agenteca 窗口中搜索 {0}。",
   "In ZCode: Plugin Marketplace, Add, Add plugin marketplace, then enter this name.": "在 ZCode 中：Plugin Marketplace → Add → Add plugin marketplace，然后输入此名称。",
+  "In a JetBrains IDE: Settings, Plugins, Marketplace, then search for Agenteca. Its window installs packages for Junie.": "在 JetBrains IDE 中：Settings → Plugins → Marketplace，搜索 Agenteca。它的窗口会为 Junie 安装包。",
   "In a terminal": "在终端中",
   "In a terminal, then /reload-plugins in Vibe.": "在终端中运行，然后在 Vibe 中执行 /reload-plugins。",
   "In a terminal, then install the agenteca plugin from /plugins in Codex.": "在终端中运行，然后在 Codex 的 /plugins 中安装 agenteca 插件。",

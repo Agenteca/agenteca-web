@@ -21,6 +21,7 @@ export const TOOL_LABELS: Record<Tool, string> = {
   codebuddy: 'CodeBuddy',
   deepseek: 'DeepSeek Harness',
   gemini: 'Gemini CLI',
+  junie: 'Junie (JetBrains)',
   kimi: 'Kimi Code',
   mistral: 'Mistral Vibe',
   qoder: 'Qoder',

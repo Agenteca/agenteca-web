@@ -10,6 +10,7 @@ export type Tool =
   | 'codebuddy'
   | 'deepseek'
   | 'gemini'
+  | 'junie'
   | 'kimi'
   | 'mistral'
   | 'qoder'
@@ -26,6 +27,7 @@ export const TOOLS: Tool[] = [
   'codebuddy',
   'deepseek',
   'gemini',
+  'junie',
   'kimi',
   'mistral',
   'qoder',

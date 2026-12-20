@@ -202,6 +202,7 @@
   "In Kimi Code, then /reload.": "Kimi Code में, फिर /reload।",
   "In VS Code, Cursor or a JetBrains IDE, the Agenteca extension shows the plan before installing. In a JetBrains IDE, search for {0} in the Agenteca window.": "VS Code, Cursor या JetBrains IDE में, Agenteca एक्सटेंशन इंस्टॉल करने से पहले योजना दिखाता है। JetBrains IDE में, Agenteca विंडो में {0} खोजें।",
   "In ZCode: Plugin Marketplace, Add, Add plugin marketplace, then enter this name.": "ZCode में: Plugin Marketplace, Add, Add plugin marketplace, फिर यह नाम दर्ज करें।",
+  "In a JetBrains IDE: Settings, Plugins, Marketplace, then search for Agenteca. Its window installs packages for Junie.": "JetBrains IDE में: Settings, Plugins, Marketplace, फिर Agenteca खोजें। इसकी विंडो Junie के लिए पैकेज इंस्टॉल करती है।",
   "In a terminal": "टर्मिनल में",
   "In a terminal, then /reload-plugins in Vibe.": "टर्मिनल में, फिर Vibe में /reload-plugins।",
   "In a terminal, then install the agenteca plugin from /plugins in Codex.": "टर्मिनल में, फिर Codex में /plugins से agenteca प्लगइन इंस्टॉल करें।",

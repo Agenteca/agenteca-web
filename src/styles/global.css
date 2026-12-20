@@ -33,6 +33,7 @@
   --antigravity: #1a73e8;
   --deepseek: #4d6bfe;
   --gemini: #8e44ad;
+  --junie: #15803d;
   --mistral: #e8590c;
   --kimi: #be185d;
   --qoder: #4d7c0f;
@@ -77,6 +78,7 @@
   --antigravity: #8ab4f8;
   --deepseek: #93a8ff;
   --gemini: #c39bd3;
+  --junie: #4ade80;
   --mistral: #ff9b5e;
   --kimi: #f472b6;
   --qoder: #9bc94f;
@@ -122,6 +124,7 @@
     --antigravity: #8ab4f8;
     --deepseek: #93a8ff;
     --gemini: #c39bd3;
+    --junie: #4ade80;
     --mistral: #ff9b5e;
     --kimi: #f472b6;
     --qoder: #9bc94f;
@@ -495,6 +498,9 @@ textarea {
 }
 .dot.zcode {
   background: var(--zcode);
+}
+.dot.junie {
+  background: var(--junie);
 }
 .dot.antigravity {
   background: var(--antigravity);

@@ -501,6 +501,7 @@ describe('page catalogue', () => {
         ['Antigravity 0', '/?tool=antigravity'],
         ['CodeBuddy 0', '/?tool=codebuddy'],
         ['DeepSeek Harness 0', '/?tool=deepseek'],
+        ['Junie (JetBrains) 0', '/?tool=junie'],
         ['Kimi Code 0', '/?tool=kimi'],
         ['Mistral Vibe 0', '/?tool=mistral'],
         ['Qoder 0', '/?tool=qoder'],

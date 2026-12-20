@@ -202,6 +202,7 @@
   "In Kimi Code, then /reload.": "Dans Kimi Code, puis /reload.",
   "In VS Code, Cursor or a JetBrains IDE, the Agenteca extension shows the plan before installing. In a JetBrains IDE, search for {0} in the Agenteca window.": "Dans VS Code, Cursor ou un IDE JetBrains, l’extension Agenteca montre le plan avant d’installer. Dans un IDE JetBrains, cherchez {0} dans la fenêtre Agenteca.",
   "In ZCode: Plugin Marketplace, Add, Add plugin marketplace, then enter this name.": "Dans ZCode : Plugin Marketplace, Add, Add plugin marketplace, puis saisissez ce nom.",
+  "In a JetBrains IDE: Settings, Plugins, Marketplace, then search for Agenteca. Its window installs packages for Junie.": "Dans un IDE JetBrains : Settings, Plugins, Marketplace, puis cherchez Agenteca. Sa fenêtre installe les paquets pour Junie.",
   "In a terminal": "Dans un terminal",
   "In a terminal, then /reload-plugins in Vibe.": "Dans un terminal, puis /reload-plugins dans Vibe.",
   "In a terminal, then install the agenteca plugin from /plugins in Codex.": "Dans un terminal, puis installez le plugin agenteca depuis /plugins dans Codex.",
