@@ -272,6 +272,30 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
   }
 }
 
+/** What to tell a visitor whose claim of a package was refused. */
+export function claimRefusal(error: unknown, i18n: I18n): string {
+  const { t } = i18n;
+  if (!(error instanceof ApiError) || error.reason !== 'refused') return failureSentence(error, i18n);
+  switch (error.code) {
+    case 'NOT_MAINTAINER':
+      return t(
+        'Your GitHub account cannot write to this repository: only its maintainers can claim this package.',
+      );
+    case 'OWNER_IS_MAINTAINER':
+      return t(
+        'This package is already maintained by someone who can write to the repository. Ask them to hand it over.',
+      );
+    case 'ALREADY_OWNER':
+      return t('You already maintain this package.');
+    case 'PACKAGE_REMOVED':
+      return t('A package taken down by the moderators cannot be claimed.');
+    case 'GITHUB_ACCOUNT_REQUIRED':
+      return t('Sign in with GitHub to claim the packages of your repositories.');
+    default:
+      return refusalSentence(error, i18n);
+  }
+}
+
 /** "1.2K", "15K": short number in the visitor's language. */
 export function compactNumber(n: number, locale: Locale): string {
   return new Intl.NumberFormat(HTML_LANG[locale], { notation: 'compact', maximumFractionDigits: 1 }).format(

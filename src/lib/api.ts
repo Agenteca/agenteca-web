@@ -396,6 +396,16 @@ export const api = {
     call(`/api/v1/packages/${id}/refresh`, { method: 'POST', token, timeoutMs: 120_000 }),
   remove: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/packages/${id}`, { method: 'DELETE', token }),
+  /** Takes over a package listed by someone else, as a maintainer of its repository. */
+  claim: (
+    token: string,
+    id: number,
+    body: { repository?: boolean; dryRun?: boolean },
+  ): Promise<{
+    dryRun: boolean;
+    packages: PackageItem[];
+    kept: Array<{ id: number; name: string; owner: PackageItem['owner'] }>;
+  }> => call(`/api/v1/packages/${id}/claim`, { method: 'POST', token, body }),
 
   report: (
     token: string,

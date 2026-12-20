@@ -18,6 +18,7 @@ import {
 } from '../../lib/api';
 import {
   authorship,
+  claimRefusal,
   contentsLine,
   failureSentence,
   formatDate,
@@ -26,6 +27,7 @@ import {
   parsePage,
   ratingNumber,
   refusalSentence,
+  repositoryOwner,
   scanSentence,
   severityLabel,
   statusLabel,
@@ -55,13 +57,28 @@ let failure: { status: number; message: string } | undefined;
 let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
 let reviews: ReviewPage | undefined;
 let reviewDraft: { rating: number; body: string } | undefined;
+/** Packages of the same repository the visitor may claim, after they asked to (nothing changed yet). */
+let claimable: Array<{ id: number; name: string }> | undefined;
 
 // Maintainer action from this page: read the repository again.
 if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
   const form = await Astro.request.formData();
   const action = form.get('action');
   try {
-    if (action === 'refresh') {
+    if (action === 'claim-preview') {
+      const preview = await api.claim(token, id, { repository: true, dryRun: true });
+      claimable = preview.packages.map((p) => ({ id: p.id, name: p.name }));
+      if (claimable.length === 0) notice = { tone: 'danger', text: t('There is nothing to claim here.') };
+    } else if (action === 'claim' || action === 'claim-all') {
+      const result = await api.claim(token, id, { repository: action === 'claim-all' });
+      notice = {
+        tone: 'ok',
+        text:
+          result.packages.length > 1
+            ? t('{0} packages of this repository are now yours.', [result.packages.length])
+            : t('This package is now yours: you can edit its entry and follow its statistics.'),
+      };
+    } else if (action === 'refresh') {
       await api.refresh(token, id);
       notice = { tone: 'ok', text: t('The repository was read again.') };
     } else if (action === 'takedown') {
@@ -88,9 +105,15 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
       notice = { tone: 'ok', text: action === 'review-hide' ? t('Review hidden.') : t('Review shown again.') };
     }
   } catch (e) {
+    // The GitHub token of the session lasts an hour: sign in again, then come back here.
+    if (e instanceof ApiError && e.code === 'GITHUB_REAUTH_REQUIRED')
+      return Astro.redirect(signInHref(`/packages/${id}`), 303);
+    const claiming = action === 'claim-preview' || action === 'claim' || action === 'claim-all';
     notice = {
       tone: 'danger',
-      text:
+      text: claiming
+        ? claimRefusal(e, i18n)
+        :
         e instanceof Error && e.message === 'reason'
           ? t('Give a reason: the maintainer will read it.')
           : e instanceof Error && e.message === 'rating'
@@ -197,6 +220,13 @@ const readmeHtml =
     : undefined;
 const isOwner = Boolean(user && pkg?.owner?.login && pkg.owner.login === user.login);
 const { author, addedBy } = pkg ? authorship(pkg) : { author: undefined, addedBy: undefined };
+// Listed by someone other than the owner of the repository, or left without a maintainer: its
+// authors can claim it.
+const thisClaimable = Boolean(pkg && claimable?.some((p) => p.id === pkg!.id));
+const repositoryName = pkg ? pkg.repository.replace(/^(?:https?:\/\/)?github\.com\//, '').split('/').slice(0, 2).join('/') : '';
+const claimOffered = Boolean(
+  pkg && pkg.status !== 'removed' && !isOwner && (addedBy || !pkg.owner) && repositoryOwner(pkg.repository),
+);
 const mine = reviews?.mine ?? undefined;
 const draft = reviewDraft ?? (mine ? { rating: mine.rating, body: mine.body } : { rating: 0, body: '' });
 const reviewPages = reviews ? Math.max(1, Math.ceil(reviews.total / reviews.pageSize)) : 1;
@@ -528,6 +558,18 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     </a>
                   )}
                 </div>
+                {claimOffered && (
+                  <form method="post" class="claim-line">
+                    {t('Is this your repository?')}{' '}
+                    {user ? (
+                      <button class="link-button" type="submit" name="action" value="claim-preview">
+                        {t('Claim this package')}
+                      </button>
+                    ) : (
+                      <a href={signInHref(`/packages/${pkg.id}`)}>{t('Sign in with GitHub to claim this package')}</a>
+                    )}
+                  </form>
+                )}
               </section>
             )}
           </div>
@@ -537,6 +579,34 @@ const MCP_URL = 'https://agenteca.org/mcp';
           {notice && (
             <div class={`notice ${notice.tone}`} role="status">
               <p>{notice.text}</p>
+            </div>
+          )}
+          {claimable && claimable.length > 0 && (
+            <div class="notice" id="claim" role="status">
+              <p>
+                <strong>{t('Claim this package')}</strong>
+              </p>
+              <p>
+                {thisClaimable && claimable.length === 1
+                  ? t('Your GitHub account can write to {0}: this package can become yours.', [repositoryName])
+                  : t('Your GitHub account can write to {0}. These packages of the repository can become yours: {1}.', [
+                      repositoryName,
+                      claimable.map((p) => p.name).join(', '),
+                    ])}{' '}
+                {t('You will be able to edit their entries and follow their statistics. Nothing changes in your repository.')}
+              </p>
+              <form method="post" class="row-actions" style="justify-content:flex-start;margin-top:10px">
+                {thisClaimable && (
+                  <button class="button small" type="submit" name="action" value="claim">
+                    {t('Claim this package')}
+                  </button>
+                )}
+                {(claimable.length > 1 || !thisClaimable) && (
+                  <button class={`button small${thisClaimable ? ' secondary' : ''}`} type="submit" name="action" value="claim-all">
+                    {plural(claimable.length, 'Claim the package of the repository|Claim the {0} packages of the repository')}
+                  </button>
+                )}
+              </form>
             </div>
           )}
           {pkg.status !== 'published' && (

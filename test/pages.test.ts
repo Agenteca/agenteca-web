@@ -274,6 +274,18 @@ function mockApi(): Promise<Server> {
       );
       return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
     }
+    if (p === '/api/v1/packages/1/claim') {
+      if (!user) return send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
+      const other = { ...PACKAGES[0], id: 3, name: 'other-skill' };
+      const claimed = body?.repository ? [PACKAGES[0], other] : [PACKAGES[0]];
+      return send(200, {
+        dryRun: body?.dryRun === true,
+        packages: claimed.map((x) =>
+          body?.dryRun ? x : { ...x, owner: { login: user.login, name: user.name, avatarUrl: null } },
+        ),
+        kept: [],
+      });
+    }
     if (p === '/api/v1/packages/1/reports')
       return user ? send(201, { id: 1 }) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
     if (p === '/api/v1/packages/1') return send(200, PACKAGES[0]);
@@ -642,6 +654,43 @@ describe('sign-in with GitHub', () => {
     expect(doc.querySelector('.site-nav a[href="/mine"]')).not.toBeNull();
     expect(doc.querySelector('.site-nav a[href="/moderation"]')).toBeNull();
     expect(await a11y(dom)).toEqual([]);
+  });
+});
+
+describe('claiming a package', () => {
+  it('offers the authors of the repository to claim a package someone else listed', async () => {
+    const anonymous = await page('/packages/1');
+    const line = anonymous.doc.querySelector('.claim-line');
+    expect(text(line)).toContain('C’est votre dépôt ?');
+    expect(line?.querySelector('a[href="/auth/github?next=%2Fpackages%2F1"]')).not.toBeNull();
+
+    writes.length = 0;
+    const preview = await page('/packages/1', undefined, {
+      cookie: ALICE,
+      form: { action: 'claim-preview' },
+    });
+    expect(preview.status).toBe(200);
+    const panel = preview.doc.getElementById('claim');
+    expect(text(panel)).toContain('acme/code-review');
+    expect(text(panel)).toContain('code-review, other-skill');
+    expect(
+      [...(panel?.querySelectorAll('button[name="action"]') ?? [])].map(
+        (b) => (b as HTMLButtonElement).value,
+      ),
+    ).toEqual(['claim', 'claim-all']);
+    expect(writes).toEqual([
+      { method: 'POST', path: '/api/v1/packages/1/claim', body: { repository: true, dryRun: true } },
+    ]);
+    expect(await a11y(preview.dom)).toEqual([]);
+
+    writes.length = 0;
+    const done = await page('/packages/1', undefined, { cookie: ALICE, form: { action: 'claim-all' } });
+    expect(text(done.doc.querySelector('.notice.ok'))).toContain(
+      '2 paquets de ce dépôt sont maintenant à vous.',
+    );
+    expect(writes).toEqual([
+      { method: 'POST', path: '/api/v1/packages/1/claim', body: { repository: true } },
+    ]);
   });
 });
 
