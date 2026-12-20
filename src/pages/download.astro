@@ -83,6 +83,18 @@ const downloads = [
           <a href="https://github.com/Agenteca/agenteca-desktop" rel="noopener noreferrer">{t('Source code')}</a>
           {' · '}
           <a href="https://github.com/Agenteca/agenteca-desktop/blob/main/PRIVACY.md" rel="noopener noreferrer">{t('Privacy policy of the app')}</a>
+          {' · '}
+          <a href="https://github.com/Agenteca/agenteca-desktop/blob/main/CODE_SIGNING_POLICY.md" rel="noopener noreferrer">{t('Code signing policy')}</a>
+        </p>
+        <p class="muted">
+          <Fragment
+            set:html={t('Free code signing provided by {0}SignPath.io{1}, certificate by {2}SignPath Foundation{3}.', [
+              '<a href="https://about.signpath.io" rel="noopener noreferrer">',
+              '</a>',
+              '<a href="https://signpath.org" rel="noopener noreferrer">',
+              '</a>',
+            ])}
+          />
         </p>
       </section>
     </div>
