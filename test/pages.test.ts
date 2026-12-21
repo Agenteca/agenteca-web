@@ -616,7 +616,8 @@ describe('page paquet', () => {
     // The command in the assistant is the first tool's; each tool gives its own name for the skill.
     expect(doc.getElementById('cmd-assistant')!.textContent).toBe('/agenteca:hub install code-review');
     expect(doc.getElementById('cmd-assistant')!.getAttribute('data-package')).toBe('code-review');
-    const hub = (tool: string) => doc.querySelector(`.get-plugin[data-tool="${tool}"]`)!.getAttribute('data-hub');
+    const hub = (tool: string) =>
+      doc.querySelector(`.get-plugin[data-tool="${tool}"]`)!.getAttribute('data-hub');
     expect(hub('copilot')).toBe('/agenteca:hub');
     expect(hub('gemini')).toBe('/hub');
     expect(hub('codex')).toBe('$hub');
@@ -695,6 +696,20 @@ describe('page paquet', () => {
     // The files of a blocked version stay hidden from visitors.
     const files = await page('/packages/2?tab=files');
     expect(text(files.doc.querySelector('#file'))).toContain('montrés qu’à ses mainteneurs');
+  });
+
+  it('says so when no tool can install anything from a package', async () => {
+    const before = PACKAGES[1]!.tools;
+    PACKAGES[1]!.tools = [];
+    try {
+      const { doc, dom } = await page('/packages/2');
+      expect(text(doc.querySelector('.tools-none'))).toBe(
+        'Aucun outil ne peut encore en installer quoi que ce soit.',
+      );
+      expect(await a11y(dom)).toEqual([]);
+    } finally {
+      PACKAGES[1]!.tools = before;
+    }
   });
 
   it('answers 404 for an unknown package or an invalid identifier', async () => {

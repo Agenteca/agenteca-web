@@ -514,6 +514,11 @@ textarea {
 .dot.mistral {
   background: var(--mistral);
 }
+.tools-none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
 .tools {
   display: flex;
   gap: 6px;

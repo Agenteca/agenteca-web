@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- A package that no tool can install anything from says so where its tools are listed, instead of an empty list.
 - The publish page explains how to publish from the command line (`ahub login`, then `ahub publish`) and from an assistant through the Agenteca MCP server.
 - Search engines: `robots.txt` (pages of an account excluded) and `sitemap.xml` (the public pages, every collection and every package, kept 10 minutes); every page gives its absolute canonical address, its other languages as absolute `hreflang` links with an `x-default`, and Open Graph tags; a search and the pages of an account are `noindex`. With `AGENTECA_GOOGLE_SITE_VERIFICATION`, the Google Search Console meta tag. The home page is titled "Catalog of AI agents, skills and MCP servers", with a fuller description.
 - Download page (`/download`, in the menu): the Agenteca app for Windows (installer), Ubuntu and Debian (`.deb`) and other Linux distributions (AppImage), always the latest release, with what to know before starting (Git, unsigned Windows installer, no macOS yet). The Install block of a package links to it.

@@ -47,8 +47,9 @@ const rest = tools.slice(shown.length).map((tool) => TOOL_LABELS[tool]);
     </details>
   )
 }
+{tools.length === 0 && <p class="tools-none">{t('No tool can install anything from it yet.')}</p>}
 {
-  !all && (
+  !all && tools.length > 0 && (
     <ul class="tools" aria-label={label}>
       {shown.map((tool) => (
         <li class="tool">
