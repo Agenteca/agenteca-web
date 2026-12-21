@@ -1,0 +1,104 @@
+---
+import type { Quality } from '../lib/api';
+
+interface Props {
+  quality?: Quality | undefined;
+  name: string;
+  badgeUrl: string;
+  pageUrl: string;
+}
+const { t } = Astro.locals.i18n;
+const { quality, name, badgeUrl, pageUrl } = Astro.props;
+type CheckId = Quality['checks'][number]['id'];
+const markdown = `[![${name} on Agenteca](${badgeUrl})](${pageUrl})`;
+const titles: Record<CheckId, string> = {
+  scan: t('Security scan without alerts'),
+  versions: t('Versions from tags'),
+  description: t('A clear description'),
+  license: t('A license'),
+  readme: t('A README'),
+  tools: t('Every tool'),
+};
+const hints: Record<CheckId, string> = {
+  scan: t('Fix what the Security tab lists for the latest version.'),
+  versions: t('Create a version tag such as v1.0.0: users then get a version that does not change under them.'),
+  description: t('Say in at least 40 characters what the extension does and when to use it.'),
+  license: t('Add a LICENSE file to the repository, so that others know they may use it.'),
+  readme: t('Add a README.md to the repository: this page shows it.'),
+  tools: t('Some content does not reach every tool (agents, commands, hooks); a skill works in all of them.'),
+};
+const todo = quality?.checks.filter((c) => c.status !== 'ok') ?? [];
+const done = quality?.checks.filter((c) => c.status === 'ok') ?? [];
+const percent = quality ? Math.round((quality.passed / quality.total) * 100) : 0;
+---
+
+<section class="panel quality" id="quality" aria-labelledby="quality-title">
+  {
+    quality && (
+      <div class="quality-head">
+        <div
+          class="quality-ring"
+          style={`--p:${percent}`}
+          role="img"
+          aria-label={t('{0} of {1} checks met', [quality.passed, quality.total])}
+        >
+          <span aria-hidden="true">
+            {quality.passed}/{quality.total}
+          </span>
+        </div>
+        <div>
+          <h2 id="quality-title">{t('Quality of the entry')}</h2>
+          <p>
+            {todo.length === 0 ? t('Every check is met: well done.') : t('Only you and the catalog team see this panel.')}
+          </p>
+        </div>
+      </div>
+    )
+  }
+  {!quality && <h2 id="quality-title">{t('Badge for your README')}</h2>}
+  {
+    todo.length > 0 && (
+      <>
+        <h3 class="quality-label">{t('To improve')}</h3>
+        <ul class="quality-todo">
+          {todo.map((check) => (
+            <li>
+              <span class={`dot ${check.status === 'partial' ? 'warning' : 'danger'}`} aria-hidden="true">
+                !
+              </span>
+              <div>
+                <strong>{titles[check.id]}</strong>
+                <p>{hints[check.id]}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+  {
+    done.length > 0 && (
+      <>
+        <h3 class="quality-label">{t('Already met')}</h3>
+        <ul class="quality-done">
+          {done.map((check) => (
+            <li>
+              <span aria-hidden="true">✓</span> {titles[check.id]}
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+  <div class="quality-badge">
+    <div class="quality-badge-head">
+      {quality && <h3 class="quality-label">{t('Badge for your README')}</h3>}
+      <img src={badgeUrl} alt={t('{0} on Agenteca', [name])} height="20" loading="lazy" />
+    </div>
+    <div class="command">
+      <code id="badge-markdown">{markdown}</code>
+      <button class="copy" type="button" data-copy="badge-markdown" hidden>{t('Copy')}</button>
+    </div>
+    <p class="hint">{t('It shows the number of tools the extension installs into, and its rating, and links to this page.')}</p>
+  </div>
+</section>

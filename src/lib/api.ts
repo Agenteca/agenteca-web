@@ -90,6 +90,18 @@ export interface PackageItem {
   webUrl?: string;
   createdAt: string;
   updatedAt: string;
+  /** In the list of the maintainer's own packages only. */
+  quality?: Quality;
+}
+
+/** Quality checklist of a package, shown to its maintainer (not a ranking). */
+export interface Quality {
+  passed: number;
+  total: number;
+  checks: Array<{
+    id: 'scan' | 'versions' | 'description' | 'license' | 'readme' | 'tools';
+    status: 'ok' | 'partial' | 'missing';
+  }>;
 }
 
 export interface PackagePage {
@@ -374,6 +386,8 @@ export const api = {
   /** `lang`: language of the description; the entry editor asks for the published text. */
   package: (id: number, token?: string, lang?: string): Promise<PackageItem> =>
     call(`/api/v1/packages/${id}${lang && lang !== 'en' ? `?lang=${lang}` : ''}`, token ? { token } : {}),
+  quality: (id: number, token?: string): Promise<Quality> =>
+    call(`/api/v1/packages/${id}/quality`, token ? { token } : {}),
   versions: (id: number, token?: string): Promise<{ items: VersionItem[] }> =>
     call(`/api/v1/packages/${id}/versions`, token ? { token } : {}),
   version: (id: number, version: string, token?: string): Promise<VersionDetail> =>

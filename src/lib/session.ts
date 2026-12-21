@@ -15,6 +15,17 @@ export function siteUrl(request: Request, env: Record<string, string | undefined
   return `${url.protocol}//${request.headers.get('host') ?? url.host}`;
 }
 
+/**
+ * Public address of the API, for the links a visitor copies (the README badge). In production the
+ * API is served on the site's own address; AGENTECA_PUBLIC_API_URL is for a separate API (preview).
+ */
+export function publicApiUrl(
+  request: Request,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return (env.AGENTECA_PUBLIC_API_URL ?? siteUrl(request, env)).replace(/\/+$/, '');
+}
+
 const secure = (request: Request) => siteUrl(request).startsWith('https:');
 
 /**

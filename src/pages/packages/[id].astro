@@ -3,6 +3,7 @@ import GitHubStars from '../../components/GitHubStars.astro';
 import InstallCount from '../../components/InstallCount.astro';
 import PackageIcon from '../../components/PackageIcon.astro';
 import PlainSummary from '../../components/PlainSummary.astro';
+import QualityPanel from '../../components/QualityPanel.astro';
 import RatingStars from '../../components/RatingStars.astro';
 import ScanBadge from '../../components/ScanBadge.astro';
 import ToolList from '../../components/ToolList.astro';
@@ -12,6 +13,7 @@ import {
   ApiError,
   type FileContent,
   type PackageItem,
+  type Quality,
   type ReviewPage,
   type VersionDetail,
   type VersionItem,
@@ -36,7 +38,7 @@ import {
   usageLabel,
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
-import { signInHref } from '../../lib/session';
+import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -178,6 +180,17 @@ const executes = c ? c.hooks.length + c.mcpServers.length : 0;
 const isLatest = detail && pkg && detail.version === pkg.latestVersion;
 const terminalCommand = pkg && detail ? (isLatest ? pkg.installCommand : `ahub add ${pkg.repository}#${detail.ref}`) : '';
 const canManage = Boolean(user && pkg && (pkg.owner?.login === user.login || user.role !== 'reader'));
+// The checklist is for those who can act on it; the page works without it.
+let quality: Quality | undefined;
+if (canManage && pkg) {
+  try {
+    quality = await api.quality(pkg.id, token);
+  } catch {
+    quality = undefined;
+  }
+}
+const badgeUrl = pkg ? `${publicApiUrl(Astro.request)}/api/v1/packages/${pkg.id}/badge.svg` : '';
+const pageUrl = pkg ? `${siteUrl(Astro.request)}/packages/${pkg.id}` : '';
 const totalSize = detail ? detail.files.reduce((n, f) => n + f.size, 0) : 0;
 const scanTone = !detail ? 'ok' : detail.scanBlocked ? 'danger' : detail.findings.length > 0 ? 'warning' : 'ok';
 
@@ -706,6 +719,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
               </div>
             </div>
           )}
+          {canManage && <QualityPanel quality={quality} name={pkg.name} badgeUrl={badgeUrl} pageUrl={pageUrl} />}
           {user?.role === 'admin' && (
             <div class="notice">
               <p>

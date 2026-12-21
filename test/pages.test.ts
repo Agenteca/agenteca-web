@@ -97,6 +97,18 @@ const DETAIL = {
   readme:
     '# Code review\n\nReads your diffs. <script>alert("readme")</script>\n\nSee [the skill](.apm/skills/review/SKILL.md).\n',
 };
+const QUALITY = {
+  passed: 4,
+  total: 6,
+  checks: [
+    { id: 'scan', status: 'ok' },
+    { id: 'versions', status: 'ok' },
+    { id: 'description', status: 'partial' },
+    { id: 'license', status: 'ok' },
+    { id: 'readme', status: 'missing' },
+    { id: 'tools', status: 'ok' },
+  ],
+};
 const FILE_TEXT = '---\nname: review\n---\n\n<script>alert("xss")</script> & <b>gras</b>\n';
 const USERS: Record<
   string,
@@ -182,7 +194,9 @@ function mockApi(): Promise<Server> {
       return user ? send(200, user) : send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } });
     if (p === '/api/v1/me/packages')
       return send(200, {
-        items: [{ ...PACKAGES[0], status: 'removed', statusReason: 'Lit des clés privées.' }],
+        items: [
+          { ...PACKAGES[0], status: 'removed', statusReason: 'Lit des clés privées.', quality: QUALITY },
+        ],
       });
     if (p === '/api/v1/me/github/repositories')
       return send(200, {
@@ -334,6 +348,7 @@ function mockApi(): Promise<Server> {
         sha256: 'c'.repeat(64),
         content: FILE_TEXT,
       });
+    if (p === '/api/v1/packages/1/quality') return send(200, QUALITY);
     if (p === '/api/v1/packages/2') return send(200, PACKAGES[1]);
     if (p === '/api/v1/packages/2/versions') return send(200, { items: [version('main', true)] });
     if (p === '/api/v1/packages/2/versions/main') {
@@ -946,6 +961,31 @@ describe('maintainers, reports and moderation', () => {
     const { doc, dom } = await page('/mine', undefined, { cookie: ALICE });
     expect(text(doc.querySelector('.status-row'))).toContain('Retiré');
     expect(text(doc.querySelector('.status-row'))).toContain('Motif : Lit des clés privées.');
+    const quality = doc.querySelector('.status-row a[href="/packages/1#quality"]');
+    expect(text(quality)).toBe('Qualité 4/6');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('shows its maintainer the quality checklist and a badge for the README', async () => {
+    expect((await page('/packages/1')).doc.querySelector('.quality')).toBeNull();
+    const { doc, dom } = await page('/packages/1', undefined, { cookie: ROOT });
+    const panel = doc.getElementById('quality')!;
+    expect(text(panel.querySelector('h2'))).toBe('Qualité de la fiche');
+    expect(panel.querySelector('.quality-ring')!.getAttribute('aria-label')).toBe('4 critères remplis sur 6');
+    const todo = [...panel.querySelectorAll('.quality-todo li')].map((li) => text(li));
+    expect(todo).toHaveLength(2);
+    expect(todo[0]).toContain('Une description claire');
+    expect(todo[1]).toContain('Ajoutez un README.md au dépôt');
+    expect([...panel.querySelectorAll('.quality-done li')].map((li) => text(li))).toEqual([
+      '✓ Contrôle de sécurité sans alerte',
+      '✓ Versions issues de tags',
+      '✓ Une licence',
+      '✓ Tous les outils',
+    ]);
+    expect(doc.getElementById('badge-markdown')!.textContent).toMatch(
+      /^\[!\[code-review on Agenteca\]\(http:\/\/[^)]+\/api\/v1\/packages\/1\/badge\.svg\)\]\(http:\/\/[^)]+\/packages\/1\)$/,
+    );
+    expect(panel.querySelector('img')!.getAttribute('src')).toMatch(/\/api\/v1\/packages\/1\/badge\.svg$/);
     expect(await a11y(dom)).toEqual([]);
   });
 

@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- The maintainer of an extension sees on its page a « Quality of the entry » card: a score ring, what to improve with how, what is already met, and the Markdown of a badge for the README of the repository, ready to copy. « My extensions » shows the score of each one. `AGENTECA_PUBLIC_API_URL` gives the address of the badge when the API is not served on the site's own address.
 - A package that no tool can install anything from says so where its tools are listed, instead of an empty list.
 - The publish page explains how to publish from the command line (`ahub login`, then `ahub publish`) and from an assistant through the Agenteca MCP server.
 - Search engines: `robots.txt` (pages of an account excluded) and `sitemap.xml` (the public pages, every collection and every package, kept 10 minutes); every page gives its absolute canonical address, its other languages as absolute `hreflang` links with an `x-default`, and Open Graph tags; a search and the pages of an account are `noindex`. With `AGENTECA_GOOGLE_SITE_VERIFICATION`, the Google Search Console meta tag. The home page is titled "Catalog of AI agents, skills and MCP servers", with a fuller description.

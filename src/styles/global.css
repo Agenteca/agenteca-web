@@ -1177,6 +1177,126 @@ select,
   color: var(--text);
   flex: none;
 }
+/* Quality checklist of a package, for its maintainer. */
+.quality {
+  padding: 18px 22px;
+  margin-top: 14px;
+}
+.quality h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.quality-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.quality-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.quality-ring {
+  --p: 0;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0);
+}
+.quality-ring span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.quality-label {
+  margin: 18px 0 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.quality-todo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.quality-todo li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.quality-todo p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.quality .dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.quality .dot.warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.quality .dot.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.quality-done {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quality-done li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.quality-badge {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.quality-badge-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.quality-badge-head .quality-label {
+  margin: 0;
+}
+.quality .command code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .hint {
   font-size: 0.85rem;
   color: var(--muted);

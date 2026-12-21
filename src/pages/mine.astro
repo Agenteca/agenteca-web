@@ -63,6 +63,11 @@ const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status ===
               </h2>
               <p>
                 <span class={`badge ${tone(p)}`}>{statusLabel(p.status, i18n)}</span> <ScanBadge scan={p.scan} />{' '}
+                {p.quality && (
+                  <a class={`badge ${p.quality.passed === p.quality.total ? 'ok' : 'warning'}`} href={`/packages/${p.id}#quality`}>
+                    {t('Quality {0}/{1}', [p.quality.passed, p.quality.total])}
+                  </a>
+                )}{' '}
                 {p.latestVersion && <span class="mono">{p.latestVersion}</span>} · {t('updated {0}', [timeAgo(p.updatedAt, locale)])}
               </p>
               {p.statusReason && <p>{t('Reason: {0}', [p.statusReason])}</p>}
