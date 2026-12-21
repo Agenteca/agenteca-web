@@ -613,7 +613,14 @@ describe('page paquet', () => {
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('code-review');
     expect(text(doc.querySelector('.subline'))).toContain('@acme-dev');
-    expect(doc.getElementById('cmd-assistant')!.textContent).toBe('/hub install code-review');
+    // The command in the assistant is the first tool's; each tool gives its own name for the skill.
+    expect(doc.getElementById('cmd-assistant')!.textContent).toBe('/agenteca:hub install code-review');
+    expect(doc.getElementById('cmd-assistant')!.getAttribute('data-package')).toBe('code-review');
+    const hub = (tool: string) => doc.querySelector(`.get-plugin[data-tool="${tool}"]`)!.getAttribute('data-hub');
+    expect(hub('copilot')).toBe('/agenteca:hub');
+    expect(hub('gemini')).toBe('/hub');
+    expect(hub('codex')).toBe('$hub');
+    expect(hub('junie')).toBeNull();
     expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.2.0');
     expect(doc.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
     // The app comes first; the plugins not yet in their tool's marketplace say so and point to it.
@@ -623,6 +630,8 @@ describe('page paquet', () => {
     );
     expect(doc.querySelector('.get-plugin[data-tool="claude"] .pending a[href="/download"]')).not.toBeNull();
     expect(doc.querySelector('.get-plugin[data-tool="gemini"] .pending')).toBeNull();
+    // Copilot's own list refused the plugin: it installs from its repository, with nothing to wait for.
+    expect(doc.querySelector('.get-plugin[data-tool="copilot"] .pending')).toBeNull();
     // Without JavaScript, the tabs and copy buttons stay hidden and every command stays readable.
     expect((doc.querySelector('[data-install-tabs]') as HTMLElement).hidden).toBe(true);
     expect((doc.querySelector('button[data-copy="cmd-terminal"]') as HTMLButtonElement).hidden).toBe(true);

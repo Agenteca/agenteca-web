@@ -1154,6 +1154,12 @@ select,
   font-size: 0.85rem;
   padding: 4px 0;
 }
+/* In the narrow Install column, a long command wraps instead of scrolling. */
+.install-option .command code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
 .copy {
   border: 1px solid var(--control-border);
   background: var(--surface);

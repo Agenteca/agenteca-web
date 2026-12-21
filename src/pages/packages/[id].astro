@@ -247,27 +247,36 @@ const getPlugin: Array<{
   note: string;
   more?: string;
   listed?: boolean;
+  /** Refused by the official marketplace: installed from its own repository only, nothing to wait for. */
+  ownMarketplace?: boolean;
+  /** The Agenteca command in the assistant, as the tool names it once the plugin is installed. */
+  hub?: string;
 }> = [
   {
     id: 'claude',
+    hub: '/agenteca:hub',
     name: 'Claude Code',
     commands: ['/plugin marketplace add agenteca/agenteca-claude-code', '/plugin install agenteca@agenteca'],
     note: t('In Claude Code.'),
   },
   {
     id: 'codex',
+    hub: '$hub',
     name: 'Codex',
     commands: ['codex plugin marketplace add agenteca/agenteca-codex'],
     note: t('In a terminal, then install the agenteca plugin from /plugins in Codex.'),
   },
   {
     id: 'copilot',
+    hub: '/agenteca:hub',
     name: 'GitHub Copilot CLI',
     commands: ['copilot plugin marketplace add agenteca/agenteca-copilot', 'copilot plugin install agenteca@agenteca'],
     note: t('In a terminal.'),
+    ownMarketplace: true,
   },
   {
     id: 'opencode',
+    hub: '/hub',
     name: 'OpenCode',
     commands: ['ahub add Agenteca/agenteca-opencode -g --tool opencode'],
     note: t('In a terminal, with ahub. Or add the Agenteca skill catalog to opencode.json.'),
@@ -275,6 +284,7 @@ const getPlugin: Array<{
   },
   {
     id: 'gemini',
+    hub: '/hub',
     name: 'Gemini CLI',
     commands: ['gemini extensions install https://github.com/Agenteca/agenteca-gemini'],
     note: t('In a terminal.'),
@@ -283,6 +293,7 @@ const getPlugin: Array<{
   },
   {
     id: 'antigravity',
+    hub: '/hub',
     name: 'Antigravity',
     commands: ['agy plugin install https://github.com/Agenteca/agenteca-antigravity'],
     note: t('In a terminal.'),
@@ -290,6 +301,7 @@ const getPlugin: Array<{
   },
   {
     id: 'qwen',
+    hub: '/hub',
     name: 'Qwen Code',
     commands: ['qwen extensions install https://github.com/Agenteca/agenteca-qwen'],
     note: t('In a terminal.'),
@@ -297,6 +309,7 @@ const getPlugin: Array<{
   },
   {
     id: 'kimi',
+    hub: '/agenteca:hub',
     name: 'Kimi Code',
     commands: ['/plugins install https://github.com/Agenteca/agenteca-kimi'],
     note: t('In Kimi Code, then /reload.'),
@@ -304,6 +317,7 @@ const getPlugin: Array<{
   },
   {
     id: 'codebuddy',
+    hub: '/hub',
     name: 'CodeBuddy Code',
     commands: ['codebuddy plugin marketplace add Agenteca/agenteca-codebuddy', 'codebuddy plugin install agenteca@agenteca'],
     note: t('In a terminal.'),
@@ -311,6 +325,7 @@ const getPlugin: Array<{
   },
   {
     id: 'qoder',
+    hub: '/hub',
     name: 'Qoder',
     commands: ['git clone https://github.com/Agenteca/agenteca-qoder.git', 'qoder plugins install ./agenteca-qoder --scope user'],
     note: t('In a terminal.'),
@@ -326,6 +341,7 @@ const getPlugin: Array<{
   },
   {
     id: 'zcode',
+    hub: '/hub',
     name: 'ZCode',
     commands: ['Agenteca/agenteca-zcode'],
     note: t('In ZCode: Plugin Marketplace, Add, Add plugin marketplace, then enter this name.'),
@@ -333,6 +349,7 @@ const getPlugin: Array<{
   },
   {
     id: 'mistral',
+    hub: '/agenteca:hub',
     name: 'Mistral Vibe',
     commands: ['git clone https://github.com/Agenteca/agenteca-mistral.git ~/.vibe/plugins/agenteca'],
     note: t('In a terminal, then /reload-plugins in Vibe.'),
@@ -340,6 +357,7 @@ const getPlugin: Array<{
   },
   {
     id: 'trae',
+    hub: '/hub',
     name: 'TRAE',
     commands: ['ahub add Agenteca/agenteca-trae -g --tool trae'],
     note: t('In a terminal, with ahub. Then add the MCP server in the TRAE settings.'),
@@ -498,8 +516,8 @@ const MCP_URL = 'https://agenteca.org/mcp';
                 </div>
                 <div class="install-option" data-option="assistant">
                   <h3>{t('In your assistant')}</h3>
-                  <div class="command">
-                    <code id="cmd-assistant">/hub install {pkg.name}</code>
+                  <div class="command" data-assistant-command>
+                    <code id="cmd-assistant" data-package={pkg.name}>{`${getPlugin[0].hub} install ${pkg.name}`}</code>
                     <button class="copy" type="button" data-copy="cmd-assistant" hidden>
                       {t('Copy')}
                     </button>
@@ -517,9 +535,9 @@ const MCP_URL = 'https://agenteca.org/mcp';
                       ))}
                     </select>
                     {getPlugin.map((g) => (
-                      <div class="get-plugin" data-tool={g.id}>
+                      <div class="get-plugin" data-tool={g.id} data-hub={g.hub}>
                         <h4 class="get-name">{g.name}</h4>
-                        {!g.listed && (
+                        {!g.listed && !g.ownMarketplace && (
                           <p class="pending">
                             {t('The Agenteca plugin for {0} is waiting to be listed in its official marketplace. Until then, the simplest way is the Agenteca app.', [g.name])}{' '}
                             <a href="/download">{t('Download the app')}</a>
@@ -1192,9 +1210,20 @@ const MCP_URL = 'https://agenteca.org/mcp';
   const toolSelect = document.querySelector<HTMLSelectElement>('[data-get-tool]');
   if (toolSelect) {
     const panels = document.querySelectorAll<HTMLElement>('.get-plugin[data-tool]');
+    // The command in the assistant follows the tool: each one names the plugin's skill its own way.
+    const command = document.querySelector<HTMLElement>('[data-assistant-command]');
+    const code = document.getElementById('cmd-assistant');
     const pick = (id: string) => {
       toolSelect.value = id;
-      for (const panel of panels) panel.hidden = panel.dataset.tool !== id;
+      let hub: string | undefined;
+      for (const panel of panels) {
+        panel.hidden = panel.dataset.tool !== id;
+        if (!panel.hidden) hub = panel.dataset.hub;
+      }
+      if (command && code) {
+        command.hidden = !hub;
+        if (hub) code.textContent = `${hub} install ${code.dataset.package}`;
+      }
     };
     let saved: string | null = null;
     try {
