@@ -1,0 +1,149 @@
+---
+import { WAYS_SHOWN, type InstallWay } from '../lib/install-ways';
+
+/**
+ * The window "Install": a list of assistants and other ways, and the steps of the one chosen.
+ * Without JavaScript it is a part of the page, and the links of the list show one way at a time.
+ */
+interface Props {
+  title: string;
+  ways: InstallWay[];
+}
+const { t } = Astro.locals.i18n;
+const { title, ways } = Astro.props;
+const assistants = ways.filter((w) => w.tool);
+const others = ways.filter((w) => !w.tool);
+const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHOWN : 0;
+---
+
+<dialog class="install-dialog" id="install" aria-labelledby="install-dialog-title" data-install-dialog>
+  <nav class="install-nav" aria-label={t('Ways to install')}>
+    {
+      assistants.length > 0 && (
+        <>
+          <h3>{t('Your assistant')}</h3>
+          <ul data-ways>
+            {assistants.map((w, i) => (
+              <li data-folded={folded && i >= WAYS_SHOWN ? '' : undefined}>
+                <a href={`#install-${w.id}`} data-way={w.id}>
+                  <span class={`dot ${w.tool}`} aria-hidden="true" />
+                  {w.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {folded > 0 && (
+            <button class="install-more" type="button" hidden data-more-ways>
+              + {t('{0} others', [folded])}
+            </button>
+          )}
+        </>
+      )
+    }
+    <h3>{t('Another way')}</h3>
+    <ul>
+      {
+        others.map((w) => (
+          <li>
+            <a href={`#install-${w.id}`} data-way={w.id}>
+              <span class="sign" aria-hidden="true">
+                {w.sign}
+              </span>
+              {w.name}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="install-steps">
+    <div class="install-head">
+      <h2 id="install-dialog-title">{title}</h2>
+      <button class="install-close" type="button" hidden data-install-close aria-label={t('Close')}>×</button>
+    </div>
+    <label class="install-select" hidden data-way-label>
+      <span>{t('With:')}</span>
+      <select data-way-select>
+        {
+          assistants.length > 0 && (
+            <optgroup label={t('Your assistant')}>
+              {assistants.map((w) => (
+                <option value={w.id}>{w.name}</option>
+              ))}
+            </optgroup>
+          )
+        }
+        <optgroup label={t('Another way')}>
+          {others.map((w) => <option value={w.id}>{w.name}</option>)}
+        </optgroup>
+      </select>
+    </label>
+    {
+      ways.map((w) => (
+        <section class="install-way" id={`install-${w.id}`} data-panel={w.id} aria-label={w.name}>
+          <ol>
+            {w.steps.map((step, s) => (
+              <li>
+                <h3>
+                  {step.title}
+                  {step.once && <span class="once">{t('only once')}</span>}
+                </h3>
+                {step.parts.map((part, p) => (
+                  <div class="install-part" data-app-zone={part.missing ? '' : undefined}>
+                    {part.text && <p>{part.text}</p>}
+                    {part.commands?.map((command, c) => (
+                      <div class="command small">
+                        <code id={`way-${w.id}-${s}-${p}-${c}`}>{command}</code>
+                        <button class="copy" type="button" data-copy={`way-${w.id}-${s}-${p}-${c}`} hidden>
+                          {t('Copy')}
+                        </button>
+                      </div>
+                    ))}
+                    {part.links?.map((link) => (
+                      <a
+                        class={link.action === 'way' ? 'way-link' : `button small${link.primary ? '' : ' secondary'}`}
+                        href={link.href}
+                        rel={link.href.startsWith('https:') ? 'noopener noreferrer' : undefined}
+                        data-app-open={link.action === 'open-app' ? '' : undefined}
+                        data-app-download={link.action === 'download-app' ? '' : undefined}
+                        data-way-link={link.action === 'way' ? link.href.replace('#install-', '') : undefined}
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                    {part.missing && (
+                      <p class="app-missing" data-app-missing hidden role="status">
+                        {part.missing}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ol>
+          {w.more && (
+            <p class="install-doc">
+              <a href={w.more} rel="noopener noreferrer">
+                {t('More about Agenteca in {0}', [w.name])}
+              </a>
+            </p>
+          )}
+        </section>
+      ))
+    }
+    <p
+      class="visually-hidden"
+      role="status"
+      aria-live="polite"
+      data-copy-status
+      data-copied={t('Command copied.')}
+      data-failed={t('Could not copy: select the command by hand.')}
+    >
+    </p>
+  </div>
+</dialog>
+
+<script>
+  import { setUpInstallDialog } from '../scripts/install';
+  setUpInstallDialog();
+</script>

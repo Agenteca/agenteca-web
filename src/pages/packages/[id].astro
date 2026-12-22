@@ -1,6 +1,7 @@
 ---
 import GitHubStars from '../../components/GitHubStars.astro';
 import InstallCount from '../../components/InstallCount.astro';
+import InstallDialog from '../../components/InstallDialog.astro';
 import IsItSafe from '../../components/IsItSafe.astro';
 import AskExamples from '../../components/AskExamples.astro';
 import PackageIcon from '../../components/PackageIcon.astro';
@@ -44,6 +45,7 @@ import {
   whatRuns,
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
+import { installWays } from '../../lib/install-ways';
 import { appLink as appLinkOf } from '../../lib/selection';
 import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
 
@@ -261,145 +263,10 @@ const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 // The desktop app opens the package from this link (version 0.4.2 and later); the official catalog is "agenteca" in it.
 const appLink = pkg ? appLinkOf([pkg]) : undefined;
-// Where to get Agenteca for each way of installing: the plugins, the command line and the extensions.
-// The assistants install plugins from marketplaces added inside the tool itself: their commands.
-/**
- * The Agenteca plugin of each tool. `listed`: in the official marketplace or gallery of the tool;
- * the others wait for it, and the page recommends the app meanwhile.
- */
-const getPlugin: Array<{
-  id: string;
-  name: string;
-  commands: string[];
-  note: string;
-  more?: string;
-  listed?: boolean;
-  /** Refused by the official marketplace: installed from its own repository only, nothing to wait for. */
-  ownMarketplace?: boolean;
-  /** The Agenteca command in the assistant, as the tool names it once the plugin is installed. */
-  hub?: string;
-}> = [
-  {
-    id: 'claude',
-    hub: '/agenteca:hub',
-    name: 'Claude Code',
-    commands: ['/plugin marketplace add agenteca/agenteca-claude-code', '/plugin install agenteca@agenteca'],
-    note: t('In Claude Code.'),
-  },
-  {
-    id: 'codex',
-    hub: '$hub',
-    name: 'Codex',
-    commands: ['codex plugin marketplace add agenteca/agenteca-codex'],
-    note: t('In a terminal, then install the agenteca plugin from /plugins in Codex.'),
-  },
-  {
-    id: 'copilot',
-    hub: '/agenteca:hub',
-    name: 'GitHub Copilot CLI',
-    commands: ['copilot plugin marketplace add agenteca/agenteca-copilot', 'copilot plugin install agenteca@agenteca'],
-    note: t('In a terminal.'),
-    ownMarketplace: true,
-  },
-  {
-    id: 'opencode',
-    hub: '/hub',
-    name: 'OpenCode',
-    commands: ['ahub add Agenteca/agenteca-opencode -g --tool opencode'],
-    note: t('In a terminal, with ahub. Or add the Agenteca skill catalog to opencode.json.'),
-    more: 'https://github.com/Agenteca/agenteca-opencode#install',
-  },
-  {
-    id: 'gemini',
-    hub: '/hub',
-    name: 'Gemini CLI',
-    commands: ['gemini extensions install https://github.com/Agenteca/agenteca-gemini'],
-    note: t('In a terminal.'),
-    listed: true,
-    more: 'https://github.com/Agenteca/agenteca-gemini#install',
-  },
-  {
-    id: 'antigravity',
-    hub: '/hub',
-    name: 'Antigravity',
-    commands: ['agy plugin install https://github.com/Agenteca/agenteca-antigravity'],
-    note: t('In a terminal.'),
-    more: 'https://github.com/Agenteca/agenteca-antigravity#install',
-  },
-  {
-    id: 'qwen',
-    hub: '/hub',
-    name: 'Qwen Code',
-    commands: ['qwen extensions install https://github.com/Agenteca/agenteca-qwen'],
-    note: t('In a terminal.'),
-    more: 'https://github.com/Agenteca/agenteca-qwen#install',
-  },
-  {
-    id: 'kimi',
-    hub: '/agenteca:hub',
-    name: 'Kimi Code',
-    commands: ['/plugins install https://github.com/Agenteca/agenteca-kimi'],
-    note: t('In Kimi Code, then /reload.'),
-    more: 'https://github.com/Agenteca/agenteca-kimi#install',
-  },
-  {
-    id: 'codebuddy',
-    hub: '/hub',
-    name: 'CodeBuddy Code',
-    commands: ['codebuddy plugin marketplace add Agenteca/agenteca-codebuddy', 'codebuddy plugin install agenteca@agenteca'],
-    note: t('In a terminal.'),
-    more: 'https://github.com/Agenteca/agenteca-codebuddy#install',
-  },
-  {
-    id: 'qoder',
-    hub: '/hub',
-    name: 'Qoder',
-    commands: ['git clone https://github.com/Agenteca/agenteca-qoder.git', 'qoder plugins install ./agenteca-qoder --scope user'],
-    note: t('In a terminal.'),
-    more: 'https://github.com/Agenteca/agenteca-qoder#install',
-  },
-  {
-    id: 'junie',
-    name: 'Junie (JetBrains)',
-    commands: [],
-    note: t('In a JetBrains IDE: Settings, Plugins, Marketplace, then search for Agenteca. Its window installs extensions for Junie.'),
-    more: 'https://plugins.jetbrains.com/plugin/36194-agenteca',
-    listed: true,
-  },
-  {
-    id: 'zcode',
-    hub: '/hub',
-    name: 'ZCode',
-    commands: ['Agenteca/agenteca-zcode'],
-    note: t('In ZCode: Plugin Marketplace, Add, Add plugin marketplace, then enter this name.'),
-    more: 'https://github.com/Agenteca/agenteca-zcode#install',
-  },
-  {
-    id: 'mistral',
-    hub: '/agenteca:hub',
-    name: 'Mistral Vibe',
-    commands: ['git clone https://github.com/Agenteca/agenteca-mistral.git ~/.vibe/plugins/agenteca'],
-    note: t('In a terminal, then /reload-plugins in Vibe.'),
-    more: 'https://github.com/Agenteca/agenteca-mistral#install',
-  },
-  {
-    id: 'trae',
-    hub: '/hub',
-    name: 'TRAE',
-    commands: ['ahub add Agenteca/agenteca-trae -g --tool trae'],
-    note: t('In a terminal, with ahub. Then add the MCP server in the TRAE settings.'),
-    more: 'https://github.com/Agenteca/agenteca-trae#install',
-  },
-];
-const getAgenteca = {
-  terminal: [{ name: 'npm · @agenteca/cli', url: 'https://www.npmjs.com/package/@agenteca/cli' }],
-  editor: [
-    { name: 'Visual Studio Marketplace', url: 'https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca' },
-    { name: 'Open VSX', url: 'https://open-vsx.org/extension/agenteca/agenteca' },
-    { name: 'JetBrains Marketplace', url: 'https://plugins.jetbrains.com/plugin/36194-agenteca' },
-  ],
-};
-const MCP_URL = 'https://agenteca.org/mcp';
+const ways =
+  pkg && detail
+    ? installWays({ ...pkg, ...(isLatest ? { appLink } : { ref: detail.ref }), vscodeLink }, i18n)
+    : [];
 ---
 
 <Base title={pkg ? pageTitle(pkg.name, pkg.description) : t('Extension not found')} description={pkg?.description ?? undefined} current="explore">
@@ -532,153 +399,41 @@ const MCP_URL = 'https://agenteca.org/mcp';
 
             {detail && (
               <section class="panel install" aria-labelledby="install-title">
-                <h2 id="install-title">{isLatest ? t('Install') : t('Install version {0}', [detail.version])}</h2>
-                <div class="install-app">
-                  <p class="hint app-intro">
-                    {t('With the Agenteca app, on Windows and Linux: you see the list of files before anything is written, and you remove it in one step.')}
-                  </p>
-                  <div class="app-actions" data-app-actions>
-                    <a class="button" href="/download" data-app-download>
-                      {t('Download the app')}
+                <h2 id="install-title" class={isLatest ? 'visually-hidden' : undefined}>
+                  {isLatest ? t('Install') : t('Install version {0}', [detail.version])}
+                </h2>
+                <a class="button large" href="#install" data-install-open>
+                  {t('Install')}
+                </a>
+                <p class="install-fine">{t('Free. You approve the list of files before anything is written.')}</p>
+                {isLatest && appLink && (
+                  <div class="install-row app-row" data-app-zone>
+                    <span>{t('Already have the app?')}</span>
+                    <a href={appLink} data-app-open>
+                      {t('Open in the app')}
                     </a>
-                    {appLink && (
-                      <a class="button secondary" href={appLink} data-app-open>
-                        {t('Open in the app')}
-                      </a>
-                    )}
-                  </div>
-                  {appLink ? (
-                    <>
-                      <p class="hint app-missing" data-app-missing hidden role="status">
-                        {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}
-                      </p>
-                      <p class="hint app-then" data-app-then>
-                        {t('Once the app is installed, come back here and choose "Open in the app".')}
-                      </p>
-                    </>
-                  ) : (
-                    <p class="hint app-then">{t('Once the app is installed, search for {0} in it.', [pkg.name])}</p>
-                  )}
-                </div>
-                <details class="other-ways">
-                  <summary>{t('Other ways to install')}</summary>
-                  <p class="hint">{t('Your assistant, the terminal or your editor. On a Mac, use one of these.')}</p>
-                <div class="install-tabs" role="tablist" hidden data-install-tabs>
-                  <button type="button" role="tab" aria-selected="true" data-option="assistant">
-                    {t('Assistant')}
-                  </button>
-                  <button type="button" role="tab" aria-selected="false" data-option="terminal">
-                    {t('Terminal')}
-                  </button>
-                  <button type="button" role="tab" aria-selected="false" data-option="editor">
-                    {t('Editor')}
-                  </button>
-                </div>
-                <div class="install-option" data-option="assistant">
-                  <h3>{t('In your assistant')}</h3>
-                  <div class="command" data-assistant-command>
-                    <code id="cmd-assistant" data-package={pkg.name}>{`${getPlugin[0].hub} install ${pkg.name}`}</code>
-                    <button class="copy" type="button" data-copy="cmd-assistant" hidden>
-                      {t('Copy')}
-                    </button>
-                  </div>
-                  <p class="hint">
-                    {t('In your AI assistant, with the Agenteca plugin. Nothing is written before you approve the list of files.')}
-                  </p>
-                  <div class="get-plugins" data-get-plugins>
-                    <label class="get-title" for="get-tool">
-                      {t('Get the Agenteca plugin for your tool:')}
-                    </label>
-                    <select id="get-tool" hidden data-get-tool>
-                      {getPlugin.map((g) => (
-                        <option value={g.id}>{g.name}</option>
-                      ))}
-                    </select>
-                    {getPlugin.map((g) => (
-                      <div class="get-plugin" data-tool={g.id} data-hub={g.hub}>
-                        <h4 class="get-name">{g.name}</h4>
-                        {!g.listed && !g.ownMarketplace && (
-                          <p class="pending">
-                            {t('The Agenteca plugin for {0} is waiting to be listed in its official marketplace. Until then, the simplest way is the Agenteca app.', [g.name])}{' '}
-                            <a href="/download">{t('Download the app')}</a>
-                          </p>
-                        )}
-                        {g.commands.map((c, i) => (
-                          <div class="command small">
-                            <code id={`get-${g.id}-${i}`}>{c}</code>
-                            <button class="copy" type="button" data-copy={`get-${g.id}-${i}`} hidden>
-                              {t('Copy')}
-                            </button>
-                          </div>
-                        ))}
-                        <p class="hint">
-                          {g.note}
-                          {g.more && (
-                            <>
-                              {' '}
-                              <a href={g.more} rel="noopener noreferrer">
-                                {t('How to')}
-                              </a>
-                            </>
-                          )}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                  <p class="hint">
-                    <Fragment
-                      set:html={t('ChatGPT and other assistants that take an MCP server can search and read the catalog through {0}.', [
-                        `<code>${MCP_URL}</code>`,
-                      ])}
-                    />
-                  </p>
-                </div>
-                <div class="install-option" data-option="terminal">
-                  <h3>{t('In a terminal')}</h3>
-                  <div class="command">
-                    <code id="cmd-terminal">{terminalCommand}</code>
-                    <button class="copy" type="button" data-copy="cmd-terminal" hidden>
-                      {t('Copy')}
-                    </button>
-                  </div>
-                  <p class="hint">
-                    <Fragment
-                      set:html={t('With the {0} command line, at the root of your project. Add {1} to see the plan without writing anything.', [
-                        '<code>ahub</code>',
-                        '<code>--dry-run</code>',
-                      ])}
-                    />
-                  </p>
-                  <p class="get">
-                    <span>{t('Get ahub:')}</span>
-                    {getAgenteca.terminal.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
-                  </p>
-                </div>
-                <div class="install-option" data-option="editor">
-                  <h3>{t('In your editor')}</h3>
-                  <a class="button" href={vscodeLink}>
-                    {t('Open in VS Code')}
-                  </a>
-                  <p class="hint">
-                    {t('In VS Code, Cursor or a JetBrains IDE, the Agenteca extension shows the plan before installing. In a JetBrains IDE, search for {0} in the Agenteca window.', [pkg.name])}
-                  </p>
-                  <p class="get">
-                    <span>{t('Get the extension:')}</span>
-                    {getAgenteca.editor.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
-                  </p>
-                </div>
-                </details>
-                {pkg.status === 'published' && (
-                  <div class="select-row">
-                    <SelectButton id={pkg.id} name={pkg.name} />
-                    <p class="hint">{t('To install several extensions in one go, or share them with a single link.')}</p>
+                    <p class="app-missing" data-app-missing hidden role="status">
+                      {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}{' '}
+                      <a href="/download">{t('Download the app')}</a>
+                    </p>
                   </div>
                 )}
-                <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />
+                {pkg.status === 'published' && (
+                  <div class="install-row select-row">
+                    <SelectButton id={pkg.id} name={pkg.name} />
+                  </div>
+                )}
               </section>
             )}
           </div>
         </section>
+
+        {detail && (
+          <InstallDialog
+            title={isLatest ? t('Install {0}', [pkg.name]) : t('Install {0}, version {1}', [pkg.name, detail.version])}
+            ways={ways}
+          />
+        )}
 
         <div class="wrap">
           {notice && (
@@ -1315,55 +1070,6 @@ const MCP_URL = 'https://agenteca.org/mcp';
 <script>
   import { setUpAppLinks, setUpCopyButtons } from '../../scripts/install';
 
-  // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the other ways of
-  // installing are shown one below the other and the commands stay selectable.
-  const tabs = document.querySelector<HTMLElement>('[data-install-tabs]');
-  if (tabs) {
-    const options = document.querySelectorAll<HTMLElement>('.install-option');
-    const show = (name: string) => {
-      for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.option === name));
-      for (const o of options) o.hidden = o.dataset.option !== name;
-    };
-    tabs.hidden = false;
-    for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'assistant'));
-    show('assistant');
-  }
-  // One plugin at a time: the tool chosen last, on any package page.
-  const toolSelect = document.querySelector<HTMLSelectElement>('[data-get-tool]');
-  if (toolSelect) {
-    const panels = document.querySelectorAll<HTMLElement>('.get-plugin[data-tool]');
-    // The command in the assistant follows the tool: each one names the plugin's skill its own way.
-    const command = document.querySelector<HTMLElement>('[data-assistant-command]');
-    const code = document.getElementById('cmd-assistant');
-    const pick = (id: string) => {
-      toolSelect.value = id;
-      let hub: string | undefined;
-      for (const panel of panels) {
-        panel.hidden = panel.dataset.tool !== id;
-        if (!panel.hidden) hub = panel.dataset.hub;
-      }
-      if (command && code) {
-        command.hidden = !hub;
-        if (hub) code.textContent = `${hub} install ${code.dataset.package}`;
-      }
-    };
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem('agenteca-tool');
-    } catch {
-      // storage refused: the first tool is shown
-    }
-    toolSelect.hidden = false;
-    pick([...panels].some((panel) => panel.dataset.tool === saved) ? saved! : (panels[0]?.dataset.tool ?? ''));
-    toolSelect.addEventListener('change', () => {
-      pick(toolSelect.value);
-      try {
-        localStorage.setItem('agenteca-tool', toolSelect.value);
-      } catch {
-        // not remembered
-      }
-    });
-  }
   setUpAppLinks();
   // The technical information is already in the page: unfold it rather than load the page again.
   const tech = document.querySelector<HTMLDetailsElement>('#technical');

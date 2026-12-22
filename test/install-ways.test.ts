@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { TOOLS } from '../src/lib/api.js';
+import { createI18n } from '../src/lib/i18n.js';
+import { installWays, type InstallTarget } from '../src/lib/install-ways.js';
+
+const target: InstallTarget = {
+  name: 'pdf',
+  repository: 'anthropics/skills/skills/pdf',
+  tools: TOOLS,
+  installCommand: 'ahub add anthropics/skills/skills/pdf',
+  appLink: 'agenteca://open?package=pdf%40agenteca',
+  vscodeLink: 'vscode://agenteca.agenteca/open?package=pdf',
+};
+const ways = (over: Partial<InstallTarget> = {}) => installWays({ ...target, ...over }, createI18n('en'));
+const commands = (list: ReturnType<typeof ways>, id: string) =>
+  list.find((w) => w.id === id)!.steps.flatMap((s) => s.parts.flatMap((p) => p.commands ?? []));
+
+describe('ways to install an extension', () => {
+  it('gives steps for every tool of the catalog, the assistants first', () => {
+    const list = ways();
+    expect(list.filter((w) => w.tool).map((w) => w.tool)).toEqual(expect.arrayContaining([...TOOLS]));
+    expect(list.slice(-4).map((w) => w.id)).toEqual(['app', 'terminal', 'editor', 'mcp']);
+    for (const way of list.filter((w) => w.id !== 'mcp')) {
+      expect(way.steps, way.id).toHaveLength(3);
+      expect(
+        way.steps.map((s) => Boolean(s.once)),
+        way.id,
+      ).toEqual([true, false, false]);
+    }
+  });
+
+  it('names the command of each assistant, and the tool where the command line writes for it', () => {
+    const list = ways();
+    expect(commands(list, 'claude')).toContain('/agenteca:hub install pdf');
+    expect(commands(list, 'codex')).toContain('$hub install pdf');
+    expect(commands(list, 'gemini')).toContain('/hub install pdf');
+    expect(commands(list, 'deepseek')).toContain('ahub add anthropics/skills/skills/pdf --tool deepseek');
+    // The plugin of Claude Code runs the ahub of the computer: it is part of the preparation.
+    expect(commands(list, 'claude')[0]).toBe('npm install -g @agenteca/cli');
+  });
+
+  it('shows only the assistants the extension works with', () => {
+    expect(
+      ways({ tools: ['codex'] })
+        .filter((w) => w.tool)
+        .map((w) => w.id),
+    ).toEqual(['codex']);
+    expect(ways({ tools: [] }).map((w) => w.id)).toEqual(['app', 'terminal', 'editor', 'mcp']);
+  });
+
+  it('installs another version from its exact revision, without the app nor the editors', () => {
+    const list = ways({ ref: 'v1.0.0', appLink: undefined });
+    expect(list.slice(-2).map((w) => w.id)).toEqual(['terminal', 'mcp']);
+    expect(commands(list, 'claude')).toContain('/agenteca:hub install anthropics/skills/skills/pdf#v1.0.0');
+    expect(commands(list, 'cursor')).toContain('ahub add anthropics/skills/skills/pdf#v1.0.0 --tool cursor');
+    expect(JSON.stringify(list)).not.toContain('#install-app');
+  });
+});

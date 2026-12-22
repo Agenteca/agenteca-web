@@ -1200,45 +1200,6 @@ select,
   margin: 0 0 12px;
   font-size: 1rem;
 }
-.install-tabs {
-  display: flex;
-  background: var(--surface-2);
-  border-radius: 12px;
-  padding: 4px;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-.install-tabs button {
-  border: 0;
-  background: none;
-  border-radius: 9px;
-  flex: 1 1 auto;
-  min-height: 32px;
-  padding: 0 6px;
-  font-size: 0.78rem;
-  font-weight: 650;
-  white-space: nowrap;
-  color: var(--muted);
-  cursor: pointer;
-}
-.install-tabs button[aria-selected='true'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-.install-option + .install-option {
-  margin-top: 16px;
-}
-.install-option h3 {
-  font-size: 0.85rem;
-  margin: 0 0 6px;
-}
-.js .install-option h3 {
-  display: none;
-}
-.js .install-option + .install-option {
-  margin-top: 0;
-}
 .command {
   display: flex;
   align-items: center;
@@ -1254,12 +1215,6 @@ select,
   white-space: nowrap;
   font-size: 0.85rem;
   padding: 4px 0;
-}
-/* In the narrow Install column, a long command wraps instead of scrolling. */
-.install-option .command code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  overflow: visible;
 }
 .copy {
   border: 1px solid var(--control-border);
@@ -1398,71 +1353,6 @@ select,
   color: var(--muted);
   margin: 10px 2px 0;
 }
-.get {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 2px 0;
-  font-size: 0.85rem;
-}
-.get span {
-  color: var(--muted);
-}
-.get a {
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  color: var(--text);
-  text-decoration: none;
-}
-.get a:hover,
-.get a:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.get-plugins {
-  margin: 12px 2px 0;
-}
-.get-title {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin: 0 0 6px;
-}
-.get-title {
-  display: block;
-}
-.get-plugins select {
-  width: 100%;
-  border-radius: 10px;
-  margin-bottom: 4px;
-}
-.get-plugin {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 10px;
-  margin-top: 6px;
-}
-.get-name {
-  margin: 2px 0 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.js .get-name {
-  display: none;
-}
-.get-plugin .command {
-  margin-top: 8px;
-}
-.get-plugin .command code {
-  font-size: 0.78rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  overflow: visible;
-}
-.get-plugin .hint {
-  margin-top: 6px;
-}
 .app-intro {
   margin: 0 2px 14px;
   line-height: 1.5;
@@ -1481,18 +1371,6 @@ select,
   border-radius: 10px;
   background: var(--warning-bg);
   color: var(--warning);
-}
-.get-plugin .pending {
-  margin: 0 0 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--warning-bg);
-  color: var(--warning);
-  font-size: 0.85rem;
-}
-.get-plugin .pending a {
-  color: inherit;
-  font-weight: 650;
 }
 .install .actions {
   margin-top: 14px;
@@ -2452,19 +2330,6 @@ a.plain-link:hover {
 }
 .app-then {
   margin: 12px 2px 0;
-}
-.other-ways {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.other-ways summary {
-  cursor: pointer;
-  font-size: 0.92rem;
-  font-weight: 650;
-}
-.other-ways > .hint {
-  margin: 8px 2px 12px;
 }
 .blocks {
   display: grid;
@@ -3587,16 +3452,8 @@ a.who:hover {
   border-color: var(--accent);
   color: var(--accent-contrast);
 }
-.select-row {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
 .select-row:has([hidden]) {
   display: none;
-}
-.select-row .hint {
-  margin: 8px 2px 0;
 }
 .select-row [aria-pressed='true'] {
   border-color: var(--accent);
@@ -3779,5 +3636,779 @@ a.who:hover {
   .selection-bar .button {
     padding: 0 10px;
     font-size: 0.78rem;
+  }
+}
+
+/* The card "Install" of an extension, and the window it opens. */
+.install > .button.large {
+  width: 100%;
+}
+.install-fine {
+  margin: 10px 2px 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.install-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.install-row > span {
+  color: var(--muted);
+}
+.install-row > a {
+  font-weight: 650;
+}
+.install-row .app-missing {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+}
+.install-row .app-missing a {
+  color: inherit;
+  font-weight: 650;
+}
+.install-row + .install-row {
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+.install-row > .button {
+  flex: 1;
+}
+/* The app is on this computer: its link becomes a button. */
+.has-app .app-row > span {
+  display: none;
+}
+.has-app .app-row > a {
+  flex: 1;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  color: var(--text);
+  text-decoration: none;
+}
+html:has(.install-dialog:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.install-dialog {
+  width: min(920px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(760px, calc(100dvh - 32px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+}
+.install-dialog[open] {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.install-dialog:modal {
+  height: min(620px, calc(100dvh - 32px));
+  box-shadow: 0 30px 90px rgba(14, 16, 32, 0.35);
+}
+.install-dialog::backdrop {
+  background: rgba(14, 16, 32, 0.5);
+}
+/* Without JavaScript the window is a part of the page, on the way chosen in the address. */
+html:not(.js) .install-dialog {
+  position: static;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  max-height: none;
+  margin: 28px auto 0;
+}
+html:not(.js) .install-way {
+  display: none;
+}
+html:not(.js) .install-way:target,
+html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-of-type {
+  display: block;
+}
+.install-nav {
+  padding: 20px 12px;
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.install-nav h3 {
+  margin: 0 10px 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.install-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.install-nav a,
+.install-more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.install-more {
+  color: var(--muted);
+}
+.install-more[hidden] {
+  display: none;
+}
+.install-nav a:hover,
+.install-more:hover {
+  background: var(--surface);
+}
+.install-nav a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.install-nav h3:not(:first-child) {
+  margin-top: 18px;
+}
+.install-nav .dot {
+  flex: none;
+}
+.install-nav .sign {
+  flex: none;
+  width: 22px;
+  margin-left: -4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.install-steps {
+  padding: 22px 26px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.install-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.install-head h2 {
+  margin: 3px 0 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.install-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -2px -6px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.install-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.install-select {
+  display: none;
+}
+.install-way ol {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+}
+.install-way li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 42px;
+  min-width: 0;
+}
+.install-way li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.install-way h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 28px;
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.install-way .once {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.install-part p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.install-part + .install-part {
+  margin-top: 10px;
+}
+.install-part .command,
+.install-part .button {
+  margin-top: 7px;
+}
+.install-part .command code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.install-part .button {
+  margin-right: 6px;
+}
+.install-part .app-missing {
+  color: var(--warning);
+}
+.install-part .way-link {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.install-doc {
+  margin: 20px 0 0 42px;
+  font-size: 0.88rem;
+}
+@media (max-width: 720px) {
+  .install-dialog[open],
+  html:not(.js) .install-dialog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .install-dialog:modal {
+    width: 100vw;
+    height: auto;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .js .install-nav {
+    display: none;
+  }
+  html:not(.js) .install-nav {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .install-steps {
+    padding: 18px 16px 24px;
+  }
+  .js .install-select {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+  .install-select select {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 1rem;
+  }
+}
+
+/* Create a skill ------------------------------------------------------- */
+html:not(.js) .js-only,
+.js .no-js {
+  display: none !important;
+}
+.guide-head {
+  padding: 36px 0 24px;
+  background: var(--hero);
+  border-bottom: 1px solid var(--border);
+}
+.guide-head h1 {
+  margin: 0 0 6px;
+}
+.guide-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+.guide-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-stages a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.guide-stages a:hover {
+  border-color: var(--accent);
+}
+.guide-stages .number {
+  flex: none;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.guide-stages [aria-current] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.guide-stages [aria-current] .number,
+.guide-panel h2 .number {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.guide-stages b,
+.guide-stages small {
+  display: block;
+}
+.guide-stages small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.guide {
+  display: grid;
+  gap: 22px;
+  margin-top: 24px;
+  margin-bottom: 40px;
+}
+.guide-write {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  scroll-margin-top: 20px;
+}
+.guide-next,
+.guide-help {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.guide-panel {
+  padding: 22px 24px 24px;
+  scroll-margin-top: 20px;
+}
+.guide-panel h2,
+.guide-help h2 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+.guide-panel h2 .number {
+  display: inline-grid;
+  margin-right: 6px;
+}
+.guide-sub {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.guide-preview {
+  position: sticky;
+  top: 20px;
+}
+.guide textarea {
+  min-height: 72px;
+  max-height: 60vh;
+  field-sizing: content;
+}
+.guide #instructions {
+  min-height: 130px;
+}
+.guide-examples {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.guide-examples a {
+  display: block;
+  height: 100%;
+  padding: 11px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+.guide-examples a span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 1.2rem;
+}
+.guide-examples a:hover {
+  border-color: var(--accent);
+}
+.guide-examples [aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.guide-undo {
+  margin: -6px 0 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.guide-undo button,
+.guide-tools button {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.guide .optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+.guide-more {
+  margin-top: 16px;
+}
+.guide-more summary,
+.guide-file summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.guide-more .field:first-of-type {
+  margin-top: 12px;
+}
+.guide-more p code {
+  display: block;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--code-bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.guide-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+.guide-foot .hint {
+  flex: 1;
+  margin: 0;
+}
+.guide-foot .button {
+  flex: none;
+}
+.guide-chat {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+.guide-ask {
+  justify-self: end;
+  max-width: 88%;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  overflow-wrap: anywhere;
+}
+.guide-answer {
+  justify-self: start;
+  max-width: 94%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.guide-uses {
+  display: inline-block;
+  margin-bottom: 7px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.guide-answer b {
+  display: block;
+}
+.guide-answer ul {
+  margin: 2px 0 8px;
+  padding: 0 0 0 16px;
+}
+.guide-answer ul:last-child {
+  margin-bottom: 0;
+}
+.guide-checks {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.guide-checks li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+}
+.guide-checks .good {
+  color: var(--text);
+}
+.guide-checks .mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.guide-checks .good .mark {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.guide-file pre,
+.guide-message {
+  max-height: 300px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+.guide-message {
+  max-height: 190px;
+  margin-top: 0;
+}
+.guide-file-link {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.guide-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-size: 0.85rem;
+}
+.guide-tools label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-tools label[hidden] {
+  display: none;
+}
+.guide-tools input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.guide-tools label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.guide-tools label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.guide-copy {
+  margin: 12px 0 16px;
+}
+.guide-owner > div {
+  display: flex;
+  gap: 8px;
+}
+.guide-owner input {
+  flex: 1;
+  min-width: 0;
+}
+.guide-share {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-share li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.guide-share b,
+.guide-share small {
+  display: block;
+}
+.guide-share b {
+  font-size: 0.95rem;
+}
+.guide-share small {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.guide-share .done .number {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.guide-share .button {
+  white-space: nowrap;
+}
+.guide-share .button[aria-disabled] {
+  border-color: transparent;
+  background: var(--surface-3);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.guide-help {
+  margin-top: 10px;
+}
+.guide-help > section:first-child {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .guide-write,
+  .guide-next,
+  .guide-help {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-preview {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .guide-head {
+    padding: 24px 0 18px;
+  }
+  .guide-stages {
+    gap: 6px;
+  }
+  .guide-stages a {
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .guide-stages small {
+    display: none;
+  }
+  .guide-panel {
+    padding: 18px 16px 20px;
+  }
+  .guide-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .guide-examples a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .guide-examples a span {
+    margin: 0;
+  }
+  .guide-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .guide-share li {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .guide-share .button {
+    grid-column: 2;
+    justify-self: start;
   }
 }

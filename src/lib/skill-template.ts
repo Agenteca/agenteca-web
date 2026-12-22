@@ -12,6 +12,14 @@ export interface SkillFields {
   instructions: string;
   example: string;
   license: string;
+  /** Name of the folder and of the skill, when the title has no Latin letter to make it from. */
+  name?: string;
+}
+
+/** Titles written in the file, in the language of its author. */
+export interface SkillHeadings {
+  steps: string;
+  example: string;
 }
 
 export interface SkillDraft {
@@ -38,15 +46,18 @@ const yamlString = (s: string) => `"${oneLine(s).replace(/\\/g, '\\\\').replace(
 /** Text of the body, where a line starting with "---" would end the header of the file. */
 const body = (s: string) => s.replace(/\r\n?/g, '\n').trim().replace(/^---/gm, '- - -');
 
-export function buildSkill(f: SkillFields): SkillDraft {
+export function buildSkill(
+  f: SkillFields,
+  headings: SkillHeadings = { steps: 'What to do', example: 'Example' },
+): SkillDraft {
   const title = oneLine(f.title).slice(0, 80);
-  const name = skillName(title);
+  const name = skillName(f.name?.trim() || title);
   const description = oneLine(f.description).slice(0, 500);
   const instructions = body(f.instructions).slice(0, 8000);
   const example = body(f.example).slice(0, 2000);
   const license = (SKILL_LICENSES as readonly string[]).includes(f.license) ? f.license : 'MIT';
   const problems: SkillDraft['problems'] = [];
-  if (!name) problems.push('title');
+  if (!name || !title) problems.push('title');
   if (description.length < 10) problems.push('description');
   if (instructions.length < 10) problems.push('instructions');
   const lines = [
@@ -58,10 +69,10 @@ export function buildSkill(f: SkillFields): SkillDraft {
     '',
     `# ${title || name || 'My skill'}`,
     '',
-    '## What to do',
+    `## ${headings.steps}`,
     '',
     instructions,
   ];
-  if (example) lines.push('', '## Example', '', example);
+  if (example) lines.push('', `## ${headings.example}`, '', example);
   return { name: name || 'my-skill', text: `${lines.join('\n')}\n`, problems };
 }

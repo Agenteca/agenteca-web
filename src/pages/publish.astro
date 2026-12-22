@@ -60,6 +60,9 @@ if (token && !preview) {
     reposProblem = e instanceof ApiError && e.code === 'GITHUB_REAUTH_REQUIRED' ? 'reauth' : refusalSentence(e, i18n);
   }
 }
+// The page "Create a skill" sends here with the repository already named: nothing is read before the visitor asks.
+const asked = sourceFromInput(Astro.url.searchParams.get('url') ?? '').slice(0, 200);
+const here = asked ? `/publish?${new URLSearchParams({ url: `https://github.com/${asked}` })}` : '/publish';
 const scanTone = !preview ? '' : preview.scanBlocked ? 'danger' : preview.findings.length > 0 ? 'warning' : 'ok';
 const executes = preview ? preview.contents.hooks.length + preview.contents.mcpServers.length : 0;
 ---
@@ -83,7 +86,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
             </header>
             <div class="inner">
               <p>{t('Agenteca reads only your public profile, to check that you maintain the repositories you add. It asks for no access to your code.')}</p>
-              <a class="button dark large" href={signInHref('/publish')}>
+              <a class="button dark large" href={signInHref(here)}>
                 {t('Sign in with GitHub')}
               </a>
             </div>
@@ -104,7 +107,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
               {reposProblem === 'reauth' ? (
                 <p>
                   {t('To list your repositories, confirm your GitHub sign-in.')}{' '}
-                  <a href={signInHref('/publish')}>{t('Sign in with GitHub again')}</a>
+                  <a href={signInHref(here)}>{t('Sign in with GitHub again')}</a>
                 </p>
               ) : reposProblem ? (
                 <p class="muted">{reposProblem}</p>
@@ -140,7 +143,7 @@ const executes = preview ? preview.contents.hooks.length + preview.contents.mcpS
               <p class="or">{t('or')}</p>
               <div class="field">
                 <label for="url">{t('Address of the repository or of a folder in it')}</label>
-                <input type="text" id="url" name="url" placeholder="https://github.com/owner/repo/tree/main/plugins/my-package" />
+                <input type="text" id="url" name="url" value={asked ? `https://github.com/${asked}` : undefined} placeholder="https://github.com/owner/repo/tree/main/plugins/my-package" />
                 <p class="help">{t('A folder is useful when one repository holds several extensions.')}</p>
               </div>
               <div class="field">

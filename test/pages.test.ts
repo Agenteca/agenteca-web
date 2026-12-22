@@ -697,7 +697,7 @@ describe('page catalogue', () => {
 });
 
 describe('page paquet', () => {
-  it('shows the README safely, the three ways to install and the details', async () => {
+  it('shows the README safely, the ways to install and the details', async () => {
     const { status, html, doc, dom } = await page('/packages/1');
     expect(status).toBe(200);
     expect(text(doc.querySelector('.asks h2'))).toBe('Ce que vous pouvez lui demander');
@@ -707,35 +707,31 @@ describe('page paquet', () => {
     ]);
     expect(text(doc.querySelector('h1'))).toBe('code-review');
     expect(text(doc.querySelector('.subline'))).toContain('@acme-dev');
-    // The command in the assistant is the first tool's; each tool gives its own name for the skill.
-    expect(doc.getElementById('cmd-assistant')!.textContent).toBe('/agenteca:hub install code-review');
-    expect(doc.getElementById('cmd-assistant')!.getAttribute('data-package')).toBe('code-review');
-    const hub = (tool: string) =>
-      doc.querySelector(`.get-plugin[data-tool="${tool}"]`)!.getAttribute('data-hub');
-    expect(hub('copilot')).toBe('/agenteca:hub');
-    expect(hub('gemini')).toBe('/hub');
-    expect(hub('codex')).toBe('$hub');
-    expect(hub('junie')).toBeNull();
-    expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.2.0');
-    expect(doc.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
-    // The app comes first; the plugins not yet in their tool's marketplace say so and point to it.
-    expect(text(doc.querySelector('.install h2 + *'))).toContain('Avec l’application Agenteca');
-    expect(text(doc.querySelector('.other-ways summary'))).toBe('Autres façons d’installer');
-    expect(doc.querySelectorAll('.other-ways .install-option')).toHaveLength(3);
-    // A link opens the package in the app; the download comes first until the visitor has the app.
-    const app = doc.querySelector('[data-app-actions]')!;
-    expect([...app.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/download',
+    // One button opens the window; without JavaScript it leads to the same steps in the page.
+    const card = doc.querySelector('.panel.install')!;
+    expect(card.querySelector('[data-install-open]')!.getAttribute('href')).toBe('#install');
+    expect(card.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
       'agenteca://open?package=code-review%40agenteca',
+    );
+    expect(card.querySelectorAll('.command')).toHaveLength(0);
+    const window = doc.querySelector('dialog#install')!;
+    expect(text(window.querySelector('h2'))).toBe('Installer code-review');
+    expect([...window.querySelectorAll('[data-way]')].map((a) => a.getAttribute('href'))).toEqual(
+      [...window.querySelectorAll('[data-panel]')].map((p) => `#${p.id}`),
+    );
+    const commands = (way: string) =>
+      [...window.querySelectorAll(`#install-${way} code`)].map((c) => c.textContent);
+    expect(commands('claude')).toEqual([
+      'npm install -g @agenteca/cli',
+      '/plugin marketplace add agenteca/agenteca-claude-code',
+      '/plugin install agenteca@agenteca',
+      '/agenteca:hub install code-review',
     ]);
-    expect((doc.querySelector('[data-app-missing]') as HTMLElement).hidden).toBe(true);
-    expect(doc.querySelector('.get-plugin[data-tool="claude"] .pending a[href="/download"]')).not.toBeNull();
-    expect(doc.querySelector('.get-plugin[data-tool="gemini"] .pending')).toBeNull();
-    // Copilot's own list refused the plugin: it installs from its repository, with nothing to wait for.
-    expect(doc.querySelector('.get-plugin[data-tool="copilot"] .pending')).toBeNull();
-    // Without JavaScript, the tabs and copy buttons stay hidden and every command stays readable.
-    expect((doc.querySelector('[data-install-tabs]') as HTMLElement).hidden).toBe(true);
-    expect((doc.querySelector('button[data-copy="cmd-terminal"]') as HTMLButtonElement).hidden).toBe(true);
+    expect(commands('terminal')).toContain('ahub add acme/code-review#v1.2.0');
+    expect(window.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
+    expect((window.querySelector('[data-app-missing]') as HTMLElement).hidden).toBe(true);
+    // Without JavaScript, the copy buttons stay hidden and the commands stay readable.
+    expect([...window.querySelectorAll<HTMLElement>('button')].every((b) => b.hidden)).toBe(true);
     // README: rendered, its HTML shown as text, its links to files sent to the file viewer.
     expect(text(doc.querySelector('.prose h1'))).toBe('Code review');
     expect(html).not.toContain('<script>alert("readme")</script>');
@@ -812,7 +808,11 @@ describe('page paquet', () => {
 
   it('adapts the command to an older version', async () => {
     const { doc } = await page('/packages/1?version=1.1.0');
-    expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.1.0');
+    const terminal = [...doc.querySelectorAll('#install-terminal code')].map((c) => c.textContent);
+    expect(terminal).toContain('ahub add acme/code-review#v1.1.0');
+    // The app and the editors open the latest version: they are not offered for another one.
+    expect(doc.querySelector('[data-app-open]')).toBeNull();
+    expect(doc.querySelector('#install-editor')).toBeNull();
     expect(text(doc.getElementById('install-title'))).toBe('Installer la version 1.1.0');
     const versions = await page('/packages/1?tab=versions');
     expect([...versions.doc.querySelectorAll('tbody tr')].map((r) => text(r.querySelector('td')))).toEqual([
@@ -1531,32 +1531,50 @@ describe('legal notice', () => {
 });
 
 describe('guide for building an agent', () => {
-  it('explains the six steps and writes a SKILL.md from a form, without JavaScript', async () => {
+  it('writes a SKILL.md from three questions, without JavaScript', async () => {
     const { status, doc, dom } = await page('/guide');
     expect(status).toBe(200);
-    expect(text(doc.querySelector('h1'))).toBe('Créer et publier votre compétence');
-    expect(doc.querySelectorAll('section.step')).toHaveLength(6);
+    expect(text(doc.querySelector('h1'))).toBe('Créez votre compétence');
+    expect([...doc.querySelectorAll('.guide-stages a')].map((a) => a.getAttribute('href'))).toEqual([
+      '#write',
+      '#try',
+      '#share',
+    ]);
     expect(doc.querySelector('.site-nav a[aria-current="page"]')!.getAttribute('href')).toBe('/guide');
+    // It opens on a complete example; the others, and a blank page, are links.
+    expect(doc.querySelector<HTMLInputElement>('#title')!.value).toBe('Compte rendu de réunion');
+    expect(text(doc.querySelector('[data-answer]'))).toContain('Lancement repoussé au 12 janvier');
+    // Without the name of the visitor on GitHub, only the first page can be filled in.
+    const steps = [...doc.querySelectorAll('[data-share-step]')];
+    expect(steps.map((a) => a.hasAttribute('href'))).toEqual([true, false, false, false]);
     expect(await a11y(dom)).toEqual([]);
+
+    const blank = await page('/guide?example=blank');
+    expect(blank.doc.querySelector<HTMLInputElement>('#title')!.value).toBe('');
+    expect(await a11y(blank.dom)).toEqual([]);
 
     const done = await page('/guide', undefined, {
       form: {
-        title: 'Comptes rendus de réunion',
-        description: 'Transforme une transcription en compte rendu clair.',
-        instructions: '1. Lire la transcription.\n2. Lister les décisions.',
+        from: 'blank',
+        title: 'Notes de </script> frais',
+        description: 'Quand on lui donne des factures à classer.',
+        instructions: '1. Lire les factures.\n2. Les classer par date.',
         example: '',
         license: 'MIT',
+        owner: 'octocat',
       },
     });
     const code = done.doc.getElementById('skill-text')!.textContent!;
-    expect(code).toContain('name: comptes-rendus-de-reunion');
-    expect(code).toContain('license: MIT');
+    expect(code).toContain('name: notes-de-script-frais');
+    expect(code).toContain('## Ce qu’il faut faire');
     const link = done.doc.querySelector('a[download="SKILL.md"]')!;
     expect(
       decodeURIComponent(link.getAttribute('href')!.replace('data:text/markdown;charset=utf-8,', '')),
     ).toBe(code);
-    expect(text(done.doc.querySelector('#step-2'))).toContain(
-      '.claude/skills/comptes-rendus-de-reunion/SKILL.md',
+    expect(text(done.doc.querySelector('#try'))).toContain('.claude/skills/notes-de-script-frais/SKILL.md');
+    expect(text(done.doc.querySelector('[data-answer]'))).toContain('Lire les factures.');
+    expect(done.doc.querySelector('[data-share-step="publish"]')!.getAttribute('href')).toBe(
+      '/publish?url=https%3A%2F%2Fgithub.com%2Foctocat%2Fnotes-de-script-frais',
     );
     expect(await a11y(done.dom)).toEqual([]);
 

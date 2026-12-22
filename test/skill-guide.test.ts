@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { TOOLS } from '../src/lib/api.js';
+import { createI18n, LOCALES } from '../src/lib/i18n.js';
+import { skillExamples } from '../src/lib/skill-examples.js';
+import {
+  checksOf,
+  conversationOf,
+  draftOf,
+  githubName,
+  homeSkillPath,
+  shareLinks,
+  skillPath,
+  stepsOf,
+  tryMessage,
+  type GuideTexts,
+} from '../src/lib/skill-guide.js';
+
+const headings = { steps: 'What to do', example: 'Example' };
+const texts: GuideTexts = {
+  headings,
+  uses: 'Uses “{0}”',
+  matching: 'Matches: “{0}”',
+  following: 'Your steps:',
+  message: 'Create {0}.',
+  filled: 'filled',
+  pasted: 'pasted',
+  latin: 'latin',
+};
+const fields = {
+  title: 'Meeting notes',
+  description: 'When it is given a transcript.',
+  instructions: '1. Read it.\n2. List the decisions.',
+  example: '',
+  license: 'MIT',
+};
+
+describe('page to create a skill', () => {
+  it.each(LOCALES)('offers examples that are complete skills, in %s', (locale) => {
+    for (const e of skillExamples(createI18n(locale))) {
+      const draft = draftOf({ ...e, example: '', license: 'MIT' }, headings);
+      expect(draft.problems, e.id).toEqual([]);
+      expect(draft.name, e.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(checksOf({ ...e, example: '', license: 'MIT' }, draft)).toMatchObject({ steps: true });
+    }
+  });
+
+  it('says in the description what the skill is, then when to use it', () => {
+    expect(draftOf(fields, headings).text).toContain(
+      'description: "Meeting notes. When it is given a transcript."',
+    );
+    expect(draftOf({ ...fields, description: 'Short' }, headings).problems).toEqual(['description']);
+  });
+
+  it('takes the name of the folder for a title without Latin letters', () => {
+    expect(draftOf({ ...fields, title: '会议纪要' }, headings).problems).toEqual(['title']);
+    const draft = draftOf({ ...fields, title: '会议纪要', name: 'Meeting notes' }, headings);
+    expect(draft.problems).toEqual([]);
+    expect(draft.name).toBe('meeting-notes');
+    expect(draft.text).toContain('# 会议纪要');
+  });
+
+  it('previews the example as given, then the steps or the result of the visitor', () => {
+    const example = { id: 'x', ...fields, ask: 'Notes, please', answer: [{ lines: ['Decided'] }] };
+    expect(conversationOf(fields, example, texts)).toEqual({
+      ask: 'Notes, please',
+      uses: 'Uses “Meeting notes”',
+      answer: [{ lines: ['Decided'] }],
+    });
+    const mine = { ...fields, instructions: '- One\n2) Two\n\nThree' };
+    expect(conversationOf(mine, example, texts).answer).toEqual([
+      { title: 'Your steps:', lines: ['One', 'Two', 'Three'] },
+    ]);
+    expect(conversationOf({ ...mine, example: 'Good\nresult' }, undefined, texts)).toMatchObject({
+      ask: 'Matches: “When it is given a transcript.”',
+      answer: [{ lines: ['Good', 'result'] }],
+    });
+    const other = { ...fields, description: 'When it is given invoices.' };
+    expect(conversationOf(other, example, texts).ask).toBe('Matches: “When it is given invoices.”');
+    expect(stepsOf('10. Ten\n* star')).toEqual(['Ten', 'star']);
+  });
+
+  it('names the folder each assistant reads', () => {
+    expect(skillPath('claude', 'x')).toBe('.claude/skills/x/SKILL.md');
+    expect(skillPath('codex', 'x')).toBe('.agents/skills/x/SKILL.md');
+    expect(homeSkillPath('junie', 'x')).toBe('~/.junie/skills/x/SKILL.md');
+    for (const tool of TOOLS)
+      expect(homeSkillPath(tool, 'x')).toMatch(/^~\/\.[a-z-]+\/skills\/x\/SKILL\.md$/);
+  });
+
+  it('puts the file in a fence that its own code cannot close', () => {
+    expect(tryMessage('a\n````\nb\n````\n', 'p', texts.message)).toBe(
+      'Create p.\n\n`````markdown\na\n````\nb\n````\n`````\n',
+    );
+  });
+
+  it('accepts a GitHub name, or the address of a profile', () => {
+    expect(githubName(' @octo-cat ')).toBe('octo-cat');
+    expect(githubName('https://github.com/octo/repo')).toBe('octo');
+    for (const bad of ['', 'a b', '-x', 'x-', 'a@b.c', '../x', 'x'.repeat(40)])
+      expect(githubName(bad), bad).toBeUndefined();
+  });
+
+  it('fills the pages of GitHub, and leaves out a text too long for its sign-in page', () => {
+    const draft = draftOf(fields, headings);
+    expect(shareLinks(draft, fields, undefined, 'First version')).toEqual({
+      repository:
+        'https://github.com/new?name=meeting-notes&description=When+it+is+given+a+transcript.&visibility=public',
+      filled: false,
+    });
+    const links = shareLinks(draft, fields, 'octo', 'First version');
+    expect(new URL(links.file!).searchParams.get('value')).toBe(draft.text);
+    expect(links.file).toMatch(/^https:\/\/github\.com\/octo\/meeting-notes\/new\/main\?filename=SKILL\.md&/);
+    expect(links.release).toBe(
+      'https://github.com/octo/meeting-notes/releases/new?tag=v1.0.0&target=main&title=First+version',
+    );
+    expect(links.publish).toBe('/publish?url=https%3A%2F%2Fgithub.com%2Focto%2Fmeeting-notes');
+    const long = draftOf({ ...fields, instructions: 'Étape. '.repeat(900) }, headings);
+    expect(shareLinks(long, fields, 'octo', 'x')).toMatchObject({
+      filled: false,
+      file: 'https://github.com/octo/meeting-notes/new/main?filename=SKILL.md',
+    });
+  });
+});
