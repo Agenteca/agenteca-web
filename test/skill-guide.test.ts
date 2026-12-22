@@ -3,15 +3,17 @@ import { TOOLS } from '../src/lib/api.js';
 import { createI18n, LOCALES } from '../src/lib/i18n.js';
 import { skillExamples } from '../src/lib/skill-examples.js';
 import {
+  addStep,
   checksOf,
   conversationOf,
   draftOf,
+  fenced,
   githubName,
   homeSkillPath,
+  nextNumber,
   shareLinks,
   skillPath,
   stepsOf,
-  tryMessage,
   type GuideTexts,
 } from '../src/lib/skill-guide.js';
 
@@ -21,7 +23,6 @@ const texts: GuideTexts = {
   uses: 'Uses “{0}”',
   matching: 'Matches: “{0}”',
   following: 'Your steps:',
-  message: 'Create {0}.',
   filled: 'filled',
   pasted: 'pasted',
   latin: 'latin',
@@ -88,9 +89,17 @@ describe('page to create a skill', () => {
   });
 
   it('puts the file in a fence that its own code cannot close', () => {
-    expect(tryMessage('a\n````\nb\n````\n', 'p', texts.message)).toBe(
-      'Create p.\n\n`````markdown\na\n````\nb\n````\n`````\n',
-    );
+    expect(fenced('a\n````\nb\n````\n')).toBe('`````markdown\na\n````\nb\n````\n`````');
+    expect(fenced('a\n')).toBe('```markdown\na\n```');
+  });
+
+  it('adds a step with its number, and gives the next one after a numbered line', () => {
+    expect(addStep('', 'Ask me.')).toBe('1. Ask me.');
+    expect(addStep('1. Read.\n9) Sort.\n', 'Ask me.')).toBe('1. Read.\n9) Sort.\n10. Ask me.');
+    expect(addStep('Read it.', 'Ask me.')).toBe('Read it.\n- Ask me.');
+    expect(nextNumber('1. Read.\n2. Sort')).toBe('\n3. ');
+    expect(nextNumber('  4) Sort')).toBe('\n  5) ');
+    for (const none of ['', 'Read', '3. ', '1. Read\nthen']) expect(nextNumber(none), none).toBeUndefined();
   });
 
   it('accepts a GitHub name, or the address of a profile', () => {

@@ -52,7 +52,7 @@ export function buildSkill(
 ): SkillDraft {
   const title = oneLine(f.title).slice(0, 80);
   const name = skillName(f.name?.trim() || title);
-  const description = oneLine(f.description).slice(0, 500);
+  const description = oneLine(f.description).slice(0, 1000);
   const instructions = body(f.instructions).slice(0, 8000);
   const example = body(f.example).slice(0, 2000);
   const license = (SKILL_LICENSES as readonly string[]).includes(f.license) ? f.license : 'MIT';
@@ -69,8 +69,8 @@ export function buildSkill(
     '',
     `# ${title || name || 'My skill'}`,
     '',
-    `## ${headings.steps}`,
-    '',
+    // Instructions with their own headings, written by an assistant for instance, need no other one.
+    ...(/^#{1,3} /m.test(instructions.split('\n')[0]!) ? [] : [`## ${headings.steps}`, '']),
     instructions,
   ];
   if (example) lines.push('', `## ${headings.example}`, '', example);

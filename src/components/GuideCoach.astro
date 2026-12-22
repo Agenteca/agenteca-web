@@ -1,0 +1,152 @@
+---
+import { corrections, sampleTalk, sayings, situations, taskIdeas } from '../lib/coach-texts';
+import type { Assistant } from '../lib/skill-coach';
+import AssistantPicker from './AssistantPicker.astro';
+import GuideSteps from './GuideSteps.astro';
+
+/** The first path of the page "Create a skill": the visitor's assistant does it, with a message to give it. */
+interface Props {
+  chosen: Assistant;
+  message: string;
+  /** The text pasted without JavaScript could not be read. */
+  unread: boolean;
+  hidden: boolean;
+}
+const { chosen, message, unread, hidden } = Astro.props;
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const talk = sampleTalk(i18n);
+---
+
+<div class="guide-path" data-path-of="assistant" hidden={hidden}>
+  <GuideSteps label={t('Steps')} steps={[['ask', t('Create')], ['correct', t('Try')], ['bring', t('Share')]]} />
+    <section class="panel guide-panel guide-step on" id="ask" aria-labelledby="ask-title">
+      <h2 id="ask-title" tabindex="-1"><span class="number no-js" aria-hidden="true">1</span> {t('Give it this message')}</h2>
+      <p class="guide-sub">{t('It asks you simple questions, then writes the skill for you.')}</p>
+      <form id="coach-form" class="js-only">
+        <fieldset class="guide-situations">
+          <legend>{t('Where are you?')}</legend>
+          {
+            situations(i18n).map((s) => (
+              <label>
+                <input type="radio" name="situation" value={s.id} checked={s.id === 'new'} />
+                <span>
+                  <b>{s.title}</b>
+                  <small>{s.detail}</small>
+                </span>
+              </label>
+            ))
+          }
+        </fieldset>
+        <div class="field" data-task>
+          <label for="task">{t('Which task do you want to hand over?')} <span class="optional">{t('(optional)')}</span></label>
+          <input type="text" id="task" name="task" maxlength="300" autocomplete="off" placeholder={t('For example: sum up my meetings')} />
+          <p class="guide-ideas" role="group" aria-label={t('Ideas')}>
+            {taskIdeas(i18n).map((idea) => <button type="button" data-idea>{idea}</button>)}
+          </p>
+        </div>
+        <p class="hint" data-own-skill hidden>{t('The skill you wrote on this page is in the message.')}</p>
+        <AssistantPicker name="assistant" chosen={chosen} />
+      </form>
+      <div class="guide-letter" tabindex="0" role="group" aria-label={t('The message')} id="coach-message">{message}</div>
+      <div class="guide-copy">
+        <button class="button copy-main" type="button" data-copy="coach-message" data-copied={t('Message copied.')} hidden>{t('Copy the message')}</button>
+        <a class="button secondary" hidden data-open-assistant data-claude={t('Open in Claude')} data-code={t('Open in Claude Code')}></a>
+      </div>
+      <p class="hint" hidden data-open-hint role="status">{t('Nothing opened? The message is copied: paste it in your assistant.')}</p>
+      <p class="hint" data-about="claude-app">
+        {t('Claude has skills on every plan, the free one included. If it cannot create files, turn that on in its settings, under “Capabilities”.')}
+      </p>
+      <p class="hint" data-about="chatgpt" hidden>
+        {t('ChatGPT keeps skills for Business, Enterprise, Healthcare and Edu accounts. With another account, choose “Another one”: it writes the text, and you go on from here.')}
+      </p>
+      <p class="hint" data-about="other" hidden>
+        {t('Any assistant can write the text, even one without skills. Paste it below at step 3, to use it wherever you want.')}
+      </p>
+      <details class="guide-more">
+        <summary>{t('What does the conversation look like?')}</summary>
+        <p class="guide-sub">{t('An example. Your assistant will use its own words.')}</p>
+      <div class="guide-chat">
+        {
+          talk.map((line, i) => (
+            <p class={i % 2 === 0 ? 'guide-ask' : 'guide-answer'}>
+              <span class="visually-hidden">{i % 2 === 0 ? t('You:') : t('Your assistant:')} </span>
+              {line}
+            </p>
+          ))
+        }
+      </div>
+      <ul class="guide-checks">
+        <li class="good"><span class="mark" aria-hidden="true">✓</span>{t('You do not know what to answer? Say “suggest something”.')}</li>
+        <li class="good"><span class="mark" aria-hidden="true">✓</span>{t('It asks to create a file? Say yes: it is your skill.')}</li>
+        <li class="good"><span class="mark" aria-hidden="true">✓</span>{t('Something is wrong? Tell it, as you would tell a colleague.')}</li>
+      </ul>
+          </details>
+      <p class="guide-foot js-only">
+        <a class="button secondary next" href="#correct" data-go="correct">{t('Continue')}</a>
+      </p>
+    </section>
+
+    <section class="panel guide-panel guide-step" id="correct" aria-labelledby="correct-title">
+      <h2 id="correct-title" tabindex="-1"><span class="number no-js" aria-hidden="true">2</span> {t('Try it, then correct it')}</h2>
+      <p class="guide-sub">{t('Open a new conversation and ask as usual. Then tell your assistant what you think of it:')}</p>
+      <ul class="guide-say">
+        {
+          corrections(i18n).map((c, i) => (
+            <li>
+              <b>{c.when}</b>
+              <span id={`say-${i}`}>{c.say}</span>
+              <button class="button secondary small" type="button" data-copy={`say-${i}`} data-copied={t('Copied')} hidden aria-label={`${t('Copy')}: ${c.when}`}>
+                {t('Copy')}
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="guide-foot js-only">
+        <a class="button secondary" href="#ask" data-go="ask">{t('Back')}</a>
+        <a class="button" href="#bring" data-go="bring">{t('Continue')}</a>
+      </p>
+    </section>
+
+    <section class="panel guide-panel guide-step" id="bring" aria-labelledby="bring-title">
+      <h2 id="bring-title" tabindex="-1"><span class="number no-js" aria-hidden="true">3</span> {t('Share it, if you like')}</h2>
+      <p class="guide-sub">{t('Your skill already works for you. To offer it to others, or to use it in another assistant, paste here the text your assistant showed you.')}</p>
+      <form method="post" action="/guide#write" id="bring-form">
+        <div class="field">
+          <label for="pasted">{t('The text of your skill')}</label>
+          <textarea id="pasted" name="pasted" rows="5" maxlength="20000" required placeholder={'---\nname: …\ndescription: …\n---'} spellcheck="false" aria-invalid={unread ? 'true' : undefined} aria-describedby="pasted-help"></textarea>
+          <p class="help" id="pasted-help">{t('The words around it do not matter: the page finds the skill.')}</p>
+        </div>
+        <p class="notice danger" data-unread hidden={!unread} role="alert">
+          {t('No skill found in this text. Ask your assistant: “Show me the whole SKILL.md file in one block.”')}
+        </p>
+        <p class="guide-foot">
+          <a class="button secondary js-only" href="#correct" data-go="correct">{t('Back')}</a>
+          <button class="button" type="submit">{t('Continue')}</button>
+        </p>
+      </form>
+    </section>
+
+  <section class="panel guide-panel" aria-labelledby="sayings-title">
+    <h2 id="sayings-title">{t('How to talk to it')}</h2>
+    <p class="guide-sub">{t('It knows nothing of your habits. Speak to it as to a new colleague.')}</p>
+    <ul class="guide-sayings">
+      {
+        sayings(i18n).map((s) => (
+          <li>
+            <b>{s.title}</b>
+            <p class="vague">
+              <small>{t('Rather than')}</small>
+              {s.vague}
+            </p>
+            <p class="clear">
+              <small>{t('Say')}</small>
+              {s.clear}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</div>

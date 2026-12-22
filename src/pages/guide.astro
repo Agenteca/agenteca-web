@@ -1,7 +1,10 @@
 ---
+import AssistantPicker from '../components/AssistantPicker.astro';
+import GuideCoach from '../components/GuideCoach.astro';
+import GuideSteps from '../components/GuideSteps.astro';
 import Base from '../layouts/Base.astro';
-import { TOOLS, type Tool } from '../lib/api';
-import { TOOL_LABELS } from '../lib/format';
+import { coachTexts, tryTexts } from '../lib/coach-texts';
+import { type Assistant, coachMessage, giveMessage, readSkill } from '../lib/skill-coach';
 import { skillExamples } from '../lib/skill-examples';
 import {
   checksOf,
@@ -11,16 +14,16 @@ import {
   homeSkillPath,
   shareLinks,
   skillPath,
-  tryMessage,
   type Check,
   type GuideTexts,
 } from '../lib/skill-guide';
 import { SKILL_LICENSES } from '../lib/skill-template';
 
 /**
- * Create a skill: write it from an example, try it in one's assistant, share it. The server fills
- * the whole page from the fields, so that it works without JavaScript; the script does the same
- * while the visitor writes, and keeps the draft in the browser.
+ * Create a skill, in one of two ways: by talking with one's assistant, which gets a message to
+ * do it, or on this page, from an example. What the assistant wrote can be pasted to go on here.
+ * The server fills the whole page from the fields, so that it works without JavaScript; the script
+ * does the same while the visitor writes, and keeps the draft in the browser.
  */
 const i18n = Astro.locals.i18n;
 const { t } = i18n;
@@ -29,9 +32,15 @@ const user = Astro.locals.user;
 const examples = skillExamples(i18n);
 const posted = Astro.request.method === 'POST' ? await Astro.request.formData() : undefined;
 const value = (name: string) => String(posted?.get(name) ?? '');
-const chosen = posted ? value('from') : (Astro.url.searchParams.get('example') ?? examples[0].id);
+const headings = { steps: t('What to do'), example: t('Example') };
+const pasted = posted?.has('pasted') ? readSkill(value('pasted'), headings) : undefined;
+const unread = Boolean(posted?.has('pasted')) && !pasted;
+const params = Astro.url.searchParams;
+// A link to an example, or a form sent, is the second way; a text that could not be read, the first.
+const withPage = params.get('with') === 'page' || params.has('example') || (Boolean(posted) && !unread);
+const chosen = pasted ? 'blank' : posted && !unread ? value('from') : (params.get('example') ?? examples[0].id);
 const example = examples.find((e) => e.id === chosen);
-const fields = posted
+const fields = pasted ?? (posted && !unread
   ? {
       title: value('title'),
       description: value('description'),
@@ -47,15 +56,14 @@ const fields = posted
       example: '',
       license: 'MIT',
       name: example?.name ?? '',
-    };
+    });
 const owner = githubName(posted ? value('owner') : user?.login);
 
 const texts: GuideTexts = {
-  headings: { steps: t('What to do'), example: t('Example') },
+  headings,
   uses: t('Uses “{0}”'),
   matching: t('A request that matches: “{0}”'),
   following: t('It follows your steps:'),
-  message: t('Create the file {0} with exactly the content below, without changing anything.'),
   filled: t('Text filled in. Click “Commit changes”.'),
   pasted: t('This button copies the text: paste it, then click “Commit changes”.'),
   latin: t('Under “More options”, give its folder a name in Latin letters'),
@@ -66,13 +74,16 @@ const checks = checksOf(fields, draft);
 const conversation = conversationOf(fields, example, texts);
 const links = shareLinks(draft, fields, owner, release);
 const ready = draft.problems.length === 0;
-const refused = Boolean(posted) && !ready;
+const refused = Boolean(posted) && !unread && !ready;
 const problem = (field: 'title' | 'description' | 'instructions') =>
   refused && draft.problems.includes(field) ? 'true' : undefined;
 const download = `data:text/markdown;charset=utf-8,${encodeURIComponent(draft.text)}`;
 
-const FIRST_TOOLS: Tool[] = ['claude', 'codex', 'cursor', 'gemini'];
-const tools = [...FIRST_TOOLS, ...TOOLS.filter((tool) => !FIRST_TOOLS.includes(tool))];
+// Without JavaScript, the way of the Claude app and the message are both on the page.
+const assistant: Assistant = 'claude-app';
+const coach = coachTexts(i18n);
+const give = tryTexts(i18n);
+const message = coachMessage({ situation: 'new', assistant, task: '', headings }, coach);
 const checkTexts: Array<[Check, string, string]> = [
   ['title', t('The name is clear'), fields.title.trim() ? texts.latin : t('Give it a name')],
   ['description', t('Your assistant knows when to use it'), t('Say when to use it, in a sentence')],
@@ -85,45 +96,55 @@ const shares = [
   { id: 'release', title: t('Create version 1'), detail: t('Number and title filled in. Click “Publish release”.'), href: links.release },
   { id: 'publish', title: t('Publish it on Agenteca'), detail: t('Repository filled in. The security check is automatic.'), href: links.publish },
 ] as const;
-const stages = [
-  { id: 'write', title: t('Write'), detail: t('Three simple questions') },
-  { id: 'try', title: t('Try'), detail: t('In your assistant') },
-  { id: 'share', title: t('Share'), detail: t('Four clicks, almost everything is filled in') },
+const ways = [
+  { id: 'assistant', icon: '💬', title: t('With your assistant'), detail: t('It asks you the questions and writes everything.'), best: true },
+  { id: 'page', icon: '✏️', title: t('On this page'), detail: t('Three questions, then the result.'), best: false },
 ];
+const quickWhen = [t('When it is given'), t('When it is asked to'), t('When I write')];
+const quickSteps = [t('Ask me what is missing.'), t('Never make anything up.'), t('Keep it short.'), t('Show me the result before going further.')];
 const data = JSON.stringify({
   examples: examples.map(({ icon: _icon, ...e }) => e),
   texts,
   release,
+  coach,
+  give,
 }).replace(/</g, '\\u003c');
 ---
 
 <Base title={t('Create your skill')} description={t('Create a skill for your AI assistant and share it, without writing code.')} current="guide">
   <div class="guide-head">
-    <div class="wrap">
+    <div class="wrap guide-column">
       <h1>{t('Create your skill')}</h1>
-      <p>{t('Explain a task once, and your assistant can do it again. No code, about ten minutes.')}</p>
-      <ol class="guide-stages">
+      <p>{t('A skill is a sheet of instructions that your assistant follows on its own at the right moment. You explain a task once, without code, and it can do it again.')}</p>
+      <ul class="guide-ways">
         {
-          stages.map((s, i) => (
+          ways.map((w) => (
             <li>
-              <a href={`#${s.id}`} data-stage={s.id} aria-current={i === 0 ? 'step' : undefined}>
-                <span class="number">{i + 1}</span>
+              <a href={`/guide?with=${w.id}`} data-way={w.id} aria-current={(w.id === 'page') === withPage ? 'true' : undefined}>
+                <span class="icon" aria-hidden="true">
+                  {w.icon}
+                </span>
                 <span>
-                  <b>{s.title}</b>
-                  <small>{s.detail}</small>
+                  <b>
+                    {w.title} {w.best && <em>{t('Easiest')}</em>}
+                  </b>
+                  <small>{w.detail}</small>
                 </span>
               </a>
             </li>
           ))
         }
-      </ol>
+      </ul>
     </div>
   </div>
 
-  <div class="wrap guide" data-guide>
-    <div class="guide-write" id="write">
-      <section class="panel guide-panel" aria-labelledby="write-title">
-        <h2 id="write-title">{t('Start from an example')}</h2>
+  <div class="wrap guide guide-column" data-guide data-posted={posted ? '' : undefined}>
+    <GuideCoach chosen={assistant} message={message} unread={unread} hidden={withPage} />
+    <div class="guide-path" data-path-of="page" hidden={!withPage}>
+    <p class="notice ok" data-brought hidden={!pasted} role="status">{t('Your skill is here. Check it, then share it at step 3.')}</p>
+    <GuideSteps label={t('Steps')} steps={[['write', t('Create')], ['try', t('Try')], ['share', t('Share')]]} />
+      <section class="panel guide-panel guide-step on" id="write" aria-labelledby="write-title">
+        <h2 id="write-title" tabindex="-1"><span class="number no-js" aria-hidden="true">1</span> {t('Start from an example')}</h2>
         <p class="guide-sub">{t('Then change whatever you want.')}</p>
         <ul class="guide-examples">
           {
@@ -155,11 +176,17 @@ const data = JSON.stringify({
           </div>
           <div class="field">
             <label for="description">{t('When should your assistant use it?')}</label>
-            <textarea id="description" name="description" maxlength="400" required rows="2" placeholder={t('When it is asked to…')} aria-invalid={problem('description')}>{fields.description}</textarea>
+            <textarea id="description" name="description" minlength="10" maxlength="900" required rows="2" placeholder={t('When it is asked to…')} aria-invalid={problem('description')}>{fields.description}</textarea>
+            <p class="guide-ideas js-only" role="group" aria-label={t('Ways to start')}>
+              {quickWhen.map((text) => <button type="button" data-start-with={text}>{text}…</button>)}
+            </p>
           </div>
           <div class="field">
             <label for="instructions">{t('How should it go about it?')}</label>
             <textarea id="instructions" name="instructions" maxlength="8000" required rows="6" placeholder={t('As if you were briefing a new colleague, step by step.')} aria-invalid={problem('instructions')}>{fields.instructions}</textarea>
+            <p class="guide-ideas js-only" role="group" aria-label={t('Steps to add')}>
+              {quickSteps.map((text) => <button type="button" data-add-step={text}>+ {text.replace(/[.。।]$/, '')}</button>)}
+            </p>
           </div>
           <div class="field">
             <label for="example">{t('An example of a good result')} <span class="optional">{t('(optional)')}</span></label>
@@ -186,13 +213,13 @@ const data = JSON.stringify({
               <span class="js-only">{t('Until you share it, your text stays in this browser.')}</span>
             </p>
             <button class="button no-js" type="submit">{t('Write my SKILL.md file')}</button>
-            <a class="button js-only" href="#try">{t('Next: try it')}</a>
+            <button class="button js-only" type="submit">{t('Continue')}</button>
           </div>
         </form>
       </section>
 
-      <section class="panel guide-panel guide-preview" aria-labelledby="preview-title">
-        <h2 id="preview-title">{t('What it will look like')}</h2>
+      <section class="panel guide-panel guide-step" id="try" aria-labelledby="try-title">
+        <h2 id="try-title" tabindex="-1"><span class="number no-js" aria-hidden="true">2</span> {t('See what it gives')}</h2>
         <p class="guide-sub">{t('An example of a conversation. The real answer depends on your assistant.')}</p>
         <div class="guide-chat">
           <p class="guide-ask" data-ask>{conversation.ask}</p>
@@ -229,44 +256,44 @@ const data = JSON.stringify({
         <details class="guide-file">
           <summary>{t('See the SKILL.md file')}</summary>
           <pre tabindex="0"><code id="skill-text">{draft.text}</code></pre>
+          <p><a href={download} download="SKILL.md" data-download>{t('Download SKILL.md')}</a></p>
         </details>
-        <p class="guide-file-link">
-          <a href={download} download="SKILL.md" data-download>{t('Download SKILL.md')}</a>
+        <h3>{t('Try it for real')}</h3>
+        <p class="guide-sub">{t('Give the skill to your assistant, then ask as usual.')}</p>
+        <AssistantPicker name="try-assistant" chosen={assistant} />
+        <ol class="guide-do" data-give="claude-app">
+          <li><a href={download} download="SKILL.md" data-download>{t('Download SKILL.md')}</a></li>
+          <li>
+            <a href="https://claude.ai/customize/skills/yours" rel="noopener noreferrer" target="_blank">{t('Open your skills in Claude')} ↗</a>
+          </li>
+          <li>{t('Click “Add”, then “Upload skill” (or “Upload plugin”), and choose the file.')}</li>
+        </ol>
+        <div data-give="message">
+          <p class="no-js">{t('With another assistant, give it this message:')}</p>
+          <pre class="guide-message" tabindex="0"><code id="try-message">{giveMessage('claude', draft.name, draft.text, give)}</code></pre>
+          <p class="guide-copy">
+            <button class="button copy-main" type="button" data-copy="try-message" data-copied={t('Message copied.')} hidden>{t('Copy the message')}</button>
+          </p>
+        </div>
+        <p class="hint" data-about="claude-app">
+          {t('Claude has skills on every plan, the free one included. If it cannot create files, turn that on in its settings, under “Capabilities”.')}
         </p>
-      </section>
-    </div>
-
-    <div class="guide-next">
-      <section class="panel guide-panel" id="try" aria-labelledby="try-title">
-        <h2 id="try-title"><span class="number" aria-hidden="true">2</span> {t('Try it')}</h2>
-        <p class="guide-sub">{t('Paste this message in your assistant, in a project: it puts the skill in the right place.')}</p>
-        <fieldset class="guide-tools js-only">
-          <legend class="visually-hidden">{t('Your assistant')}</legend>
-          {
-            tools.map((tool, i) => (
-              <label data-folded={i >= FIRST_TOOLS.length ? '' : undefined}>
-                <input type="radio" name="tool" value={tool} checked={i === 0} data-try-tool />
-                <span class={`dot ${tool}`} aria-hidden="true" />
-                {TOOL_LABELS[tool]}
-              </label>
-            ))
-          }
-          <button type="button" hidden data-more-tools>+ {t('{0} others', [tools.length - FIRST_TOOLS.length])}</button>
-        </fieldset>
-        <pre class="guide-message" tabindex="0"><code id="try-message">{tryMessage(draft.text, skillPath('claude', draft.name), texts.message)}</code></pre>
-        <p class="guide-copy">
-          <button class="button copy-main" type="button" data-copy="try-message" data-copied={t('Message copied.')} hidden>{t('Copy the message')}</button>
+        <p class="hint" data-about="chatgpt" hidden>
+          {t('ChatGPT keeps skills for Business, Enterprise, Healthcare and Edu accounts. With another account, choose “Another one”: the skill then works for one conversation.')}
         </p>
         <p>
           {t('Then open a new conversation and ask it, for example:')}
           <em data-ask-again>{conversation.ask}</em>
         </p>
-        <p class="hint">{t('If it does not use the skill, say more precisely when to use it. If the result is not right, add a step or an example.')}</p>
-        <details class="guide-more">
+        <p class="hint">
+          {t('If it does not use the skill, say more precisely when to use it. If the result is not right, add a step or an example.')}
+          <a class="js-only" href="/guide?with=assistant" data-improve>{t('Have my assistant improve it')}</a>
+        </p>
+        <details class="guide-more" data-by-hand>
           <summary>{t('Put the file there myself')}</summary>
           <p>
             {t('Download SKILL.md, then put it here in the folder of your project:')}
-            <code data-path>{skillPath('claude', draft.name)}</code>
+            <code data-file-path>{skillPath('claude', draft.name)}</code>
           </p>
           <p>
             {t('Or here, to have it in all your projects:')}
@@ -277,10 +304,14 @@ const data = JSON.stringify({
             <code>{skillPath('codex', draft.name)}</code>
           </p>
         </details>
+        <p class="guide-foot js-only">
+          <a class="button secondary" href="#write" data-go="write">{t('Back')}</a>
+          <a class="button" href="#share" data-go="share">{t('Continue')}</a>
+        </p>
       </section>
 
-      <section class="panel guide-panel" id="share" aria-labelledby="share-title">
-        <h2 id="share-title"><span class="number" aria-hidden="true">3</span> {t('Share it')}</h2>
+      <section class="panel guide-panel guide-step" id="share" aria-labelledby="share-title">
+        <h2 id="share-title" tabindex="-1"><span class="number no-js" aria-hidden="true">3</span> {t('Share it, if you like')}</h2>
         <p class="guide-sub">{t('GitHub hosts your skill for free. Each button opens the right page, already filled in: you only have to confirm.')}</p>
         <div class="field guide-owner">
           <label for="owner">{t('Your name on GitHub')}</label>
@@ -311,12 +342,19 @@ const data = JSON.stringify({
           }
         </ol>
         <p class="hint" data-paste-hint hidden role="status">{t('The text of the skill is copied: if the page is empty, paste it.')}</p>
+        <p class="guide-foot js-only">
+          <a class="button secondary" href="#try" data-go="try">{t('Back')}</a>
+        </p>
       </section>
     </div>
 
     <div class="guide-help">
       <section aria-labelledby="faq-title">
         <h2 id="faq-title">{t('Questions')}</h2>
+        <details class="panel side-card">
+          <summary><b>{t('Do I have to share my skill?')}</b></summary>
+          <p>{t('No. It works for you as soon as your assistant has it. Sharing puts it on GitHub, where everyone can read it.')}</p>
+        </details>
         <details class="panel side-card">
           <summary><b>{t('Is it free?')}</b></summary>
           <p>{t('Yes: GitHub, Agenteca and the publication are free for public skills.')}</p>

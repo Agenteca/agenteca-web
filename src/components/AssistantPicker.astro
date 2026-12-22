@@ -1,0 +1,31 @@
+---
+import { TOOL_LABELS } from '../lib/format';
+import { type Assistant, ASSISTANTS, ASSISTANTS_SHOWN, toolOf } from '../lib/skill-coach';
+
+/** The assistant of the visitor, as buttons; both paths of the page "Create a skill" share the choice. */
+interface Props {
+  name: string;
+  chosen: Assistant;
+}
+const { name, chosen } = Astro.props;
+const { t } = Astro.locals.i18n;
+const label = (a: Assistant) => {
+  const tool = toolOf(a);
+  if (tool) return TOOL_LABELS[tool];
+  return a === 'claude-app' ? t('Claude (app)') : a === 'chatgpt' ? 'ChatGPT' : t('Another one');
+};
+---
+
+<fieldset class="guide-tools js-only" data-assistants>
+  <legend>{t('Your assistant')}</legend>
+  {
+    ASSISTANTS.map((a, i) => (
+      <label data-folded={i >= ASSISTANTS_SHOWN ? '' : undefined}>
+        <input type="radio" name={name} value={a} checked={a === chosen} data-assistant />
+        {a !== 'other' && <span class={`dot ${a === 'claude-app' ? 'claude' : a}`} aria-hidden="true" />}
+        {label(a)}
+      </label>
+    ))
+  }
+  <button type="button" hidden data-more-tools>+ {t('{0} others', [ASSISTANTS.length - ASSISTANTS_SHOWN])}</button>
+</fieldset>

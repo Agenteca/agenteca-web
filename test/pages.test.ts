@@ -1535,15 +1535,46 @@ describe('legal notice', () => {
 });
 
 describe('guide for building an agent', () => {
-  it('writes a SKILL.md from three questions, without JavaScript', async () => {
+  const shown = (doc: Document) =>
+    [...doc.querySelectorAll<HTMLElement>('[data-path-of]')]
+      .filter((x) => !x.hidden)
+      .map((x) => x.dataset.pathOf);
+
+  it('begins with the assistant of the visitor, and a message to give it', async () => {
     const { status, doc, dom } = await page('/guide');
     expect(status).toBe(200);
-    expect(text(doc.querySelector('h1'))).toBe('Créez votre compétence');
-    expect([...doc.querySelectorAll('.guide-stages a')].map((a) => a.getAttribute('href'))).toEqual([
-      '#write',
-      '#try',
-      '#share',
+    expect(shown(doc)).toEqual(['assistant']);
+    expect([...doc.querySelectorAll('[data-way]')].map((a) => a.getAttribute('href'))).toEqual([
+      '/guide?with=assistant',
+      '/guide?with=page',
     ]);
+    expect(doc.querySelector('[data-way][aria-current]')!.getAttribute('data-way')).toBe('assistant');
+    const message = doc.getElementById('coach-message')!.textContent!;
+    expect(message).toMatch(/^Aide-moi à créer une compétence/);
+    expect(message).toContain('## Ce qu’il faut faire');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('goes on with the skill that the assistant wrote', async () => {
+    const pasted =
+      'Voici :\n```markdown\n---\nname: mes-notes\ndescription: Quand on lui donne des notes.\n---\n# Mes notes\n\n1. Lire.\n```\nOn essaie ?';
+    const { doc, dom } = await page('/guide', undefined, { form: { pasted } });
+    expect(shown(doc)).toEqual(['page']);
+    expect(doc.querySelector<HTMLInputElement>('#title')!.value).toBe('Mes notes');
+    expect(doc.querySelector<HTMLTextAreaElement>('#instructions')!.value.trim()).toBe('1. Lire.');
+    expect(doc.querySelector<HTMLElement>('[data-brought]')!.hidden).toBe(false);
+    expect(await a11y(dom)).toEqual([]);
+
+    const bad = await page('/guide', undefined, { form: { pasted: 'Bonjour, comment ça va ?' } });
+    expect(shown(bad.doc)).toEqual(['assistant']);
+    expect(bad.doc.querySelector<HTMLElement>('[data-unread]')!.hidden).toBe(false);
+  });
+
+  it('writes a SKILL.md from three questions, without JavaScript', async () => {
+    const { status, doc, dom } = await page('/guide?with=page');
+    expect(shown(doc)).toEqual(['page']);
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Créez votre compétence');
     expect(doc.querySelector('.site-nav a[aria-current="page"]')!.getAttribute('href')).toBe('/guide');
     // It opens on a complete example; the others, and a blank page, are links.
     expect(doc.querySelector<HTMLInputElement>('#title')!.value).toBe('Compte rendu de réunion');
@@ -1585,7 +1616,8 @@ describe('guide for building an agent', () => {
     const missing = await page('/guide', undefined, {
       form: { title: '', description: 'x', instructions: '' },
     });
-    expect(missing.doc.querySelector('[role="alert"]')).not.toBeNull();
+    expect(shown(missing.doc)).toEqual(['page']);
+    expect(missing.doc.querySelector('[data-path-of="page"] [role="alert"]')).not.toBeNull();
   });
 });
 

@@ -29,7 +29,6 @@ export interface GuideTexts {
   uses: string;
   matching: string;
   following: string;
-  message: string;
   /** What to do on GitHub with the file: its text is in the address, or has to be pasted. */
   filled: string;
   pasted: string;
@@ -115,12 +114,26 @@ export const skillPath = (tool: Tool, name: string): string =>
 export const homeSkillPath = (tool: Tool, name: string): string =>
   `~/${HOME_FOLDERS[tool] ?? FOLDERS[tool] ?? '.agents/skills'}/${name}/SKILL.md`;
 
-/** The message to paste in the assistant, which puts the file in the right place itself. */
-export function tryMessage(text: string, path: string, message: string): string {
-  // A fence longer than any in the skill, so that its own examples of code do not close it.
+/** A skill in a block of code whose fence is longer than any in the skill: its own code cannot close it. */
+export function fenced(text: string): string {
   const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
   const fence = '`'.repeat(longest + 1);
-  return `${fill(message, path)}\n\n${fence}markdown\n${text.trimEnd()}\n${fence}\n`;
+  return `${fence}markdown\n${text.trimEnd()}\n${fence}`;
+}
+
+/** The instructions with one more step, numbered after the last one. */
+export function addStep(instructions: string, step: string): string {
+  const text = instructions.trimEnd();
+  if (!text) return `1. ${step}`;
+  const last = /(?:^|\n)\s*(\d+)\s*[.)][^\n]*$/.exec(text)?.[1];
+  return `${text}\n${last ? `${Number(last) + 1}. ` : '- '}${step}`;
+}
+
+/** What the Enter key adds at the end of a numbered line: the next number, or nothing to add. */
+export function nextNumber(before: string): string | undefined {
+  const line = before.slice(before.lastIndexOf('\n') + 1);
+  const found = /^(\s*)(\d+)([.)] ?)\s*\S/.exec(line);
+  return found ? `\n${found[1]}${Number(found[2]) + 1}${found[3]}` : undefined;
 }
 
 /** A GitHub account name, or undefined for anything else. */

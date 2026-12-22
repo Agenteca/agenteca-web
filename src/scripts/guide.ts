@@ -1,20 +1,31 @@
-import type { Tool } from '../lib/api.js';
 import {
+  type Assistant,
+  type CoachTexts,
+  giveMessage,
+  isAssistant,
+  toolOf,
+  type TryTexts,
+} from '../lib/skill-coach.js';
+import {
+  addStep,
   checksOf,
   conversationOf,
   draftOf,
   githubName,
   type GuideTexts,
   homeSkillPath,
+  nextNumber,
   shareLinks,
   skillPath,
   type SkillExample,
-  tryMessage,
 } from '../lib/skill-guide.js';
+import { setUpCoach } from './coach.js';
 
 /** The page "Create a skill" while the visitor writes: everything follows the fields. */
 
 const KEY = 'agenteca-skill';
+/** The assistant chosen here; the one of the window "Install" stands in for it at first. */
+const ASSISTANT_KEYS = ['agenteca-assistant', 'agenteca-tool'];
 const FIELDS = ['title', 'description', 'instructions', 'example', 'license', 'name'] as const;
 type Field = (typeof FIELDS)[number];
 type Values = Record<Field, string>;
@@ -48,10 +59,12 @@ export function setUpGuide(): void {
   const form = document.querySelector<HTMLFormElement>('#skill-form');
   const json = document.getElementById('guide-data')?.textContent;
   if (!root || !form || !json) return;
-  const { examples, texts, release } = JSON.parse(json) as {
+  const { examples, texts, release, coach, give } = JSON.parse(json) as {
     examples: SkillExample[];
     texts: GuideTexts;
     release: string;
+    coach: CoachTexts;
+    give: TryTexts;
   };
   const one = <T extends Element>(selector: string) => root.querySelector<T>(selector);
   const put = (selector: string, text: string) => {
@@ -74,17 +87,17 @@ export function setUpGuide(): void {
       name: e?.name ?? '',
     };
   };
-  const tool = () =>
-    (root.querySelector<HTMLInputElement>('[data-try-tool]:checked')?.value ?? 'claude') as Tool;
+  const assistant = (): Assistant => {
+    const value = one<HTMLInputElement>('[data-assistant]:checked')?.value;
+    return isAssistant(value) ? value : 'claude-app';
+  };
 
   const draw = (): void => {
     const fields = values();
     const draft = draftOf(fields, texts.headings);
     put('#skill-text', draft.text);
-    one('[data-download]')?.setAttribute(
-      'href',
-      `data:text/markdown;charset=utf-8,${encodeURIComponent(draft.text)}`,
-    );
+    for (const a of root.querySelectorAll('[data-download]'))
+      a.setAttribute('href', `data:text/markdown;charset=utf-8,${encodeURIComponent(draft.text)}`);
     (control('name') as HTMLInputElement).placeholder = draft.name;
 
     const talk = conversationOf(fields, exampleOf(from.value), texts);
@@ -112,14 +125,23 @@ export function setUpGuide(): void {
       const missing = li.dataset.check === 'title' && fields.title.trim() ? texts.latin : li.dataset.no;
       li.querySelector('[data-check-text]')!.textContent = (good ? li.dataset.yes : missing) ?? '';
     }
-    // A title without any Latin letter gives no name for the folder: the field is one step away.
-    if (fields.title.trim() && draft.problems.includes('title'))
-      one<HTMLDetailsElement>('[data-more-options]')!.open = true;
+    // A title without any Latin letter gives no name for the folder: the field is one click away.
+    const nameless = Boolean(fields.title.trim()) && draft.problems.includes('title');
+    (control('name') as HTMLInputElement).required = nameless;
+    if (nameless) one<HTMLDetailsElement>('[data-more-options]')!.open = true;
 
-    const path = skillPath(tool(), draft.name);
-    put('#try-message', tryMessage(draft.text, path, texts.message));
-    put('[data-path]', path);
-    put('[data-home-path]', homeSkillPath(tool(), draft.name));
+    const who = assistant();
+    const tool = toolOf(who);
+    put('#try-message', giveMessage(who, draft.name, draft.text, give));
+    if (tool) {
+      put('[data-file-path]', skillPath(tool, draft.name));
+      put('[data-home-path]', homeSkillPath(tool, draft.name));
+    }
+    for (const el of root.querySelectorAll<HTMLElement>('[data-give]'))
+      el.hidden = (el.dataset.give === 'claude-app') !== (who === 'claude-app');
+    for (const el of root.querySelectorAll<HTMLElement>('[data-about]')) el.hidden = el.dataset.about !== who;
+    const byHand = one<HTMLElement>('[data-by-hand]');
+    if (byHand) byHand.hidden = !tool;
 
     const links = shareLinks(draft, fields, githubName(owner.value), release);
     put('[data-share-detail="file"]', links.file && !links.filled ? texts.pasted : texts.filled);
@@ -174,28 +196,86 @@ export function setUpGuide(): void {
     control('title').focus();
   });
 
-  form.addEventListener('input', () => {
+  const changed = (): void => {
     if (undo) undo.hidden = true;
     draw();
     write(now());
+  };
+  form.addEventListener('input', changed);
+
+  // Help to begin a sentence, to add a step, and to number them.
+  const when = control('description') as HTMLTextAreaElement;
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-start-with]'))
+    button.addEventListener('click', () => {
+      const start = button.dataset.startWith ?? '';
+      // The text of an example is replaced; that of the visitor stays, and gets one more case.
+      const own = exampleOf(from.value)?.description === when.value ? '' : when.value.trimEnd();
+      when.value = `${own}${own && ' '}${start} `;
+      when.focus();
+      when.setSelectionRange(when.value.length, when.value.length);
+      changed();
+    });
+  const steps = control('instructions') as HTMLTextAreaElement;
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-add-step]'))
+    button.addEventListener('click', () => {
+      const step = button.dataset.addStep ?? '';
+      if (!steps.value.includes(step)) steps.value = addStep(steps.value, step);
+      steps.scrollTop = steps.scrollHeight;
+      changed();
+    });
+  steps.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    const at = steps.selectionStart;
+    const next = at === steps.selectionEnd ? nextNumber(steps.value.slice(0, at)) : undefined;
+    if (!next || steps.value.slice(at).split('\n')[0]!.trim()) return;
+    event.preventDefault();
+    steps.setRangeText(next, at, at, 'end');
+    changed();
   });
-  // Enter in a field: the file is already written, go on to the next stage.
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    document.getElementById('try')?.scrollIntoView();
+    go('try');
   });
   owner.addEventListener('input', draw);
-  for (const radio of root.querySelectorAll('[data-try-tool]')) radio.addEventListener('change', draw);
-  const more = one<HTMLButtonElement>('[data-more-tools]');
-  const folded = [...root.querySelectorAll<HTMLElement>('[data-folded]')];
-  if (more) {
-    for (const label of folded) label.hidden = true;
+
+  // The assistant is the same in both ways, and at the next visit.
+  const pickers = [...root.querySelectorAll<HTMLElement>('[data-assistants]')];
+  const unfold = (picker: HTMLElement): void => {
+    for (const label of picker.querySelectorAll<HTMLElement>('[data-folded]')) label.hidden = false;
+    picker.querySelector<HTMLElement>('[data-more-tools]')!.hidden = true;
+  };
+  const pick = (chosen: string): void => {
+    for (const picker of pickers)
+      for (const radio of picker.querySelectorAll<HTMLInputElement>('[data-assistant]')) {
+        radio.checked = radio.value === chosen;
+        if (radio.checked && radio.closest('[data-folded]')) unfold(picker);
+      }
+  };
+  for (const picker of pickers) {
+    for (const label of picker.querySelectorAll<HTMLElement>('[data-folded]')) label.hidden = true;
+    const more = picker.querySelector<HTMLButtonElement>('[data-more-tools]')!;
     more.hidden = false;
     more.addEventListener('click', () => {
-      for (const label of folded) label.hidden = false;
-      more.hidden = true;
-      folded[0]?.querySelector('input')?.focus();
+      unfold(picker);
+      picker.querySelector<HTMLInputElement>('[data-folded] input')?.focus();
     });
+    picker.addEventListener('change', (event) => {
+      const { value } = event.target as HTMLInputElement;
+      pick(value);
+      try {
+        localStorage.setItem(ASSISTANT_KEYS[0]!, value);
+      } catch {
+        // not remembered
+      }
+      draw();
+      talk?.draw();
+    });
+  }
+  try {
+    const known = ASSISTANT_KEYS.map((key) => localStorage.getItem(key)).find(isAssistant);
+    if (known) pick(known);
+  } catch {
+    // the first one stays
   }
 
   // GitHub may lose the text of the address when it asks to sign in: it is in the clipboard too.
@@ -213,31 +293,102 @@ export function setUpGuide(): void {
       );
     });
 
-  // The stage on screen.
-  if ('IntersectionObserver' in window) {
-    const stages = [...document.querySelectorAll<HTMLElement>('[data-stage]')];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const seen = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!seen) return;
-        for (const s of stages) {
-          if (s.dataset.stage === seen.target.id) s.setAttribute('aria-current', 'step');
-          else s.removeAttribute('aria-current');
-        }
-      },
-      { rootMargin: '-20% 0px -45% 0px' },
-    );
-    for (const id of ['write', 'try', 'share']) {
-      const section = document.getElementById(id);
-      if (section) observer.observe(section);
+  // Two ways of three steps, one step on screen; the address tells which, so that "Back" works.
+  const params = new URLSearchParams(location.search);
+  const ways = [...root.querySelectorAll<HTMLElement>('[data-path-of]')];
+  let first = ways.find((way) => !way.hidden)?.dataset.pathOf;
+  const stepsOf = (way: HTMLElement) => [...way.querySelectorAll<HTMLElement>('.guide-step')];
+  const place = (): void => {
+    const asked = ways.flatMap(stepsOf).find((step) => `#${step.id}` === location.hash);
+    const chosen = new URLSearchParams(location.search).get('with') ?? first;
+    const way =
+      asked?.closest<HTMLElement>('[data-path-of]') ??
+      ways.find((w) => w.dataset.pathOf === chosen) ??
+      ways[0]!;
+    const step = asked ?? stepsOf(way)[0]!;
+    for (const w of ways) w.hidden = w !== way;
+    for (const other of stepsOf(way)) other.classList.toggle('on', other === step);
+    let past = true;
+    for (const a of way.querySelectorAll<HTMLElement>('.guide-steps a')) {
+      const current = a.dataset.go === step.id;
+      if (current) past = false;
+      a.classList.toggle('past', past);
+      if (current) a.setAttribute('aria-current', 'step');
+      else a.removeAttribute('aria-current');
     }
-  }
+    for (const a of document.querySelectorAll('[data-way]')) {
+      if (a.getAttribute('data-way') === way.dataset.pathOf) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+  };
+  const go = (id: string): void => {
+    const step = document.getElementById(id);
+    const way = step?.closest<HTMLElement>('[data-path-of]');
+    if (!step || !way) return;
+    // An unfinished skill has nothing to show: the browser names the field that is missing.
+    if (
+      id !== 'write' &&
+      form.closest('.guide-step.on') &&
+      !way.hidden &&
+      way.contains(form) &&
+      !form.reportValidity()
+    )
+      return;
+    history.pushState(null, '', `?with=${way.dataset.pathOf}#${id}`);
+    place();
+    way.querySelector('.guide-steps')?.scrollIntoView({ block: 'start' });
+    step.querySelector('h2')?.focus({ preventScroll: true });
+  };
+  addEventListener('popstate', place);
+  document.addEventListener('click', (event) => {
+    const a = (event.target as Element).closest<HTMLAnchorElement>('[data-go], [data-way]');
+    if (!a || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (a.dataset.go) {
+      go(a.dataset.go);
+      return;
+    }
+    history.pushState(null, '', `?with=${a.dataset.way}`);
+    place();
+  });
+
+  const talk = setUpCoach(root, {
+    texts: coach,
+    headings: texts.headings,
+    assistant,
+    // The skill of the page, unless it is still an example.
+    skill: () => {
+      const { values: own } = now();
+      if (!own) return undefined;
+      const draft = draftOf(own, texts.headings);
+      return draft.problems.length === 0 ? { name: draft.name, text: draft.text } : undefined;
+    },
+    bring: (fields) => {
+      const current = now();
+      if (current.values) before = current;
+      if (undo) undo.hidden = !current.values;
+      load({ from: 'blank', values: { ...fields, name: fields.name ?? '' } });
+      write(now());
+      const brought = one<HTMLElement>('[data-brought]');
+      if (brought) brought.hidden = false;
+      go('write');
+    },
+  });
+  one<HTMLAnchorElement>('[data-improve]')?.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || !talk) return;
+    event.preventDefault();
+    talk.improve();
+    go('ask');
+  });
 
   // A draft of an earlier visit, unless the address asks for an example or the server just answered.
   const saved = read();
-  const fresh = !new URLSearchParams(location.search).has('example') && !root.querySelector('[role="alert"]');
-  if (saved && fresh) load(saved);
-  else draw();
+  const answered = root.dataset.posted !== undefined;
+  if (saved && !params.has('example') && !answered) {
+    load(saved);
+    // Back to a skill already begun on the page.
+    if (saved.values) first = 'page';
+  } else draw();
+  place();
+  talk?.draw();
 }

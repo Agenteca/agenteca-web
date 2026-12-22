@@ -1,0 +1,26 @@
+---
+/** The steps of a way to create a skill: one on screen at a time; without JavaScript, all of them. */
+interface Props {
+  label: string;
+  /** The id of each step, and its name in a word. */
+  steps: Array<[string, string]>;
+}
+const { label, steps } = Astro.props;
+---
+
+<nav class="guide-steps js-only" aria-label={label}>
+  <ol>
+    {
+      steps.map(([id, name], i) => (
+        <li>
+          <a href={`#${id}`} data-go={id} aria-current={i === 0 ? 'step' : undefined}>
+            <span class="number" aria-hidden="true">
+              {i + 1}
+            </span>
+            {name}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
