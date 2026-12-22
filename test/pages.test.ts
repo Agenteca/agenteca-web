@@ -848,6 +848,10 @@ describe('page paquet', () => {
       expect(text(doc.querySelector('.tools-none'))).toBe(
         'Aucun outil ne peut encore en installer quoi que ce soit.',
       );
+      // Nothing to install: the author's page instead of the button, the window and the selection.
+      expect(text(doc.querySelector('.panel.install h2'))).toBe('Pas encore installable');
+      expect(doc.querySelector('.panel.install a.button')!.getAttribute('href')).toMatch(/^https:\/\//);
+      expect(doc.querySelector('[data-install-open], dialog, [data-app-open], [data-select]')).toBeNull();
       expect(await a11y(dom)).toEqual([]);
     } finally {
       PACKAGES[1]!.tools = before;

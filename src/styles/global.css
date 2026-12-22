@@ -3649,6 +3649,10 @@ a.who:hover {
   font-size: 0.85rem;
   text-align: center;
 }
+.install-none .install-fine {
+  margin: 6px 0 14px;
+  text-align: left;
+}
 .install-row {
   display: flex;
   flex-wrap: wrap;

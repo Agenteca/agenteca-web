@@ -264,7 +264,7 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
 // The desktop app opens the package from this link (version 0.4.2 and later); the official catalog is "agenteca" in it.
 const appLink = pkg ? appLinkOf([pkg]) : undefined;
 const ways =
-  pkg && detail
+  pkg && detail && pkg.tools.length > 0
     ? installWays({ ...pkg, ...(isLatest ? { appLink } : { ref: detail.ref }), vscodeLink }, i18n)
     : [];
 ---
@@ -397,7 +397,18 @@ const ways =
               </div>
             </div>
 
-            {detail && (
+            {detail && pkg.tools.length === 0 && (
+              <section class="panel install install-none" aria-labelledby="install-title">
+                <h2 id="install-title">{t('Not installable yet')}</h2>
+                <p class="install-fine">{t('Agenteca cannot install what this extension contains in any tool. Its author explains on their page how to use it.')}</p>
+                {repositoryUrl && (
+                  <a class="button secondary" href={repositoryUrl} rel="noopener noreferrer">
+                    {t('See the author’s page')}
+                  </a>
+                )}
+              </section>
+            )}
+            {detail && pkg.tools.length > 0 && (
               <section class="panel install" aria-labelledby="install-title">
                 <h2 id="install-title" class={isLatest ? 'visually-hidden' : undefined}>
                   {isLatest ? t('Install') : t('Install version {0}', [detail.version])}
@@ -428,7 +439,7 @@ const ways =
           </div>
         </section>
 
-        {detail && (
+        {ways.length > 0 && (
           <InstallDialog
             title={isLatest ? t('Install {0}', [pkg.name]) : t('Install {0}, version {1}', [pkg.name, detail.version])}
             ways={ways}

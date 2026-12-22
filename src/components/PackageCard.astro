@@ -25,7 +25,7 @@ const { author } = authorship(pkg);
       <Heading><a href={`/packages/${pkg.id}`}>{pkg.name}</a></Heading>
       {author && <span class="by">@{author}</span>}
     </div>
-    {pkg.status === 'published' && <SelectButton id={pkg.id} name={pkg.name} compact />}
+    {pkg.status === 'published' && pkg.tools.length > 0 && <SelectButton id={pkg.id} name={pkg.name} compact />}
   </div>
   <p>{pkg.description ?? t('No description.')}</p>
   <ToolList tools={pkg.tools} label={t('Works with')} max={4} />
