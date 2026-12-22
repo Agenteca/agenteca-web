@@ -14,7 +14,7 @@ const reviewId = reviewParam && /^[1-9][0-9]{0,9}$/.test(reviewParam) ? Number(r
 const here = `/packages/${id}/report${reviewId ? `?review=${reviewId}` : ''}`;
 if (!token) return Astro.redirect(signInHref(here), 303);
 const reasons = reviewId ? REVIEW_REPORT_REASONS : REPORT_REASONS;
-const back = reviewId ? `/packages/${id}?tab=reviews#tabs` : `/packages/${id}`;
+const back = reviewId ? `/packages/${id}?tab=reviews#reviews` : `/packages/${id}`;
 
 let pkg: PackageItem | undefined;
 let problem: string | undefined;

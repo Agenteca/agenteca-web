@@ -1,0 +1,91 @@
+---
+import type { Contents } from '../lib/api';
+import { whatRuns } from '../lib/format';
+
+/** What the extension brings to the assistant, kind by kind, in everyday words. */
+interface Props {
+  contents: Contents;
+  /** Number of scripts among its files: the assistant may run them during a task. */
+  scripts: number;
+}
+const i18n = Astro.locals.i18n;
+const { t, plural } = i18n;
+const { contents: c, scripts } = Astro.props;
+
+/** More names than this are counted, not listed: the technical information has them all. */
+const MAX_NAMES = 6;
+const kinds: Array<{ count: number; title: string; text: string; names: string[]; runs?: boolean }> = [
+  {
+    count: c.skills.length,
+    title: plural(c.skills.length, '{0} skill|{0} skills'),
+    text: t('Skills are instructions your assistant follows on its own when a task calls for them.'),
+    names: c.skills.map((s) => s.name),
+  },
+  {
+    count: c.agents.length,
+    title: plural(c.agents.length, '{0} agent|{0} agents'),
+    text: t('Agents are specialised assistants your tool can hand a task to.'),
+    names: c.agents,
+  },
+  {
+    count: c.commands.length,
+    title: plural(c.commands.length, '{0} command|{0} commands'),
+    text: t('Commands are shortcuts you type yourself in the conversation, starting with /.'),
+    names: c.commands,
+  },
+  {
+    count: c.instructions.length,
+    title: plural(c.instructions.length, '{0} instruction|{0} instructions'),
+    text: t('Instructions are rules your assistant keeps in mind in this project.'),
+    names: c.instructions,
+  },
+  {
+    count: c.hooks.length,
+    title: plural(c.hooks.length, '{0} automation|{0} automations'),
+    text: t('Automations run a command by themselves at given moments, for example after each change.'),
+    names: c.hooks.map((h) => h.name),
+    runs: true,
+  },
+  {
+    count: c.mcpServers.length,
+    title: plural(c.mcpServers.length, '{0} MCP server|{0} MCP servers'),
+    text: t('MCP servers give your assistant new abilities, such as reaching an online service.'),
+    names: c.mcpServers.map((m) => m.name),
+    runs: whatRuns({ hooks: [], mcpServers: c.mcpServers }).programs > 0,
+  },
+  {
+    count: scripts,
+    title: plural(scripts, '{0} script|{0} scripts'),
+    text: t('Scripts are small programs your assistant can run during a task you give it.'),
+    names: [],
+  },
+].filter((k) => k.count > 0);
+---
+
+<section class="panel block" aria-labelledby="adds-title">
+  <h2 id="adds-title">{t('What it adds to your assistant')}</h2>
+  {kinds.length === 0 && <p class="block-hint">{t('No primitive found.')}</p>}
+  <ul class="adds">
+    {
+      kinds.map((k) => (
+        <li>
+          <span class={`dot ${k.runs ? 'warning' : 'accent'}`} aria-hidden="true">
+            {k.runs ? '!' : '+'}
+          </span>
+          <div>
+            <strong>{k.title}</strong>
+            <p>{k.text}</p>
+            {k.names.length > 0 && (
+              <p class="names">
+                {k.names.slice(0, MAX_NAMES).map((n) => (
+                  <span>{n}</span>
+                ))}
+                {k.names.length > MAX_NAMES && <span>+{k.names.length - MAX_NAMES}</span>}
+              </p>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>

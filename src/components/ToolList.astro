@@ -9,10 +9,12 @@ interface Props {
   max?: number;
   /** A package that works with every tool shows one pill; with `expand`, it opens on the list (package page). */
   expand?: boolean;
+  /** Names every tool, even when the package works with all of them. */
+  full?: boolean;
 }
 const { t } = Astro.locals.i18n;
-const { tools, label, max, expand } = Astro.props;
-const all = TOOLS.every((tool) => tools.includes(tool));
+const { tools, label, max, expand, full } = Astro.props;
+const all = !full && TOOLS.every((tool) => tools.includes(tool));
 const names = tools.map((tool) => TOOL_LABELS[tool]).join(', ');
 const shown = max !== undefined && tools.length > max ? tools.slice(0, max) : tools;
 const rest = tools.slice(shown.length).map((tool) => TOOL_LABELS[tool]);

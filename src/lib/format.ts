@@ -1,4 +1,5 @@
 import {
+  type Contents,
   ApiError,
   type Collection,
   type ContentCounts,
@@ -367,3 +368,28 @@ export function pageTitle(name: string, description: string | null | undefined, 
   const short = space > room / 2 ? cut.slice(0, space) : cut;
   return `${name}: ${short.replace(/[,;:\s]+$/, '')}…`;
 }
+
+/** Scripts among the files of an extension: the assistant may run them, the installation never does. */
+export const scriptCount = (files: Array<{ path: string }>): number =>
+  files.filter(
+    (f) => /\.(py|sh|bash|zsh|js|mjs|cjs|ts|rb|ps1|bat|cmd|pl)$/i.test(f.path) && !/\.d\.ts$/i.test(f.path),
+  ).length;
+
+/** Licenses that make an extension free to use, change and share. */
+export const isOpenSource = (license: string | null): boolean =>
+  Boolean(
+    license &&
+    /^(MIT|MIT-0|Apache-2\.0|BSD-[23]-Clause|0BSD|ISC|MPL-2\.0|(A|L)?GPL-[23]\.[01]|Unlicense|Zlib|EPL-2\.0|EUPL-1\.2)(-only|-or-later)?$/i.test(
+      license,
+    ),
+  );
+
+/** What an extension starts on the computer (hooks, local MCP servers) and the online services it connects to. */
+export const whatRuns = (
+  c: Pick<Contents, 'hooks' | 'mcpServers'>,
+): { programs: number; services: number } => {
+  const local = c.mcpServers.filter(
+    (m) => m.command || !(m.url || (m.transport && m.transport !== 'stdio')),
+  ).length;
+  return { programs: c.hooks.length + local, services: c.mcpServers.length - local };
+};

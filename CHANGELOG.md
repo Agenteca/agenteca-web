@@ -25,6 +25,9 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- The page of an extension speaks to everyone first. At the top: what it does, then what matters before installing (the check, what it can start, the online services it connects to, the tools, whether it is open source). Below: what you can ask it, what it adds, « Is it safe? » in three answers, the reviews. The author's README and « Technical information » are folded at the bottom: repository, folder, exact revision with its link, fingerprint, license, files, versions and the whole check, with the command to verify it. The addresses with `?tab=files`, `versions` or `security` still open the right part.
+- An extension that contains scripts says so, and no longer reads « only brings text »; a remote MCP server is an online service, no longer counted as a program started on the computer.
+- The Install block keeps the app in view and folds the assistant, the terminal and the editor under « Other ways to install ».
 - The Assistant tab of the Install block gives, for Claude Code, Codex, GitHub Copilot CLI and OpenCode, the commands that add the Agenteca plugin from the marketplace of each tool, ready to copy, instead of links to their repositories.
 - The Install block of a package links to every place Agenteca can be installed from: the Claude Code, Codex, GitHub Copilot and OpenCode plugins (Assistant), `@agenteca/cli` on npm (Terminal), the Visual Studio Marketplace, Open VSX and the JetBrains Marketplace (Editor); it also gives the address of the MCP server for ChatGPT and other assistants.
 - New Agenteca icon, the "network of agents" (an A made of linked nodes): favicon, logo of the header and footer, icon for phones (`/icon-512.png`). Its sources are in `design/icon/`.

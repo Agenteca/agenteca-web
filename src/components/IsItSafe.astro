@@ -1,0 +1,83 @@
+---
+import type { Finding } from '../lib/api';
+import { scanSentence } from '../lib/format';
+
+/** The check, what runs and who decides, in three plain answers. The detail is one link away. */
+interface Props {
+  findings: Finding[];
+  scanBlocked: boolean;
+  /** Programs the tool starts on the computer: hooks and local MCP servers. */
+  programs: number;
+  /** Online services it connects the assistant to: remote MCP servers. */
+  services: number;
+  /** Scripts among the files, which the assistant may run during a task. */
+  scripts: number;
+  /** Security part of the technical information, where the programs it runs are listed. */
+  securityHref: string;
+}
+const i18n = Astro.locals.i18n;
+const { t, plural } = i18n;
+const { findings, scanBlocked, programs, services, scripts, securityHref } = Astro.props;
+const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'info') ? 'warning' : 'ok';
+---
+
+<section class="panel block plain" aria-labelledby="safe-title">
+  <h2 id="safe-title">{t('Is it safe?')}</h2>
+  <ul>
+    <li>
+      <span class={`dot ${scanTone}`} aria-hidden="true">{scanTone === 'ok' ? '✓' : '!'}</span>
+      <div>
+        <strong>{scanSentence(findings, scanBlocked, i18n)}</strong>
+        {findings.length === 0 && <p>{t('It looks for hidden text, downloads run as code and attempts to get around your instructions.')}</p>}
+      </div>
+    </li>
+    <li>
+      <span class={`dot ${programs > 0 ? 'warning' : 'ok'}`} aria-hidden="true">{programs > 0 ? '!' : '✓'}</span>
+      <div>
+        {
+          programs > 0 ? (
+            <>
+              <strong>{plural(programs, 'It can start {0} program on your computer.|It can start {0} programs on your computer.')}</strong>
+              <p>
+                <a href={securityHref}>{t('See exactly what it runs before installing.')}</a>
+              </p>
+            </>
+          ) : services > 0 && scripts === 0 ? (
+            <strong>{t('Nothing runs on your computer.')}</strong>
+          ) : scripts > 0 ? (
+            <>
+              <strong>{t('Nothing runs during the installation.')}</strong>
+              <p>{t('Its scripts run only if your assistant starts them, for a task you give it.')}</p>
+            </>
+          ) : (
+            <strong>{t('It only brings text: nothing runs on your computer.')}</strong>
+          )
+        }
+      </div>
+    </li>
+    {
+      services > 0 && (
+        <li>
+          <span class="dot accent" aria-hidden="true">↗</span>
+          <div>
+            <strong>{plural(services, 'It connects your assistant to {0} online service.|It connects your assistant to {0} online services.')}</strong>
+            <p>
+              {t('What your assistant sends there follows the rules of each service.')}{' '}
+              <a href={securityHref}>{t('See which ones')}</a>
+            </p>
+          </div>
+        </li>
+      )
+    }
+    <li>
+      <span class="dot ok" aria-hidden="true">✓</span>
+      <div>
+        <strong>{t('You stay in control.')}</strong>
+        <p>{t('Nothing is written before you approve the list of files, and you can remove it in one step.')}</p>
+      </div>
+    </li>
+  </ul>
+  <p class="block-more">
+    <a href={securityHref}>{t('See the check in detail')}</a>
+  </p>
+</section>

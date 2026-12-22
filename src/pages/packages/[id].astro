@@ -1,13 +1,13 @@
 ---
 import GitHubStars from '../../components/GitHubStars.astro';
 import InstallCount from '../../components/InstallCount.astro';
+import IsItSafe from '../../components/IsItSafe.astro';
 import AskExamples from '../../components/AskExamples.astro';
 import PackageIcon from '../../components/PackageIcon.astro';
-import PlainSummary from '../../components/PlainSummary.astro';
 import QualityPanel from '../../components/QualityPanel.astro';
 import RatingStars from '../../components/RatingStars.astro';
-import ScanBadge from '../../components/ScanBadge.astro';
 import ToolList from '../../components/ToolList.astro';
+import WhatItAdds from '../../components/WhatItAdds.astro';
 import Base from '../../layouts/Base.astro';
 import {
   api,
@@ -17,6 +17,7 @@ import {
   type Quality,
   type ReviewPage,
   type VersionDetail,
+  TOOLS,
   type VersionItem,
 } from '../../lib/api';
 import {
@@ -27,16 +28,19 @@ import {
   formatDate,
   formatSize,
   iconGradient,
+  isOpenSource,
   pageTitle,
   parsePage,
   ratingNumber,
   refusalSentence,
   repositoryOwner,
   scanSentence,
+  scriptCount,
   severityLabel,
   statusLabel,
   timeAgo,
   usageLabel,
+  whatRuns,
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
 import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
@@ -159,12 +163,10 @@ try {
   Astro.response.status = failure.status === 404 ? 404 : 502;
 }
 
-const tab =
-  wantedTab === 'files' || wantedTab === 'versions' || wantedTab === 'security' || wantedTab === 'readme' || wantedTab === 'reviews'
-    ? wantedTab
-    : wantedFile
-      ? 'files'
-      : 'readme';
+/** Parts of the technical information, folded at the bottom of the page unless the address asks for one. */
+const TECH_TABS = ['origin', 'files', 'versions', 'security'];
+const techOpen = TECH_TABS.includes(wantedTab ?? '') || Boolean(wantedFile);
+const tab = TECH_TABS.includes(wantedTab ?? '') ? wantedTab : wantedFile ? 'files' : 'origin';
 const pageLink = (changes: Record<string, string | undefined>) => {
   const qs = new URLSearchParams();
   const v = 'version' in changes ? changes.version : (detail && detail.version !== pkg?.latestVersion ? detail.version : undefined);
@@ -178,6 +180,8 @@ const fileLink = (path: string) => `${pageLink({ tab: 'files', file: path })}#ta
 
 const c = detail?.contents;
 const executes = c ? c.hooks.length + c.mcpServers.length : 0;
+const { programs, services } = c ? whatRuns(c) : { programs: 0, services: 0 };
+const scripts = detail ? scriptCount(detail.files) : 0;
 const isLatest = detail && pkg && detail.version === pkg.latestVersion;
 const terminalCommand = pkg && detail ? (isLatest ? pkg.installCommand : `ahub add ${pkg.repository}#${detail.ref}`) : '';
 const canManage = Boolean(user && pkg && (pkg.owner?.login === user.login || user.role !== 'reader'));
@@ -205,6 +209,11 @@ const repositoryUrl = (() => {
   if (!owner || !repo) return undefined;
   const ref = detail?.ref;
   return `https://github.com/${owner}/${repo}${sub.length > 0 || ref ? `/tree/${ref ?? 'HEAD'}${sub.length ? `/${sub.join('/')}` : ''}` : ''}`;
+})();
+/** The exact revision on GitHub: what the catalog read, whatever happens to the branch or the tag later. */
+const commitUrl = (() => {
+  const base = repositoryUrl && /^https:\/\/github\.com\/[^/]+\/[^/]+/.exec(repositoryUrl)?.[0];
+  return base && detail?.commit ? `${base}/commit/${detail.commit}` : undefined;
 })();
 const folder = pkg ? pkg.repository.replace(/^(?:[^/]+\.[^/]+\/)?[^/]+\/[^/]+\/?/, '') : '';
 
@@ -245,7 +254,7 @@ const claimOffered = Boolean(
 const mine = reviews?.mine ?? undefined;
 const draft = reviewDraft ?? (mine ? { rating: mine.rating, body: mine.body } : { rating: 0, body: '' });
 const reviewPages = reviews ? Math.max(1, Math.ceil(reviews.total / reviews.pageSize)) : 1;
-const reviewsLink = (page: number) => `${pageLink({ tab: 'reviews', reviews: page > 1 ? String(page) : undefined })}#tabs`;
+const reviewsLink = (page: number) => `${pageLink({ tab: 'reviews', reviews: page > 1 ? String(page) : undefined })}#reviews`;
 const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 // The desktop app opens the package from this link (version 0.4.2 and later); the official catalog is "agenteca" in it.
@@ -444,35 +453,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
                         <span aria-hidden="true">·</span>
                       </>
                     )}
-                    {pkg.rating.count > 0 && (
-                      <>
-                        <a class="plain-link" href={tabLink('reviews')}>
-                          <RatingStars rating={pkg.rating} />
-                        </a>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    {pkg.stars !== null && pkg.stars > 0 && (
-                      <>
-                        <GitHubStars stars={pkg.stars} />
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    {pkg.installs > 0 && (
-                      <>
-                        <InstallCount installs={pkg.installs} />
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    {pkg.latestVersion && <span class="mono">{pkg.latestVersion}</span>}
-                    {pkg.license && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{pkg.license}</span>
-                      </>
-                    )}
-                    <span aria-hidden="true">·</span>
-                    <span>{t('updated {0}', [timeAgo(pkg.updatedAt, locale)])}</span>
+                    <span>{t('in the catalog since {0}', [formatDate(pkg.createdAt, locale)])}</span>
                   </p>
                 </div>
               </div>
@@ -483,42 +464,76 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   <p>{pkg.originalDescription}</p>
                 </details>
               )}
-              <ul class="chips" aria-label={t('At a glance')}>
-                <li>
-                  <ScanBadge scan={pkg.scan} />
-                </li>
-                {executes > 0 && (
-                  <li class="badge warning">{plural(executes, '{0} item runs programs|{0} items run programs')}</li>
+              <ul class="trust" aria-label={t('At a glance')}>
+                {detail && (
+                  <li>
+                    <a class={scanTone} href={tabLink('security')}>
+                      <span aria-hidden="true">{scanTone === 'ok' ? '✓' : '!'}</span>{' '}
+                      {scanTone === 'ok' ? t('Checked at every version') : scanTone === 'warning' ? t('Points to check') : t('Blocked by the check')}
+                    </a>
+                  </li>
                 )}
-                {pkg.nativePlugin && <li class="badge accent">{t('Native plugin')}</li>}
-                {pkg.featured && <li class="badge accent">{t('Featured')}</li>}
+                {detail && (
+                  <li>
+                    {programs > 0 ? (
+                      <a class="warning" href={tabLink('security')}>
+                        <span aria-hidden="true">!</span> {plural(programs, 'Can start {0} program|Can start {0} programs')}
+                      </a>
+                    ) : (
+                      <span class="ok">
+                        <span aria-hidden="true">✓</span> {t('Nothing runs at installation')}
+                      </span>
+                    )}
+                  </li>
+                )}
+                {services > 0 && (
+                  <li>
+                    <a href={tabLink('security')}>{plural(services, 'Connects to {0} online service|Connects to {0} online services')}</a>
+                  </li>
+                )}
+                {pkg.tools.length > 0 && (
+                  <li>
+                    <a href="#tools">
+                      {TOOLS.every((tool) => pkg!.tools.includes(tool))
+                        ? t('Works with {0} tools', [TOOLS.length])
+                        : plural(pkg.tools.length, 'Works with {0} tool|Works with {0} tools')}
+                    </a>
+                  </li>
+                )}
+                {isOpenSource(pkg.license) && (
+                  <li>
+                    <span>{t('Free and open source')}</span>
+                  </li>
+                )}
+                {pkg.featured && (
+                  <li>
+                    <span class="accent">{t('Featured')}</span>
+                  </li>
+                )}
               </ul>
-              <div style="margin-top:12px">
-                <ToolList tools={pkg.tools} label={t('Works with')} expand />
+              <div class="popular">
+                {pkg.stars !== null && pkg.stars > 0 && (
+                  <GitHubStars stars={pkg.stars} />
+                )}
+                {pkg.installs > 0 && (
+                  <InstallCount installs={pkg.installs} />
+                )}
+                <a class="plain-link" href="#reviews">
+                  {pkg.rating.count > 0 ? (
+                    <RatingStars rating={pkg.rating} />
+                  ) : (
+                    <span>{t('Not rated yet')}</span>
+                  )}
+                </a>
               </div>
             </div>
 
             {detail && (
               <section class="panel install" aria-labelledby="install-title">
                 <h2 id="install-title">{isLatest ? t('Install') : t('Install version {0}', [detail.version])}</h2>
-                <div class="install-tabs" role="tablist" hidden data-install-tabs>
-                  <button type="button" role="tab" aria-selected="true" data-option="app">
-                    {t('App')}
-                  </button>
-                  <button type="button" role="tab" aria-selected="false" data-option="assistant">
-                    {t('Assistant')}
-                  </button>
-                  <button type="button" role="tab" aria-selected="false" data-option="terminal">
-                    {t('Terminal')}
-                  </button>
-                  <button type="button" role="tab" aria-selected="false" data-option="editor">
-                    {t('Editor')}
-                  </button>
-                </div>
-                <div class="install-option" data-option="app">
-                  <h3>{t('With the Agenteca app')}</h3>
+                <div class="install-app">
                   <p class="hint app-intro">
-                    {t('The simplest way, on Windows and Linux: the app shows what will be installed, then installs it into the tools you choose.')}
+                    {t('With the Agenteca app, on Windows and Linux: you see the list of files before anything is written, and you remove it in one step.')}
                   </p>
                   <div class="app-actions" data-app-actions>
                     <a class="button" href="/download" data-app-download>
@@ -530,17 +545,32 @@ const MCP_URL = 'https://agenteca.org/mcp';
                       </a>
                     )}
                   </div>
-                  {appLink && (
-                    <p class="hint app-missing" data-app-missing hidden role="status">
-                      {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}
-                    </p>
+                  {appLink ? (
+                    <>
+                      <p class="hint app-missing" data-app-missing hidden role="status">
+                        {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}
+                      </p>
+                      <p class="hint app-then" data-app-then>
+                        {t('Once the app is installed, come back here and choose "Open in the app".')}
+                      </p>
+                    </>
+                  ) : (
+                    <p class="hint app-then">{t('Once the app is installed, search for {0} in it.', [pkg.name])}</p>
                   )}
-                  <ol class="app-steps">
-                    <li>{t('Install the app and open it.')}</li>
-                    <li>{appLink ? t('Open {0} from this page, or search for it in the app.', [pkg.name]) : t('Search for {0}.', [pkg.name])}</li>
-                    <li>{t('Choose your tools, check the plan, then install.')}</li>
-                  </ol>
-                  <p class="hint">{t('On a Mac, use the terminal or the extension of your editor.')}</p>
+                </div>
+                <details class="other-ways">
+                  <summary>{t('Other ways to install')}</summary>
+                  <p class="hint">{t('Your assistant, the terminal or your editor. On a Mac, use one of these.')}</p>
+                <div class="install-tabs" role="tablist" hidden data-install-tabs>
+                  <button type="button" role="tab" aria-selected="true" data-option="assistant">
+                    {t('Assistant')}
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" data-option="terminal">
+                    {t('Terminal')}
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" data-option="editor">
+                    {t('Editor')}
+                  </button>
                 </div>
                 <div class="install-option" data-option="assistant">
                   <h3>{t('In your assistant')}</h3>
@@ -635,35 +665,8 @@ const MCP_URL = 'https://agenteca.org/mcp';
                     {getAgenteca.editor.map((g) => <a href={g.url} rel="noopener noreferrer">{g.name}</a>)}
                   </p>
                 </div>
+                </details>
                 <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />
-                <div class="actions">
-                  {repositoryUrl && (
-                    <a class="button secondary small" href={repositoryUrl} rel="noopener noreferrer">
-                      {t('See the repository')}
-                    </a>
-                  )}
-                  {user ? (
-                    <a class="button secondary small" href={`/packages/${pkg.id}/report`}>
-                      {t('Report')}
-                    </a>
-                  ) : (
-                    <a class="button secondary small" href={signInHref(`/packages/${pkg.id}/report`)}>
-                      {t('Report')}
-                    </a>
-                  )}
-                </div>
-                {claimOffered && (
-                  <form method="post" class="claim-line">
-                    {t('Is this your repository?')}{' '}
-                    {user ? (
-                      <button class="link-button" type="submit" name="action" value="claim-preview">
-                        {t('Claim this extension')}
-                      </button>
-                    ) : (
-                      <a href={signInHref(`/packages/${pkg.id}`)}>{t('Sign in with GitHub to claim this extension')}</a>
-                    )}
-                  </form>
-                )}
               </section>
             )}
           </div>
@@ -763,280 +766,19 @@ const MCP_URL = 'https://agenteca.org/mcp';
 
         {detail && c && (
           <div class="wrap package-body">
-            <div>
-              <nav id="tabs" aria-label={t('Extension sections')}>
-                <ul class="tabs">
-                  <li>
-                    <a href={tabLink('readme')} aria-current={tab === 'readme' ? 'page' : undefined}>
-                      {t('Overview')}
-                    </a>
-                  </li>
-                  <li>
-                    <a href={tabLink('files')} aria-current={tab === 'files' ? 'page' : undefined}>
-                      {t('Contents')} <span class="count">{detail.files.length}</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href={tabLink('versions')} aria-current={tab === 'versions' ? 'page' : undefined}>
-                      {t('Versions')} <span class="count">{versions.length}</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href={tabLink('security')} aria-current={tab === 'security' ? 'page' : undefined}>
-                      {t('Security')}
-                    </a>
-                  </li>
-                  <li>
-                    <a href={tabLink('reviews')} aria-current={tab === 'reviews' ? 'page' : undefined}>
-                      {t('Reviews')} <span class="count">{reviews?.summary.count ?? 0}</span>
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-
-              {tab === 'readme' && (
-                <section class="tab-panel" id="readme" aria-label={t('Overview')}>
-                  <PlainSummary contents={c} findings={detail.findings} scanBlocked={detail.scanBlocked} securityHref={tabLink('security')} />
-                  <AskExamples examples={pkg.examples ?? []} />
-                  {readmeHtml ? (
-                    <article class="prose" set:html={readmeHtml} />
-                  ) : (
-                    <div class="empty">
-                      <p>{t('This extension has no README. Its contents are listed in the Contents tab.')}</p>
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {tab === 'files' && (
-                <section class="tab-panel" aria-labelledby="contents-title">
-                  <h2 id="contents-title">{t('What this extension installs')}</h2>
-                  <p>{contentsLine(pkg.contents, i18n) || t('No primitive found.')}</p>
-                  {executes > 0 && (
-                    <div class="notice warning">
-                      <p>
-                        <strong>{t('This extension runs programs.')}</strong>{' '}
-                        {plural(
-                          executes,
-                          '{0} item below runs a command on your machine. Read it before installing.|{0} items below run a command on your machine. Read them before installing.',
-                        )}{' '}
-                        <a href={tabLink('security')}>{t('See them in the Security tab.')}</a>
-                      </p>
-                    </div>
-                  )}
-                  <div class="files">
-                    <nav class="file-tree" aria-label={t('Files of the extension')}>
-                      {groups.map((g) => (
-                        <>
-                          <h3>{g.label}</h3>
-                          <ul>
-                            {g.files.map((f) => (
-                              <li>
-                                {f.hasContent ? (
-                                  <a href={fileLink(f.path)} aria-current={file?.path === f.path ? 'true' : undefined}>
-                                    <span class={`kind ${g.key}`} aria-hidden="true">
-                                      {g.letter}
-                                    </span>
-                                    {f.path}
-                                  </a>
-                                ) : (
-                                  <span class="file">
-                                    <span class={`kind ${g.key}`} aria-hidden="true">
-                                      {g.letter}
-                                    </span>
-                                    {f.path} <span class="muted">{t('(binary file not shown)')}</span>
-                                  </span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      ))}
-                    </nav>
-                    <div class="viewer" id="file" tabindex="-1">
-                      {file ? (
-                        <>
-                          <header>
-                            <span class="mono">{file.path}</span>
-                            <span class="end muted">{formatSize(file.size, locale)}</span>
-                          </header>
-                          <pre><code>{file.content}</code></pre>
-                        </>
-                      ) : (
-                        <p class="placeholder">
-                          {fileRefused
-                            ? t('The files of a version blocked by the security check are shown only to its maintainers.')
-                            : t('Choose a file to read it.')}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </section>
-              )}
-
-              {tab === 'versions' && (
-                <section class="tab-panel" aria-label={t('Versions')}>
-                  <div class="table-scroll">
-                    <table class="data">
-                      <thead>
-                        <tr>
-                          <th scope="col">{t('Version')}</th>
-                          <th scope="col">{t('Read on')}</th>
-                          <th scope="col">{t('Check')}</th>
-                          <th scope="col">{t('Revision')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {versions.map((v) => (
-                          <tr>
-                            <td>
-                              <a href={`${pageLink({ version: v.version, tab: 'readme' })}#tabs`} aria-current={v.version === detail!.version ? 'true' : undefined}>
-                                <strong class="mono">{v.version}</strong>
-                              </a>{' '}
-                              {v.version === pkg!.latestVersion && <span class="badge">{t('latest')}</span>}
-                            </td>
-                            <td>{formatDate(v.indexedAt, locale)}</td>
-                            <td>
-                              {v.scanBlocked ? (
-                                <span class="badge danger">{t('Blocked')}</span>
-                              ) : v.findingCount > 0 ? (
-                                <span class="badge warning">{plural(v.findingCount, '{0} point|{0} points')}</span>
-                              ) : (
-                                <span class="badge ok">{t('Check passed')}</span>
-                              )}
-                            </td>
-                            <td class="mono muted">{v.commit ? v.commit.slice(0, 7) : '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              )}
-
-              {tab === 'security' && (
-                <section class="tab-panel security" aria-label={t('Security')}>
-                  <div class={`summary-box ${scanTone}`}>
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" />
-                    </svg>
-                    <div>
-                      <p>
-                        <strong>
-                          {detail.scanBlocked ? t('Warning.') : detail.findings.length > 0 ? t('To check.') : t('Nothing to report.')}
-                        </strong>{' '}
-                        {scanSentence(detail.findings, detail.scanBlocked, i18n)}
-                      </p>
-                      <p>
-                        {t('Version {0}, read on {1} · {2}', [detail.version, formatDate(detail.indexedAt, locale), plural(detail.files.length, '{0} file|{0} files')])}
-                      </p>
-                    </div>
-                  </div>
-
-                  <section class="panel">
-                    <h2 class="panel-head">
-                      {t('What this extension runs')}
-                      <span class={`badge ${executes > 0 ? 'warning' : 'ok'}`}>{plural(executes, '{0} item|{0} items')}</span>
-                    </h2>
-                    {executes === 0 ? (
-                      <p style="padding:14px 20px;margin:0">{t('No hook and no MCP server: this extension starts no program.')}</p>
-                    ) : (
-                      <ul class="exec-list">
-                        {c.hooks.map((h) => (
-                          <li>
-                            <span class="sign" aria-hidden="true">⚡</span>
-                            <div>
-                              <strong>{t('Automation "{0}"', [h.name])}</strong>
-                              <p>{t('Run by your tool on: {0}', [h.events.join(', ')])}</p>
-                            </div>
-                          </li>
-                        ))}
-                        {c.mcpServers.map((m) => (
-                          <li>
-                            <span class="sign" aria-hidden="true">▣</span>
-                            <div>
-                              <strong>{t('MCP server "{0}"', [m.name])}</strong>
-                              <p>{t('Started by your tool when it needs it, not during the installation.')}</p>
-                              <code class="cmdline">{m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? '')}</code>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-
-                  {detail.findings.length > 0 && (
-                    <section class="panel">
-                      <h2 class="panel-head">{t('Points found by the automatic check')}</h2>
-                      <div class="table-scroll">
-                        <table class="data">
-                          <thead>
-                            <tr>
-                              <th scope="col">{t('Severity')}</th>
-                              <th scope="col">{t('File')}</th>
-                              <th scope="col">{t('Finding')}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {detail.findings.map((f) => (
-                              <tr>
-                                <td>
-                                  <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
-                                </td>
-                                <td>
-                                  <a href={fileLink(f.path)}>{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>
-                                  {t(', line {0}', [f.line])}
-                                </td>
-                                <td>{f.message}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                  )}
-
-                  <section class="panel">
-                    <h2 class="panel-head">{t('Checks performed')}</h2>
-                    <ul class="checks">
-                      {[
-                        t('Invisible and bidirectional characters'),
-                        t('Look-alike letters in names'),
-                        t('Downloads run as code (curl | sh)'),
-                        t('Encoded code that is then run'),
-                        t('Reading of secrets and keys'),
-                        t('Instructions hidden in comments'),
-                        t('Instructions to get around safeguards'),
-                        t('No script runs during the installation'),
-                      ].map((label) => (
-                        <li>
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                            <path d="m5 12 5 5L20 7" />
-                          </svg>
-                          {label}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <p class="muted">{t('This check spots known traps (invisible text, dangerous commands). It does not replace reading the content.')}</p>
-                </section>
-              )}
-              {tab === 'reviews' && reviews && (
-                <section class="tab-panel" aria-labelledby="reviews-title">
-                  <h2 id="reviews-title" class="visually-hidden">
-                    {t('Reviews')}
-                  </h2>
-                  <div class="panel review-summary">
+            <div class="blocks">
+              <AskExamples examples={pkg.examples ?? []} />
+              <WhatItAdds contents={c} scripts={scripts} />
+              <IsItSafe findings={detail.findings} scanBlocked={detail.scanBlocked} programs={programs} services={services} scripts={scripts} securityHref={tabLink('security')} />
+              {reviews && (
+                <section class="panel block reviews" id="reviews" aria-labelledby="reviews-title">
+                  <h2 id="reviews-title">{t('Reviews')}</h2>
+                  {reviews.summary.count > 0 && (
+                  <div class="review-summary">
                     <div class="score">
-                      {reviews.summary.average !== null ? (
-                        <>
-                          <span class="big">{ratingNumber(reviews.summary.average, locale)}</span>
-                          <RatingStars rating={reviews.summary} showNumber={false} size="large" />
-                          <span class="muted">{plural(reviews.summary.count, '{0} rating|{0} ratings')}</span>
-                        </>
-                      ) : (
-                        <span class="muted">{t('Not rated yet')}</span>
-                      )}
+                      <span class="big">{ratingNumber(reviews.summary.average ?? 0, locale)}</span>
+                      <RatingStars rating={reviews.summary} showNumber={false} size="large" />
+                      <span class="muted">{plural(reviews.summary.count, '{0} rating|{0} ratings')}</span>
                     </div>
                     <ul class="dist" aria-label={t('Ratings by number of stars')}>
                       {[5, 4, 3, 2, 1].map((n) => (
@@ -1050,15 +792,21 @@ const MCP_URL = 'https://agenteca.org/mcp';
                       ))}
                     </ul>
                   </div>
+                  )}
 
+                  {reviews.items.length === 0 && <p class="block-hint">{t('No review yet. Be the first to say what it helped you do.')}</p>}
                   {!user ? (
-                    <p class="notice">
-                      <a href={signInHref(`/packages/${pkg.id}?tab=reviews`)}>{t('Sign in to rate this extension.')}</a>
+                    <p class="block-action">
+                      <a class="button secondary small" href={signInHref(`/packages/${pkg.id}?tab=reviews#reviews`)}>
+                        {t('Sign in to give my review')}
+                      </a>
                     </p>
                   ) : isOwner ? (
-                    <p class="notice">{t('You maintain this extension: you cannot rate it.')}</p>
+                    <p class="block-hint">{t('You maintain this extension: you cannot rate it.')}</p>
                   ) : pkg.status === 'published' ? (
-                    <form class="panel review-form" method="post">
+                    <details class="review-write" open={wantedTab === 'reviews' || Boolean(reviewDraft)}>
+                    <summary class="button secondary small">{mine ? t('Change my review') : t('Give my review')}</summary>
+                    <form class="review-form" method="post">
                       <input type="hidden" name="action" value="review" />
                       {mine?.hidden && (
                         <p class="notice warning">{t('A moderator hid your review: only you can see it.')}</p>
@@ -1093,13 +841,10 @@ const MCP_URL = 'https://agenteca.org/mcp';
                         )}
                       </div>
                     </form>
+                    </details>
                   ) : null}
 
-                  {reviews.items.length === 0 ? (
-                    <div class="empty">
-                      <p>{t('No review yet. Be the first to say what it helped you do.')}</p>
-                    </div>
-                  ) : (
+                  {reviews.items.length > 0 && (
                     <ul class="review-list">
                       {reviews.items.map((r) => (
                         <li class={`panel review${r.hidden ? ' is-hidden' : ''}`}>
@@ -1150,69 +895,407 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   )}
                 </section>
               )}
+              {readmeHtml && (
+                <details class="panel fold" id="readme">
+                  <summary>
+                    <div>
+                      <h2>{t("The author's presentation")}</h2>
+                      <p>{t('The text published with the extension, as is.')}</p>
+                    </div>
+                  </summary>
+                  <article class="prose" set:html={readmeHtml} />
+                </details>
+              )}
+              <details class="panel fold tech" id="technical" open={techOpen}>
+                <summary>
+                  <div>
+                    <h2>{t('Technical information')}</h2>
+                    <p>{t('To check where it comes from and exactly what gets installed.')}</p>
+                  </div>
+                </summary>
+                <nav id="tabs" aria-label={t('Technical information')}>
+                  <ul class="tabs">
+                    <li>
+                      <a href={tabLink('origin')} aria-current={tab === 'origin' ? 'page' : undefined}>
+                        {t('Origin')}
+                      </a>
+                    </li>
+                    <li>
+                      <a href={tabLink('files')} aria-current={tab === 'files' ? 'page' : undefined}>
+                        {t('Contents')} <span class="count">{detail.files.length}</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href={tabLink('versions')} aria-current={tab === 'versions' ? 'page' : undefined}>
+                        {t('Versions')} <span class="count">{versions.length}</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href={tabLink('security')} aria-current={tab === 'security' ? 'page' : undefined}>
+                        {t('Security')}
+                      </a>
+                    </li>
+                  </ul>
+                </nav>
+                {tab === 'origin' && (
+                  <section class="tab-panel" aria-labelledby="origin-title">
+                    <h3 id="origin-title">{t('Where it comes from')}</h3>
+                    <dl class="kv">
+                      <div>
+                        <dt>{t('Repository')}</dt>
+                        <dd>{repositoryUrl ? <a href={repositoryUrl} rel="noopener noreferrer">{pkg.repository}</a> : pkg.repository}</dd>
+                      </div>
+                      {folder && (
+                        <div>
+                          <dt>{t('Folder')}</dt>
+                          <dd>{folder}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>{t('Version shown')}</dt>
+                        <dd>
+                          {detail.version}
+                          {detail.ref !== detail.version ? ` (${detail.ref})` : ''}
+                        </dd>
+                      </div>
+                      {detail.commit && (
+                        <div>
+                          <dt>{t('Exact revision')}</dt>
+                          <dd>{commitUrl ? <a href={commitUrl} rel="noopener noreferrer">{detail.commit}</a> : detail.commit}</dd>
+                        </div>
+                      )}
+                      {detail.treeSha256 && (
+                        <div>
+                          <dt>{t('Fingerprint of the repository')}</dt>
+                          <dd>{detail.treeSha256}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>{t('Read by the catalog on')}</dt>
+                        <dd class="words">{formatDate(detail.indexedAt, locale)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('License')}</dt>
+                        <dd class="words">{pkg.license ?? t('Not stated')}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('Format')}</dt>
+                        <dd class="words">{pkg.nativePlugin ? t('Native plugin') : t('OpenAPM extension')}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('Size')}</dt>
+                        <dd class="words">
+                          {plural(detail.files.length, '{0} file|{0} files')} · {formatSize(totalSize, locale)}
+                        </dd>
+                      </div>
+                    </dl>
+                    <h3>{t('Check it yourself')}</h3>
+                    <p>
+                      <Fragment
+                        set:html={t('When you install it, {0} records this revision and this fingerprint in a lock file. It then refuses any content that no longer matches them.', ['<code>ahub</code>'])}
+                      />
+                    </p>
+                    <div class="command">
+                      <code id="cmd-check">{`${terminalCommand} --dry-run`}</code>
+                      <button class="copy" type="button" data-copy="cmd-check" hidden>
+                        {t('Copy')}
+                      </button>
+                    </div>
+                    <p class="hint">{t('This command shows every file it would write, without writing anything.')}</p>
+                  </section>
+                )}
+                {tab === 'files' && (
+                  <section class="tab-panel" aria-labelledby="contents-title">
+                    <h3 id="contents-title">{t('What this extension installs')}</h3>
+                    <p>{contentsLine(pkg.contents, i18n) || t('No primitive found.')}</p>
+                    {programs > 0 && (
+                      <div class="notice warning">
+                        <p>
+                          <strong>{t('This extension runs programs.')}</strong>{' '}
+                          {plural(
+                            programs,
+                            '{0} item below runs a command on your machine. Read it before installing.|{0} items below run a command on your machine. Read them before installing.',
+                          )}{' '}
+                          <a href={tabLink('security')}>{t('See them in the Security part.')}</a>
+                        </p>
+                      </div>
+                    )}
+                    <div class="files">
+                      <nav class="file-tree" aria-label={t('Files of the extension')}>
+                        {groups.map((g) => (
+                          <>
+                            <h4>{g.label}</h4>
+                            <ul>
+                              {g.files.map((f) => (
+                                <li>
+                                  {f.hasContent ? (
+                                    <a href={fileLink(f.path)} aria-current={file?.path === f.path ? 'true' : undefined}>
+                                      <span class={`kind ${g.key}`} aria-hidden="true">
+                                        {g.letter}
+                                      </span>
+                                      {f.path}
+                                    </a>
+                                  ) : (
+                                    <span class="file">
+                                      <span class={`kind ${g.key}`} aria-hidden="true">
+                                        {g.letter}
+                                      </span>
+                                      {f.path} <span class="muted">{t('(binary file not shown)')}</span>
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        ))}
+                      </nav>
+                      <div class="viewer" id="file" tabindex="-1">
+                        {file ? (
+                          <>
+                            <header>
+                              <span class="mono">{file.path}</span>
+                              <span class="end muted">{formatSize(file.size, locale)}</span>
+                            </header>
+                            <pre><code>{file.content}</code></pre>
+                          </>
+                        ) : (
+                          <p class="placeholder">
+                            {fileRefused
+                              ? t('The files of a version blocked by the security check are shown only to its maintainers.')
+                              : t('Choose a file to read it.')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                )}
+                {tab === 'versions' && (
+                  <section class="tab-panel" aria-label={t('Versions')}>
+                    <div class="table-scroll">
+                      <table class="data">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t('Version')}</th>
+                            <th scope="col">{t('Read on')}</th>
+                            <th scope="col">{t('Check')}</th>
+                            <th scope="col">{t('Revision')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {versions.map((v) => (
+                            <tr>
+                              <td>
+                                <a href={`${pageLink({ version: v.version, tab: 'origin' })}#tabs`} aria-current={v.version === detail!.version ? 'true' : undefined}>
+                                  <strong class="mono">{v.version}</strong>
+                                </a>{' '}
+                                {v.version === pkg!.latestVersion && <span class="badge">{t('latest')}</span>}
+                              </td>
+                              <td>{formatDate(v.indexedAt, locale)}</td>
+                              <td>
+                                {v.scanBlocked ? (
+                                  <span class="badge danger">{t('Blocked')}</span>
+                                ) : v.findingCount > 0 ? (
+                                  <span class="badge warning">{plural(v.findingCount, '{0} point|{0} points')}</span>
+                                ) : (
+                                  <span class="badge ok">{t('Check passed')}</span>
+                                )}
+                              </td>
+                              <td class="mono muted">{v.commit ? v.commit.slice(0, 7) : '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+                {tab === 'security' && (
+                  <section class="tab-panel security" aria-label={t('Security')}>
+                    <div class={`summary-box ${scanTone}`}>
+                      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" />
+                      </svg>
+                      <div>
+                        <p>
+                          <strong>
+                            {detail.scanBlocked ? t('Warning.') : detail.findings.length > 0 ? t('To check.') : t('Nothing to report.')}
+                          </strong>{' '}
+                          {scanSentence(detail.findings, detail.scanBlocked, i18n)}
+                        </p>
+                        <p>
+                          {t('Version {0}, read on {1} · {2}', [detail.version, formatDate(detail.indexedAt, locale), plural(detail.files.length, '{0} file|{0} files')])}
+                        </p>
+                      </div>
+                    </div>
+
+                    <section class="panel">
+                      <h3 class="panel-head">
+                        {t('What this extension runs')}
+                        <span class={`badge ${executes > 0 ? 'warning' : 'ok'}`}>{plural(executes, '{0} item|{0} items')}</span>
+                      </h3>
+                      {executes === 0 ? (
+                        <p style="padding:14px 20px;margin:0">{t('No hook and no MCP server: this extension starts no program.')}</p>
+                      ) : (
+                        <ul class="exec-list">
+                          {c.hooks.map((h) => (
+                            <li>
+                              <span class="sign" aria-hidden="true">⚡</span>
+                              <div>
+                                <strong>{t('Automation "{0}"', [h.name])}</strong>
+                                <p>{t('Run by your tool on: {0}', [h.events.join(', ')])}</p>
+                              </div>
+                            </li>
+                          ))}
+                          {c.mcpServers.map((m) => (
+                            <li>
+                              <span class="sign" aria-hidden="true">▣</span>
+                              <div>
+                                <strong>{t('MCP server "{0}"', [m.name])}</strong>
+                                <p>
+                                  {m.url || (m.transport && m.transport !== 'stdio')
+                                    ? t('Online service your tool connects to. It starts nothing on your computer.')
+                                    : t('Started by your tool when it needs it, not during the installation.')}
+                                </p>
+                                <code class="cmdline">{m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? '')}</code>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+
+                    {detail.findings.length > 0 && (
+                      <section class="panel">
+                        <h3 class="panel-head">{t('Points found by the automatic check')}</h3>
+                        <div class="table-scroll">
+                          <table class="data">
+                            <thead>
+                              <tr>
+                                <th scope="col">{t('Severity')}</th>
+                                <th scope="col">{t('File')}</th>
+                                <th scope="col">{t('Finding')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {detail.findings.map((f) => (
+                                <tr>
+                                  <td>
+                                    <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
+                                  </td>
+                                  <td>
+                                    <a href={fileLink(f.path)}>{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>{t(', line {0}', [f.line])}
+                                  </td>
+                                  <td>{f.message}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    )}
+
+                    <section class="panel">
+                      <h3 class="panel-head">{t('Checks performed')}</h3>
+                      <ul class="checks">
+                        {[
+                          t('Invisible and bidirectional characters'),
+                          t('Look-alike letters in names'),
+                          t('Downloads run as code (curl | sh)'),
+                          t('Encoded code that is then run'),
+                          t('Reading of secrets and keys'),
+                          t('Instructions hidden in comments'),
+                          t('Instructions to get around safeguards'),
+                          t('No script runs during the installation'),
+                        ].map((label) => (
+                          <li>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                              <path d="m5 12 5 5L20 7" />
+                            </svg>
+                            {label}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                    <p class="muted">{t('This check spots known traps (invisible text, dangerous commands). It does not replace reading the content.')}</p>
+                  </section>
+                )}
+              </details>
             </div>
 
             <aside class="side" aria-label={t('Details')}>
-              <section class="panel">
+              <section class="panel side-block" id="tools" aria-labelledby="tools-title">
+                <h2 id="tools-title">{t('Works with')}</h2>
+                <ToolList tools={pkg.tools} label={t('Works with')} full />
+              </section>
+              <section class="panel side-block" aria-labelledby="about-title">
+                <h2 id="about-title">{t('About')}</h2>
                 <dl class="facts">
-                  <div>
-                    <dt>{t('Repository')}</dt>
-                    <dd class="mono">{pkg.repository}</dd>
-                  </div>
-                  {folder && (
+                  {author && (
                     <div>
-                      <dt>{t('Folder')}</dt>
-                      <dd class="mono">{folder}</dd>
+                      <dt>{t('Author')}</dt>
+                      <dd>
+                        <a href={`/authors/${encodeURIComponent(author)}`}>{author}</a>
+                      </dd>
                     </div>
                   )}
                   <div>
-                    <dt>{t('Version shown')}</dt>
-                    <dd class="mono">
-                      {detail.version}
-                      {detail.ref !== detail.version ? ` (${detail.ref})` : ''}
-                    </dd>
+                    <dt>{t('Last update')}</dt>
+                    <dd>{timeAgo(pkg.updatedAt, locale)}</dd>
                   </div>
-                  {detail.commit && (
-                    <div>
-                      <dt>{t('Exact revision')}</dt>
-                      <dd class="mono">{detail.commit.slice(0, 12)}</dd>
-                    </div>
-                  )}
                   {pkg.license && (
                     <div>
                       <dt>{t('License')}</dt>
                       <dd>{pkg.license}</dd>
                     </div>
                   )}
-                  <div>
-                    <dt>{t('Size')}</dt>
-                    <dd>
-                      {plural(detail.files.length, '{0} file|{0} files')} · {formatSize(totalSize, locale)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Format')}</dt>
-                    <dd>{pkg.nativePlugin ? t('Native plugin') : t('OpenAPM extension')}</dd>
-                  </div>
                   {pkg.tags.length > 0 && (
                     <div>
                       <dt>{t('Tags')}</dt>
                       <dd>
                         {pkg.tags.map((tag, i) => (
                           <>
-                            {i > 0 && ', '}
-                            <a href={`/?${new URLSearchParams({ tag })}#results`}>{usageLabel(tag, i18n)}</a>
+                            <a href={`/?${new URLSearchParams({ tag })}#results`}>{usageLabel(tag, i18n)}</a>{i < pkg!.tags.length - 1 && ', '}
                           </>
                         ))}
                       </dd>
                     </div>
                   )}
-                  <div>
-                    <dt>{t('In the catalog since')}</dt>
-                    <dd>{formatDate(pkg.createdAt, locale)}</dd>
-                  </div>
                 </dl>
+                <div class="actions">
+                  {repositoryUrl && (
+                    <a class="button secondary small" href={repositoryUrl} rel="noopener noreferrer">
+                      {t('See the repository')}
+                    </a>
+                  )}
+                  {user ? (
+                    <a class="button secondary small" href={`/packages/${pkg.id}/report`}>
+                      {t('Report')}
+                    </a>
+                  ) : (
+                    <a class="button secondary small" href={signInHref(`/packages/${pkg.id}/report`)}>
+                      {t('Report')}
+                    </a>
+                  )}
+                </div>
+                <p class="block-more">
+                  <a href={tabLink('origin')} data-open-tech>
+                    {t('Technical information')}
+                  </a>
+                </p>
               </section>
+              {claimOffered && (
+                <section class="panel side-block" aria-labelledby="claim-title">
+                  <h2 id="claim-title">{t('Is this your repository?')}</h2>
+                  <form method="post" class="claim-line">
+                    {user ? (
+                      <button class="link-button" type="submit" name="action" value="claim-preview">
+                        {t('Claim this extension')}
+                      </button>
+                    ) : (
+                      <a href={signInHref(`/packages/${pkg.id}`)}>{t('Sign in with GitHub to claim this extension')}</a>
+                    )}
+                  </form>
+                </section>
+              )}
             </aside>
           </div>
         )}
@@ -1222,7 +1305,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
 </Base>
 
 <script>
-  // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the four ways of
+  // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the other ways of
   // installing are shown one below the other and the commands stay selectable.
   const tabs = document.querySelector<HTMLElement>('[data-install-tabs]');
   if (tabs) {
@@ -1232,9 +1315,8 @@ const MCP_URL = 'https://agenteca.org/mcp';
       for (const o of options) o.hidden = o.dataset.option !== name;
     };
     tabs.hidden = false;
-    for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'app'));
-    // The app first, while the plugins of most tools wait for their marketplaces.
-    show('app');
+    for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => show(b.dataset.option ?? 'assistant'));
+    show('assistant');
   }
   // One plugin at a time: the tool chosen last, on any package page.
   const toolSelect = document.querySelector<HTMLSelectElement>('[data-get-tool]');
@@ -1293,6 +1375,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
     appActions.prepend(appOpen);
     appOpen.classList.remove('secondary');
     appDownload.classList.add('secondary');
+    document.querySelector<HTMLElement>('[data-app-then]')?.remove();
   }
   appDownload?.addEventListener('click', remember);
   appOpen?.addEventListener('click', () => {
@@ -1307,6 +1390,17 @@ const MCP_URL = 'https://agenteca.org/mcp';
       else if (missing) missing.hidden = false;
     }, 1500);
   });
+  // The technical information is already in the page: unfold it rather than load the page again.
+  const tech = document.querySelector<HTMLDetailsElement>('#technical');
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open-tech]')) {
+    link.addEventListener('click', (event) => {
+      if (!tech || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      tech.open = true;
+      tech.scrollIntoView();
+      tech.querySelector('summary')?.focus({ preventScroll: true });
+    });
+  }
   const status = document.querySelector<HTMLElement>('[data-copy-status]');
   for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
     if (!navigator.clipboard) continue;

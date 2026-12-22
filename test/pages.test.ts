@@ -6,6 +6,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Contents } from '../src/lib/api.js';
 
 /**
  * Runs the built site (dist/) against a fake API, then checks the HTML
@@ -79,7 +80,7 @@ const version = (v: string, blocked = false) => ({
   findingCount: blocked ? 1 : 0,
   indexedAt: '2026-11-10T10:00:00.000Z',
 });
-const CONTENTS = {
+const CONTENTS: Contents = {
   skills: [{ name: 'review', description: 'Relit une modification.', files: ['SKILL.md'] }],
   agents: ['reviewer'],
   commands: ['summarize'],
@@ -87,6 +88,10 @@ const CONTENTS = {
   hooks: [{ name: 'notify', events: ['Stop'] }],
   mcpServers: [{ name: 'tracker', transport: 'stdio', command: 'npx', args: ['-y', '@acme/tracker'] }],
 };
+/** Files of the second package, which a test adds a script to. */
+const DETAIL_2_FILES = [
+  { path: '.apm/agents/a.agent.md', size: 10, sha256: 'e'.repeat(64), hasContent: true },
+];
 const DETAIL = {
   ...version('1.2.0'),
   contents: CONTENTS,
@@ -358,7 +363,7 @@ function mockApi(): Promise<Server> {
       return send(200, {
         ...version('main', true),
         contents: { skills: [], agents: ['a'], commands: [], instructions: [], hooks: [], mcpServers: [] },
-        files: [{ path: '.apm/agents/a.agent.md', size: 10, sha256: 'e'.repeat(64), hasContent: true }],
+        files: DETAIL_2_FILES,
         findings: [
           {
             ruleId: 'AHUB-U001',
@@ -697,10 +702,9 @@ describe('page paquet', () => {
     expect(doc.getElementById('cmd-terminal')!.textContent).toBe('ahub add acme/code-review#v1.2.0');
     expect(doc.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
     // The app comes first; the plugins not yet in their tool's marketplace say so and point to it.
-    expect(doc.querySelector('.install-option')!.getAttribute('data-option')).toBe('app');
-    expect(text(doc.querySelector('.install-option[data-option="app"] .app-steps'))).toContain(
-      'Ouvrez code-review depuis cette page',
-    );
+    expect(text(doc.querySelector('.install h2 + *'))).toContain('Avec l’application Agenteca');
+    expect(text(doc.querySelector('.other-ways summary'))).toBe('Autres façons d’installer');
+    expect(doc.querySelectorAll('.other-ways .install-option')).toHaveLength(3);
     // A link opens the package in the app; the download comes first until the visitor has the app.
     const app = doc.querySelector('[data-app-actions]')!;
     expect([...app.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
@@ -721,10 +725,52 @@ describe('page paquet', () => {
     expect(doc.querySelector('.prose a')!.getAttribute('href')).toBe(
       '/packages/1?tab=files&file=.apm%2Fskills%2Freview%2FSKILL.md#tabs',
     );
-    expect(doc.querySelector('.tabs a[aria-current="page"]')!.textContent!.trim()).toBe('Présentation');
-    expect(text(doc.querySelector('.facts'))).toContain('acme/code-review');
+    // The author's text and the technical information are in the page, folded.
+    expect(doc.querySelector('#readme')!.hasAttribute('open')).toBe(false);
+    const tech = doc.querySelector('#technical')!;
+    expect(tech.hasAttribute('open')).toBe(false);
+    expect(text(tech.querySelector('h2'))).toBe('Informations techniques');
+    expect(doc.querySelector('.tabs a[aria-current="page"]')!.textContent!.trim()).toBe('Provenance');
+    expect(text(tech.querySelector('.kv'))).toContain('acme/code-review');
     expect(doc.querySelector('a[href="https://github.com/acme/code-review/tree/v1.2.0"]')).not.toBeNull();
     expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('keeps the revision, the fingerprint and the repository out of the plain part, and gives them whole', async () => {
+    const { doc, dom } = await page('/packages/1?tab=origin');
+    const tech = doc.querySelector('#technical')!;
+    expect(tech.hasAttribute('open')).toBe(true);
+    const { commit, treeSha256 } = DETAIL;
+    expect(
+      tech.querySelector(`a[href="https://github.com/acme/code-review/commit/${commit}"]`)!.textContent,
+    ).toBe(commit);
+    expect(text(tech.querySelector('.kv'))).toContain(treeSha256);
+    expect(doc.getElementById('cmd-check')!.textContent).toBe('ahub add acme/code-review#v1.2.0 --dry-run');
+    tech.remove();
+    expect(text(doc.querySelector('main'))).not.toContain(commit!.slice(0, 7));
+    expect(text(doc.querySelector('main'))).not.toContain('sha256');
+    expect(await a11y(dom)).toEqual([]);
+    // An address with a file opens on it; any other tab leaves the technical part folded.
+    const open = async (query: string) =>
+      (await page(`/packages/1?${query}`)).doc.querySelector('#technical')!.hasAttribute('open');
+    expect(await open('file=.apm%2Fskills%2Freview%2FSKILL.md')).toBe(true);
+    expect(await open('tab=reviews')).toBe(false);
+    expect(await open('tab=readme')).toBe(false);
+  });
+
+  it('says at the top what runs and what the check found', async () => {
+    const chips = async (path: string) =>
+      [...(await page(path)).doc.querySelectorAll('.trust li')].map((li) => text(li));
+    expect(await chips('/packages/1')).toEqual(
+      expect.arrayContaining([
+        '✓ Contrôlée à chaque version',
+        '! Peut lancer 2 programmes',
+        'Gratuite et open source',
+      ]),
+    );
+    const two = await chips('/packages/2');
+    expect(two[0]).toBe('! Bloquée par le contrôle');
+    expect(two).not.toContain('✓ Contrôlée à chaque version');
   });
 
   it('lists the files and shows one, escaped', async () => {
@@ -920,7 +966,7 @@ describe('claiming a package', () => {
   it('offers the authors of the repository to claim a package someone else listed', async () => {
     const anonymous = await page('/packages/1');
     const line = anonymous.doc.querySelector('.claim-line');
-    expect(text(line)).toContain('C’est votre dépôt ?');
+    expect(text(anonymous.doc.getElementById('claim-title'))).toBe('C’est votre dépôt ?');
     expect(line?.querySelector('a[href="/auth/github?next=%2Fpackages%2F1"]')).not.toBeNull();
 
     writes.length = 0;
@@ -1134,16 +1180,46 @@ describe('ratings, reviews and collections', () => {
     expect((await page('/collections/BAD%20slug')).status).toBe(404);
   });
 
-  it('sums the package up in plain words', async () => {
+  it('says in plain words what the package adds and whether it is safe', async () => {
     const { doc } = await page('/packages/1');
+    expect([...doc.querySelectorAll('.adds strong')].map((k) => text(k))).toEqual([
+      '1 compétence',
+      '1 agent',
+      '1 commande',
+      '1 instruction',
+      '1 automatisme',
+      '1 serveur MCP',
+    ]);
     const plain = doc.querySelector('.plain')!;
-    expect(text(plain.querySelector('h2'))).toBe('En bref');
-    expect(text(plain)).toContain(
-      'Il ajoute 1 skill, 1 agent, 1 commande, 1 instruction, 1 automatisme et 1 serveur MCP à votre assistant.',
-    );
-    expect(text(plain)).toContain('Il peut lancer 2 programmes sur votre ordinateur.');
+    expect(text(plain.querySelector('h2'))).toBe('Est-ce sûr ?');
+    expect(text(plain)).toContain('Elle peut lancer 2 programmes sur votre ordinateur.');
     const two = await page('/packages/2');
-    expect(text(two.doc.querySelector('.plain'))).toContain('Il n’apporte que du texte');
+    expect(text(two.doc.querySelector('.plain'))).toContain('Elle n’apporte que du texte');
+    // A remote MCP server is an online service, not a program on the computer.
+    CONTENTS.mcpServers.push({ name: 'notion', transport: 'http', url: 'https://mcp.notion.com/mcp' });
+    try {
+      const remote = await page('/packages/1?tab=security');
+      expect(text(remote.doc.querySelector('.plain'))).toContain('Elle peut lancer 2 programmes');
+      expect(text(remote.doc.querySelector('.plain'))).toContain(
+        'Elle relie votre assistant à 1 service en ligne.',
+      );
+      expect(text(remote.doc.querySelector('.trust'))).toContain('Se connecte à 1 service en ligne');
+      expect(text(remote.doc.querySelector('.exec-list'))).toContain('https://mcp.notion.com/mcp');
+    } finally {
+      CONTENTS.mcpServers.pop();
+    }
+    // With scripts, it does not claim to be text only: the assistant may run them.
+    DETAIL_2_FILES.push({ path: 'scripts/fill.py', size: 5, sha256: 'f'.repeat(64), hasContent: true });
+    try {
+      const scripts = await page('/packages/2');
+      expect(text(scripts.doc.querySelector('.adds'))).toContain('1 script');
+      expect(text(scripts.doc.querySelector('.plain'))).toContain(
+        'Rien ne s’exécute pendant l’installation.',
+      );
+      expect(text(scripts.doc.querySelector('.plain'))).not.toContain('Elle n’apporte que du texte');
+    } finally {
+      DETAIL_2_FILES.pop();
+    }
   });
 
   it('lists the reviews, as text, and lets a signed-in visitor rate the package', async () => {
