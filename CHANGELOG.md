@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- The home page comes alive on a first visit: slow lights and a faint grid behind its band, a glowing search field, and next to the title a conversation that shows what a skill changes, for five trades (legal, marketing, data, HR, development), each marked as an example. The scenes can be chosen and paused; without JavaScript the first one shows complete, and nothing moves when the system asks for less motion. Below, « One installation, all your tools » draws an extension sending its files to the 16 tools, next to the three steps of an installation. The featured cards light up under the pointer. A search shows none of this and goes straight to its results.
 - The maintainer of an extension sees on its page a « Quality of the entry » card: a score ring, what to improve with how, what is already met, and the Markdown of a badge for the README of the repository, ready to copy. « My extensions » shows the score of each one. `AGENTECA_PUBLIC_API_URL` gives the address of the badge when the API is not served on the site's own address.
 - A package that no tool can install anything from says so where its tools are listed, instead of an empty list.
 - The publish page explains how to publish from the command line (`ahub login`, then `ahub publish`) and from an assistant through the Agenteca MCP server.

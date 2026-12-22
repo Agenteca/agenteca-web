@@ -2,6 +2,8 @@
 import CollectionIcon from '../components/CollectionIcon.astro';
 import FeatureCard from '../components/FeatureCard.astro';
 import PackageCard from '../components/PackageCard.astro';
+import ToolFan from '../components/ToolFan.astro';
+import UseCaseScenes from '../components/UseCaseScenes.astro';
 import Base from '../layouts/Base.astro';
 import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, type Tool, TOOLS } from '../lib/api';
 import { collectionText, failureSentence, iconGradient, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
@@ -56,6 +58,8 @@ const mainTools: Tool[] =
 const rowTools: Tool[] = tool && !mainTools.includes(tool) ? [...mainTools, tool] : mainTools;
 const moreTools = TOOLS.filter((name) => !rowTools.includes(name));
 const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(name ? { tool: name } : {}), ...(tag ? { tag } : {}), sort })}`;
+// The scenes and the drawing are for a first visit; a search goes straight to its results.
+const showcase = !filtered && page === 1;
 const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0}"', [usageLabel(tag, i18n)]) : t('All extensions');
 ---
 
@@ -65,60 +69,63 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
   hero
   current="explore"
 >
-  <section class="hero wrap" slot="band" aria-labelledby="hero-title">
-    <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own skill without code, and share it')}</a>
-    <h1 id="hero-title">
-      <Fragment set:html={t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
-    </h1>
-    <p class="lead">
-      {t('Skills, agents, commands and MCP servers for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Checked at every version, installed only after you agree.')}
-    </p>
-    <form class="big-search" method="get" action="/" role="search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m20 20-3.5-3.5"></path>
-      </svg>
-      <label class="visually-hidden" for="q">{t('What are you looking for?')}</label>
-      <input type="search" id="q" name="q" value={q} maxlength="200" placeholder={t('What do you want to automate?')} autocomplete="off" />
-      {tool && <input type="hidden" name="tool" value={tool} />}
-      <button class="button" type="submit">{t('Search')}</button>
-    </form>
-    <nav aria-label={t('Compatible with')}>
-      <ul class="tool-picker">
-        <li>
-          <a href={toolLink()} aria-current={!tool ? 'true' : undefined}>
-            {t('All')} <span class="count">{total}</span>
-          </a>
-        </li>
-        {
-          rowTools.map((name) => (
-            <li>
-              <a href={toolLink(name)} aria-current={tool === name ? 'true' : undefined}>
-                <span class={`dot ${name}`} aria-hidden="true" />
-                {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
-              </a>
-            </li>
-          ))
-        }
-        <li class="more-tools">
-          <details data-more-tools>
-            <summary>
-              {t('More tools')} <span class="count">{moreTools.length}</span>
-            </summary>
-            <ul>
-              {moreTools.map((name) => (
-                <li>
-                  <a href={toolLink(name)}>
-                    <span class={`dot ${name}`} aria-hidden="true" />
-                    {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </li>
-      </ul>
-    </nav>
+  <section class:list={['hero wrap', { 'hero-split': showcase }]} slot="band" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own skill without code, and share it')}</a>
+      <h1 id="hero-title">
+        <Fragment set:html={t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
+      </h1>
+      <p class="lead">
+        {t('Skills, agents, commands and MCP servers for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Checked at every version, installed only after you agree.')}
+      </p>
+      <form class="big-search" method="get" action="/" role="search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <label class="visually-hidden" for="q">{t('What are you looking for?')}</label>
+        <input type="search" id="q" name="q" value={q} maxlength="200" placeholder={t('What do you want to automate?')} autocomplete="off" />
+        {tool && <input type="hidden" name="tool" value={tool} />}
+        <button class="button" type="submit">{t('Search')}</button>
+      </form>
+      <nav aria-label={t('Compatible with')}>
+        <ul class="tool-picker">
+          <li>
+            <a href={toolLink()} aria-current={!tool ? 'true' : undefined}>
+              {t('All')} <span class="count">{total}</span>
+            </a>
+          </li>
+          {
+            rowTools.map((name) => (
+              <li>
+                <a href={toolLink(name)} aria-current={tool === name ? 'true' : undefined}>
+                  <span class={`dot ${name}`} aria-hidden="true" />
+                  {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
+                </a>
+              </li>
+            ))
+          }
+          <li class="more-tools">
+            <details data-more-tools>
+              <summary>
+                {t('More tools')} <span class="count">{moreTools.length}</span>
+              </summary>
+              <ul>
+                {moreTools.map((name) => (
+                  <li>
+                    <a href={toolLink(name)}>
+                      <span class={`dot ${name}`} aria-hidden="true" />
+                      {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    {showcase && <UseCaseScenes />}
   </section>
 
   <div class="wrap">
@@ -132,6 +139,8 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
         </div>
       )
     }
+
+    {showcase && !failure && <ToolFan />}
 
     {
       featured.length > 0 && (
@@ -293,6 +302,14 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
         more.open = false;
         more.querySelector('summary')?.focus();
       }
+    });
+  }
+  // A light follows the pointer on the featured cards.
+  for (const card of document.querySelectorAll<HTMLElement>('.feature-card')) {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--x', `${e.clientX - r.left}px`);
+      card.style.setProperty('--y', `${e.clientY - r.top}px`);
     });
   }
   // Progressive enhancement: the sort applies as soon as it is chosen.

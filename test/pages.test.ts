@@ -533,6 +533,35 @@ describe('search engines', () => {
 });
 
 describe('page catalogue', () => {
+  it('shows use-case scenes and the drawing of the tools on a first visit, not on a search', async () => {
+    const { doc, dom } = await page('/');
+    const scenes = doc.querySelector('[data-scenes]')!;
+    expect([...scenes.querySelectorAll('[role="tab"]')].map((b) => text(b))).toEqual([
+      'Juridique',
+      'Marketing',
+      'Données',
+      'RH',
+      'Développement',
+    ]);
+    // Without JavaScript, the first scene shows complete, marked as an example.
+    expect(text(scenes.querySelector('.msg.user'))).toBe(
+      'Relis ce contrat de prestation et dis-moi quelles clauses posent problème pour nous.',
+    );
+    expect(text(scenes.querySelector('.using'))).toBe('Utilise la compétence legal');
+    expect(scenes.querySelectorAll('.msg.bot li')).toHaveLength(3);
+    expect(text(scenes.querySelector('.scene-foot small'))).toContain('Exemple');
+    expect(scenes.querySelector('[data-cta]')!.getAttribute('href')).toBe('/?q=legal#results');
+    expect(scenes.querySelectorAll('template[data-scene]')).toHaveLength(5);
+    const fan = doc.querySelector('.fan svg')!;
+    expect(fan.getAttribute('aria-label')).toBe('Une extension au centre, reliée aux 16 outils compatibles');
+    expect(fan.querySelectorAll('.fan-node')).toHaveLength(16);
+    expect(await a11y(dom)).toEqual([]);
+
+    const search = await page('/?q=code');
+    expect(search.doc.querySelector('[data-scenes]')).toBeNull();
+    expect(search.doc.querySelector('.fan')).toBeNull();
+  });
+
   it('shows the search, the tools, the featured packages and the catalog, usable without JavaScript', async () => {
     const { status, doc, dom } = await page('/');
     expect(status).toBe(200);

@@ -1,0 +1,83 @@
+---
+/**
+ * "One installation, all your tools": an extension at the centre, its files travelling to every
+ * supported tool, next to the three steps of an installation. The drawing is computed here: no
+ * script, and the pulses stop when the system asks for less motion.
+ */
+import { TOOLS } from '../lib/api';
+import { TOOL_LABELS } from '../lib/format';
+
+const { t } = Astro.locals.i18n;
+const cx = 320;
+const cy = 200;
+const rays = TOOLS.map((tool, i) => {
+  const angle = ((-90 + (360 / TOOLS.length) * i) * Math.PI) / 180;
+  const x = cx + Math.cos(angle) * 250;
+  const y = cy + Math.sin(angle) * 160;
+  const qx = (cx + x) / 2 + Math.sin(angle) * 30;
+  const qy = (cy + y) / 2 - Math.cos(angle) * 30;
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return {
+    tool,
+    label: TOOL_LABELS[tool],
+    d: `M${cx},${cy} Q${r(qx)},${r(qy)} ${r(x)},${r(y)}`,
+    x: r(x),
+    y: r(y),
+    ly: r(y + (Math.sin(angle) >= 0 ? 22 : -14)),
+    delay: `${((i * 0.37) % 3.2).toFixed(2)}s`,
+  };
+});
+---
+
+<section class="section fan-section" aria-labelledby="fan-title">
+  <div class="section-head centered">
+    <div>
+      <h2 id="fan-title">{t('One installation, all your tools')}</h2>
+      <p>
+        {t('The skill reaches every assistant you use, in the folder it reads. Nothing is written before you have seen the list of files.')}
+      </p>
+    </div>
+  </div>
+  <div class="fan">
+    <svg viewBox="0 0 640 400" role="img" aria-label={t('An extension at the centre, linked to the {0} compatible tools', [TOOLS.length])}>
+      {
+        rays.map((ray) => (
+          <>
+            <path d={ray.d} class="fan-ray" />
+            <path d={ray.d} class="fan-pulse" pathLength="410" style={`animation-delay:${ray.delay}`} />
+            <circle cx={ray.x} cy={ray.y} r="7" class="fan-node" style={`fill:var(--${ray.tool})`} />
+            <text x={ray.x} y={ray.ly} text-anchor="middle" class="fan-label">
+              {ray.label}
+            </text>
+          </>
+        ))
+      }
+      <circle cx={cx} cy={cy} r="46" class="fan-glow" />
+      <circle cx={cx} cy={cy} r="34" class="fan-core" />
+      <text x={cx} y={cy + 5} text-anchor="middle" class="fan-core-label">pdf</text>
+    </svg>
+    <ol class="fan-steps">
+      <li>
+        <span class="n" aria-hidden="true">1</span>
+        <div>
+          <b>{t('Choose')}</b>
+          <span>{t('Search by need: "summarize a contract", "review my code", "prepare a spreadsheet".')}</span>
+        </div>
+      </li>
+      <li>
+        <span class="n" aria-hidden="true">2</span>
+        <div>
+          <b>{t('Read the plan')}</b>
+          <span>{t('Agenteca shows every file added and what the skill can run. The security check is already done.')}</span>
+        </div>
+      </li>
+      <li>
+        <span class="n" aria-hidden="true">3</span>
+        <div>
+          <b>{t('Ask')}</b>
+          <span>{t('Your assistant uses it on its own when a request calls for it. You remove it in one step.')}</span>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>

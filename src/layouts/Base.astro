@@ -142,6 +142,18 @@ const nav = [
   <body>
     <a class="skip-link" href="#content">{t('Skip to content')}</a>
     <div class:list={['topband', { 'hero-band': hero }]}>
+      {
+        hero && (
+          <>
+            <div class="aurora" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <div class="hero-grid" aria-hidden="true" />
+          </>
+        )
+      }
       <header class="wrap bar">
         <a class="logo" href="/"><img class="mark" src="/icon.svg" alt="" width="30" height="30" />Agenteca</a>
         <nav class="site-nav" aria-label={t('Main menu')}>

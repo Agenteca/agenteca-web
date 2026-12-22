@@ -1,0 +1,233 @@
+---
+/**
+ * A conversation that shows what a skill changes, one trade after another: the request, the skill the
+ * assistant picks, the answer. Each scene is marked as an example. Without JavaScript, the first scene
+ * shows complete; with it, the scenes play in turn, can be chosen, and pause on request. When the
+ * system asks for less motion, each scene shows at once and nothing moves on its own.
+ */
+const { t } = Astro.locals.i18n;
+
+const scenes = [
+  {
+    trade: t('Legal'),
+    skill: 'legal',
+    ask: t('Read this service contract and tell me which clauses are a problem for us.'),
+    answer: t('Three points to negotiate before signing:'),
+    points: [
+      t("Article 7 — termination: 6 months' notice, with no compensation for you."),
+      t('Article 11 — liability capped at 10% of the amount.'),
+      t('Article 14 — disputes judged abroad: propose a court in your own country.'),
+    ],
+  },
+  {
+    trade: t('Marketing'),
+    skill: 'marketing',
+    ask: t("Prepare the launch campaign for our new offer, in the brand's voice."),
+    answer: t('Here is a two-week plan:'),
+    points: [
+      t('A key message and three hooks to test.'),
+      t('4 LinkedIn posts, 2 newsletters, 1 landing page.'),
+      t('The indicators to follow each week.'),
+    ],
+  },
+  {
+    trade: t('Data'),
+    skill: 'xlsx',
+    ask: t('Here is the sales export: summarize it by region with a chart.'),
+    answer: t('File sales-summary.xlsx created:'),
+    points: [
+      t('"Summary" sheet: 4 regions, total and trend.'),
+      t('Bar chart, ready to paste into a presentation.'),
+      t('To check: the West region doubles in March.'),
+    ],
+  },
+  {
+    trade: t('HR'),
+    skill: 'human-resources',
+    ask: t('A developer joins on Monday: prepare her onboarding.'),
+    answer: t('Plan for her first week:'),
+    points: [
+      t('Monday: access, equipment and meeting the team.'),
+      t('Wednesday: check-in with her mentor and a first simple ticket.'),
+      t('Friday: review of the week and goals for the month.'),
+    ],
+  },
+  {
+    trade: t('Development'),
+    skill: 'code-review',
+    ask: t('Review my pull request before I merge it.'),
+    answer: t('Two problems to fix before merging:'),
+    points: [
+      t('An SQL query built by hand: risk of injection.'),
+      t('No test for the case of an empty cart.'),
+      t('The rest is clear: consistent naming, no dead code.'),
+    ],
+  },
+];
+const uses = (skill: string) => t('Uses the skill {0}', [`<b>${skill}</b>`]);
+const see = (skill: string) => t('See the {0} extension', [skill]);
+const first = scenes[0]!;
+---
+
+<div class="scene" data-scenes aria-label={t('Examples of what a skill changes')} role="group">
+  <div class="scene-top">
+    <div class="scene-trades" role="tablist" aria-label={t('Jobs')}>
+      {
+        scenes.map((s, i) => (
+          <button
+            class="scene-trade"
+            type="button"
+            role="tab"
+            id={`scene-trade-${i}`}
+            aria-controls="scene-chat"
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            data-index={i}
+          >
+            {s.trade}
+          </button>
+        ))
+      }
+    </div>
+    <button
+      class="scene-pause"
+      type="button"
+      hidden
+      data-pause
+      data-label-pause={t('Pause the animation')}
+      data-label-play={t('Resume the animation')}
+      aria-label={t('Pause the animation')}
+    >
+      <span aria-hidden="true">❚❚</span>
+    </button>
+  </div>
+  <div class="scene-chat" id="scene-chat" role="tabpanel" aria-labelledby="scene-trade-0" data-chat>
+    <div class="msg user">{first.ask}</div>
+    <div class="using"><span class="spark" aria-hidden="true"></span><Fragment set:html={uses(first.skill)} /></div>
+    <div class="msg bot">
+      {first.answer}
+      <ul>{first.points.map((p) => <li class="shown">{p}</li>)}</ul>
+    </div>
+  </div>
+  <div class="scene-foot">
+    <small>{t('Example: the answer depends on your assistant and your documents.')}</small>
+    <a class="button scene-cta shown" href={`/?q=${first.skill}#results`} data-cta>{see(first.skill)}</a>
+  </div>
+  {
+    scenes.map((s) => (
+      <template data-scene data-skill={s.skill} data-see={see(s.skill)}>
+        <div class="msg user">{s.ask}</div>
+        <div class="using">
+          <span class="spark" aria-hidden="true" />
+          <Fragment set:html={uses(s.skill)} />
+        </div>
+        <div class="msg bot">
+          {s.answer}
+          <ul>
+            {s.points.map((p) => (
+              <li>{p}</li>
+            ))}
+          </ul>
+        </div>
+      </template>
+    ))
+  }
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-scenes]');
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const scenes = [...root.querySelectorAll<HTMLTemplateElement>('template[data-scene]')];
+    const chat = root.querySelector<HTMLElement>('[data-chat]')!;
+    const cta = root.querySelector<HTMLAnchorElement>('[data-cta]')!;
+    const pause = root.querySelector<HTMLButtonElement>('[data-pause]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let index = 0;
+    let playing = !reduce;
+    let run = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = (ms: number) => new Promise<void>((r) => (timer = setTimeout(r, reduce ? 0 : ms)));
+
+    const updatePause = () => {
+      pause.hidden = reduce;
+      pause.firstElementChild!.textContent = playing ? '❚❚' : '▶';
+      pause.setAttribute('aria-label', (playing ? pause.dataset.labelPause : pause.dataset.labelPlay) ?? '');
+    };
+
+    const show = async (i: number) => {
+      const me = ++run;
+      clearTimeout(timer);
+      index = i;
+      tabs.forEach((tab, k) => {
+        tab.setAttribute('aria-selected', String(k === i));
+        tab.tabIndex = k === i ? 0 : -1;
+      });
+      chat.setAttribute('aria-labelledby', tabs[i]!.id);
+      const template = scenes[i]!;
+      const parts = template.content.cloneNode(true) as DocumentFragment;
+      const [user, using, bot] = [...parts.children] as HTMLElement[];
+      const askText = user!.textContent ?? '';
+      chat.replaceChildren();
+      cta.classList.remove('shown');
+      cta.href = `/?q=${encodeURIComponent(template.dataset.skill ?? '')}#results`;
+      cta.textContent = template.dataset.see ?? '';
+      chat.append(user!);
+      if (!reduce) {
+        user!.textContent = '';
+        user!.classList.add('caret');
+        for (const ch of askText) {
+          if (me !== run) return;
+          user!.textContent += ch;
+          await wait(16);
+        }
+        user!.classList.remove('caret');
+      }
+      await wait(350);
+      if (me !== run) return;
+      chat.append(using!);
+      await wait(1100);
+      if (me !== run) return;
+      chat.append(bot!);
+      for (const li of bot!.querySelectorAll('li')) {
+        await wait(260);
+        if (me !== run) return;
+        li.classList.add('shown');
+      }
+      cta.classList.add('shown');
+      await wait(4200);
+      if (me !== run || !playing) return;
+      void show((i + 1) % scenes.length);
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => {
+        playing = false;
+        updatePause();
+        void show(i);
+      });
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const next = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[next]!.focus();
+        tabs[next]!.click();
+      });
+    });
+    pause.addEventListener('click', () => {
+      playing = !playing;
+      updatePause();
+      if (playing) void show((index + 1) % scenes.length);
+    });
+    updatePause();
+    // Played only when the visitor can see it, so that a page left in the background stays quiet.
+    if (!reduce) {
+      const seen = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          seen.disconnect();
+          void show(0);
+        }
+      });
+      seen.observe(root);
+    }
+  }
+</script>
