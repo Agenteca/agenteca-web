@@ -1,6 +1,7 @@
 ---
 import { cachedProviders } from '../lib/api';
 import { HTML_LANG, LOCALE_NAMES, LOCALES } from '../lib/i18n';
+import { SELECTION_MAX } from '../lib/selection';
 import { signInHref, siteUrl } from '../lib/session';
 import '../styles/global.css';
 
@@ -11,7 +12,7 @@ interface Props {
   hero?: boolean;
   current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'moderation' | 'privacy' | 'legal' | 'terms';
 }
-const { t, locale } = Astro.locals.i18n;
+const { t, plural, locale } = Astro.locals.i18n;
 const { user, theme } = Astro.locals;
 const {
   title,
@@ -84,7 +85,9 @@ const noindex =
   Astro.url.searchParams.has('q') ||
   // A tab or a file of an extension: copies of its repository, not pages of their own.
   Astro.url.searchParams.has('tab') ||
-  Astro.url.searchParams.has('file');
+  Astro.url.searchParams.has('file') ||
+  // Made by a visitor, all in its address.
+  Astro.url.pathname === '/selection';
 const verificationToken = process.env.AGENTECA_GOOGLE_SITE_VERIFICATION?.trim() ?? '';
 /** Google Search Console: the token of the meta tag method, when it is set. */
 const verification = /^[A-Za-z0-9_-]{10,100}$/.test(verificationToken) ? verificationToken : undefined;
@@ -262,6 +265,15 @@ const nav = [
         </nav>
       </div>
     </footer>
+    <aside class="selection-bar" hidden data-selection-bar data-one={plural(1, '{0} extension chosen|{0} extensions chosen')} data-many={plural(2, '{0} extension chosen|{0} extensions chosen')} aria-label={t('Your selection')}>
+      <span data-selection-count></span>
+      <a class="button small" href="/selection" data-selection-link>{t('Install or share')}</a>
+      <button class="link-button" type="button" data-selection-clear>{t('Empty')}</button>
+    </aside>
+    <p class="visually-hidden" role="status" aria-live="polite" data-selection-status data-full={t('A selection holds {0} extensions at most.', [SELECTION_MAX])}></p>
+    <script>
+      import '../scripts/selection';
+    </script>
     <script is:inline>
       // Theme switch: remembered in a cookie so that the next page is drawn in the same theme.
       (() => {

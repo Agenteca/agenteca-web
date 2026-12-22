@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- Selections: the + button of each extension (cards, and « Add to my selection » on its page) puts it in a selection kept in the visitor's browser. `/selection` installs them in one go, in the desktop app (0.5.0 and later) or with one `ahub add` command, and gives a link to share, with an optional name. The link holds the whole list: no account, and nothing kept by the catalog. The page says that the list comes from the person who shares it, is not for search engines, and works without JavaScript. The page of a collection has « Install the whole collection ».
+
 - « Open in the app » next to « Download the app » on the page of an extension: an `agenteca://` link that opens it in the desktop app (0.4.2 and later). Once the visitor has the app (opened from the site, or downloaded), « Open » comes first; when nothing opens, the page says why. The Install block breathes: full-width buttons, the steps in their own box.
 
 - « What you can ask it » on the page of an extension: examples of requests it answers, in the language of the page, each ready to copy, under the summary.

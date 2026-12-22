@@ -1,8 +1,10 @@
 ---
 import CollectionIcon from '../../components/CollectionIcon.astro';
+import InstallAll from '../../components/InstallAll.astro';
 import PackageCard from '../../components/PackageCard.astro';
 import Base from '../../layouts/Base.astro';
 import { api, ApiError, type CollectionDetail, type PackagePage, parseSort, SORTS } from '../../lib/api';
+import { SELECTION_MAX } from '../../lib/selection';
 import { collectionText, failureSentence, iconGradient, parsePage, sortLabel } from '../../lib/format';
 
 const i18n = Astro.locals.i18n;
@@ -73,6 +75,14 @@ const link = (p: number) => {
                 {text.description && <p class="lead">{text.description}</p>}
               </div>
             </div>
+            {pageCount === 1 && result.items.length > 1 && result.items.length <= SELECTION_MAX && (
+              <details class="install-all">
+                <summary class="button">{t('Install the whole collection')}</summary>
+                <div class="panel install">
+                  <InstallAll packages={result.items} />
+                </div>
+              </details>
+            )}
           </div>
         </section>
         <div class="wrap">

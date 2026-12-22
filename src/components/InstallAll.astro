@@ -1,0 +1,62 @@
+---
+import type { PackageItem } from '../lib/api';
+import { appLink, installAllCommand } from '../lib/selection';
+
+/** Installs several extensions at once: in the app, or with one command. */
+interface Props {
+  packages: PackageItem[];
+}
+const { t } = Astro.locals.i18n;
+const { packages } = Astro.props;
+const link = appLink(packages);
+---
+
+<div class="install-app">
+  <p class="hint app-intro">
+    {t('With the Agenteca app, on Windows and Linux: you untick what you do not want, you see the list of files, then you approve once.')}
+  </p>
+  <div class="app-actions" data-app-actions>
+    <a class="button" href="/download" data-app-download>{t('Download the app')}</a>
+    {
+      link && (
+        <a class="button secondary" href={link} data-app-open>
+          {packages.length === 1 ? t('Open in the app') : t('Open them all in the app')}
+        </a>
+      )
+    }
+  </div>
+  {
+    link && (
+      <>
+        <p class="hint app-missing" data-app-missing hidden role="status">
+          {t('Nothing opened? The app is not installed yet, or is older than version 0.5.0: download it.')}
+        </p>
+        <p class="hint app-then" data-app-then>
+          {t('Once the app is installed, come back here to open them in it.')}
+        </p>
+      </>
+    )
+  }
+</div>
+<div class="install-terminal">
+  <h3>{t('Or in a terminal')}</h3>
+  <div class="command">
+    <code id="cmd-all">{installAllCommand(packages)}</code>
+    <button class="copy" type="button" data-copy="cmd-all" hidden>{t('Copy')}</button>
+  </div>
+  <p class="hint">
+    <Fragment
+      set:html={t('With the {0} command line, at the root of your project. Add {1} to see the plan without writing anything.', [
+        '<code>ahub</code>',
+        '<code>--dry-run</code>',
+      ])}
+    />
+  </p>
+</div>
+<p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')}></p>
+
+<script>
+  import { setUpAppLinks, setUpCopyButtons } from '../scripts/install';
+  setUpAppLinks();
+  setUpCopyButtons();
+</script>

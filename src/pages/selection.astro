@@ -1,0 +1,169 @@
+---
+import InstallAll from '../components/InstallAll.astro';
+import PackageIcon from '../components/PackageIcon.astro';
+import ScanBadge from '../components/ScanBadge.astro';
+import ToolList from '../components/ToolList.astro';
+import Base from '../layouts/Base.astro';
+import { api, ApiError, type PackageItem } from '../lib/api';
+import { authorship, contentsLine, failureSentence } from '../lib/format';
+import { parseSelection, SELECTION_TITLE_MAX, selectionHref, selectionTitle } from '../lib/selection';
+import { siteUrl } from '../lib/session';
+
+/** Extensions chosen by a visitor, all in the address of the page: to install at once, or to share. */
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const ids = parseSelection(Astro.url.searchParams);
+const title = selectionTitle(Astro.url.searchParams);
+
+let packages: PackageItem[] = [];
+let failure: string | undefined;
+try {
+  const found = await Promise.all(
+    ids.map((id) =>
+      api.package(id, undefined, locale).catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 404) return undefined;
+        throw e;
+      }),
+    ),
+  );
+  packages = found.filter((p): p is PackageItem => p?.status === 'published');
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const missing = failure ? 0 : ids.length - packages.length;
+const kept = packages.map((p) => p.id);
+const without = (id: number) =>
+  selectionHref(
+    kept.filter((n) => n !== id),
+    title,
+  );
+const shareUrl = `${siteUrl(Astro.request)}${selectionHref(kept, title)}`;
+const heading = title
+  ? t('Selection “{0}”', [title])
+  : packages.length > 0
+    ? plural(packages.length, 'A selection of {0} extension|A selection of {0} extensions')
+    : t('Your selection');
+const names = packages.map((p) => p.name).join(', ');
+---
+
+<Base title={heading} description={names ? t('To install in one go: {0}', [names]) : undefined} current="explore">
+  <div class="wrap page-head" data-selection-page>
+    <h1>{heading}</h1>
+    {
+      packages.length > 0 ? (
+        <p>
+          {t('This list was put together by the person who shares its link, not by Agenteca. Open an extension to read what it does before installing it.')}
+        </p>
+      ) : (
+        !failure && <p>{t('Choose several extensions, then install them in one go or send them to a colleague with a single link.')}</p>
+      )
+    }
+  </div>
+  <div class="wrap">
+    {
+      failure && (
+        <div class="notice danger" role="alert">
+          <p>
+            {failure} {t('Try again in a moment.')}
+          </p>
+        </div>
+      )
+    }
+    {
+      missing > 0 && (
+        <div class="notice warning">
+          <p>{plural(missing, '{0} extension of this list is no longer in the catalog.|{0} extensions of this list are no longer in the catalog.')}</p>
+        </div>
+      )
+    }
+    {
+      !failure && packages.length === 0 && (
+        <div class="empty">
+          <p>{t('Nothing here yet. In the catalog, the + button of each extension adds it to your selection.')}</p>
+          <a class="button" href="/">
+            {t('Explore the catalog')}
+          </a>
+        </div>
+      )
+    }
+    {
+      packages.length > 0 && (
+        <div class="selection-body">
+          <section aria-label={t('Extensions of the selection')}>
+            <ul class="selection-list">
+              {packages.map((p) => (
+                <li class="selection-item">
+                  <PackageIcon name={p.name} />
+                  <div>
+                    <h2>
+                      <a href={`/packages/${p.id}`}>{p.name}</a>
+                    </h2>
+                    {authorship(p).author && <span class="by">@{authorship(p).author}</span>}
+                    <p>{p.description ?? t('No description.')}</p>
+                    <div class="selection-facts">
+                      <ScanBadge scan={p.scan} />
+                      <span>{contentsLine(p.contents, i18n)}</span>
+                      <ToolList tools={p.tools} label={t('Works with')} max={4} />
+                    </div>
+                  </div>
+                  <a class="selection-remove" href={without(p.id)} data-unselect={p.id} aria-label={t('Take {0} off the selection', [p.name])}>
+                    {t('Take off')}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p>
+              <a class="button secondary small" href="/" hidden data-selection-more={kept.join('-')}>
+                + {t('Add other extensions')}
+              </a>
+            </p>
+          </section>
+          <aside class="selection-side">
+            <section class="panel install" aria-labelledby="install-title">
+              <h2 id="install-title">{packages.length === 1 ? t('Install') : t('Install them all')}</h2>
+              <InstallAll packages={packages} />
+            </section>
+            <section class="panel install" aria-labelledby="share-title">
+              <h2 id="share-title">{t('Share this selection')}</h2>
+              <div class="command">
+                <input id="share-url" class="share-url" type="text" readonly value={shareUrl} aria-label={t('Link to this selection')} />
+                <button class="copy" type="button" data-copy="share-url" data-copied={t('Link copied.')} hidden>
+                  {t('Copy')}
+                </button>
+              </div>
+              <button class="button secondary small share-native" type="button" hidden data-share={shareUrl} data-share-title={heading}>
+                {t('Send the link…')}
+              </button>
+              <form class="share-title" method="get" action="/selection">
+                <input type="hidden" name="p" value={kept.join('-')} />
+                <label for="selection-title">{t('Name it (optional)')}</label>
+                <div>
+                  <input id="selection-title" class="select" name="title" maxlength={SELECTION_TITLE_MAX} value={title} placeholder={t('Tools of the marketing team')} />
+                  <button class="button secondary small" type="submit">
+                    {t('Update the link')}
+                  </button>
+                </div>
+              </form>
+              <p class="hint">{t('The list is in the link itself: Agenteca keeps no copy of it, and whoever has the link can read it.')}</p>
+            </section>
+          </aside>
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  // The share menu of the phone or the system, where there is one.
+  const button = document.querySelector<HTMLButtonElement>('[data-share]');
+  if (button && typeof navigator.share === 'function') {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      navigator.share({ title: button.dataset.shareTitle, url: button.dataset.share }).catch(() => undefined);
+    });
+  }
+  document
+    .querySelector<HTMLInputElement>('#share-url')
+    ?.addEventListener('focus', (e) => (e.target as HTMLInputElement).select());
+</script>

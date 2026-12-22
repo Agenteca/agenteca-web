@@ -1,0 +1,29 @@
+---
+/** Adds an extension to the selection kept in this browser; shown only when JavaScript runs. */
+interface Props {
+  id: number;
+  name: string;
+  /** Only a sign, on a card; its name is read by screen readers. */
+  compact?: boolean;
+}
+const { t } = Astro.locals.i18n;
+const { id, name, compact = false } = Astro.props;
+const off = t('Add to my selection');
+---
+
+{
+  compact ? (
+    <button class="select-button" type="button" hidden data-select={id} aria-pressed="false" aria-label={t('Add {0} to my selection', [name])} title={off}>
+      <span data-sign aria-hidden="true">
+        +
+      </span>
+    </button>
+  ) : (
+    <button class="button secondary small" type="button" hidden data-select={id} aria-pressed="false" data-on={t('In my selection')} data-off={off}>
+      <span data-sign aria-hidden="true">
+        +
+      </span>{' '}
+      <span data-label>{off}</span>
+    </button>
+  )
+}

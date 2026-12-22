@@ -6,6 +6,7 @@ import AskExamples from '../../components/AskExamples.astro';
 import PackageIcon from '../../components/PackageIcon.astro';
 import QualityPanel from '../../components/QualityPanel.astro';
 import RatingStars from '../../components/RatingStars.astro';
+import SelectButton from '../../components/SelectButton.astro';
 import ToolList from '../../components/ToolList.astro';
 import WhatItAdds from '../../components/WhatItAdds.astro';
 import Base from '../../layouts/Base.astro';
@@ -43,6 +44,7 @@ import {
   whatRuns,
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
+import { appLink as appLinkOf } from '../../lib/selection';
 import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -258,7 +260,7 @@ const reviewsLink = (page: number) => `${pageLink({ tab: 'reviews', reviews: pag
 const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 // The desktop app opens the package from this link (version 0.4.2 and later); the official catalog is "agenteca" in it.
-const appLink = pkg && pkg.catalog === 'default' ? `agenteca://open?${new URLSearchParams({ package: `${pkg.name}@agenteca` })}` : '';
+const appLink = pkg ? appLinkOf([pkg]) : undefined;
 // Where to get Agenteca for each way of installing: the plugins, the command line and the extensions.
 // The assistants install plugins from marketplaces added inside the tool itself: their commands.
 /**
@@ -666,6 +668,12 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   </p>
                 </div>
                 </details>
+                {pkg.status === 'published' && (
+                  <div class="select-row">
+                    <SelectButton id={pkg.id} name={pkg.name} />
+                    <p class="hint">{t('To install several extensions in one go, or share them with a single link.')}</p>
+                  </div>
+                )}
                 <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')} />
               </section>
             )}
@@ -1305,6 +1313,8 @@ const MCP_URL = 'https://agenteca.org/mcp';
 </Base>
 
 <script>
+  import { setUpAppLinks, setUpCopyButtons } from '../../scripts/install';
+
   // Progressive enhancement: install tabs and copy buttons. Without JavaScript, the other ways of
   // installing are shown one below the other and the commands stay selectable.
   const tabs = document.querySelector<HTMLElement>('[data-install-tabs]');
@@ -1354,42 +1364,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
       }
     });
   }
-  // The app: whoever has opened it from the site, or downloaded it, finds "Open in the app" first.
-  const appActions = document.querySelector<HTMLElement>('[data-app-actions]');
-  const appOpen = document.querySelector<HTMLAnchorElement>('[data-app-open]');
-  const appDownload = document.querySelector<HTMLAnchorElement>('[data-app-download]');
-  const remember = () => {
-    try {
-      localStorage.setItem('agenteca-app', '1');
-    } catch {
-      // not remembered
-    }
-  };
-  let hasApp = false;
-  try {
-    hasApp = localStorage.getItem('agenteca-app') === '1';
-  } catch {
-    // not remembered
-  }
-  if (appActions && appOpen && appDownload && hasApp) {
-    appActions.prepend(appOpen);
-    appOpen.classList.remove('secondary');
-    appDownload.classList.add('secondary');
-    document.querySelector<HTMLElement>('[data-app-then]')?.remove();
-  }
-  appDownload?.addEventListener('click', remember);
-  appOpen?.addEventListener('click', () => {
-    // When the app opens, the page loses the focus; if nothing happened, say why.
-    const missing = document.querySelector<HTMLElement>('[data-app-missing]');
-    let left = false;
-    const onBlur = () => (left = true);
-    window.addEventListener('blur', onBlur, { once: true });
-    setTimeout(() => {
-      window.removeEventListener('blur', onBlur);
-      if (left || document.hidden) remember();
-      else if (missing) missing.hidden = false;
-    }, 1500);
-  });
+  setUpAppLinks();
   // The technical information is already in the page: unfold it rather than load the page again.
   const tech = document.querySelector<HTMLDetailsElement>('#technical');
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open-tech]')) {
@@ -1401,22 +1376,5 @@ const MCP_URL = 'https://agenteca.org/mcp';
       tech.querySelector('summary')?.focus({ preventScroll: true });
     });
   }
-  const status = document.querySelector<HTMLElement>('[data-copy-status]');
-  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
-    if (!navigator.clipboard) continue;
-    const source = document.getElementById(button.dataset.copy ?? '');
-    if (!source) continue;
-    button.hidden = false;
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(source.textContent ?? '');
-        if (status) status.textContent = status.dataset.copied ?? '';
-        const label = button.textContent;
-        button.textContent = status?.dataset.copied ?? label;
-        setTimeout(() => (button.textContent = label), 1500);
-      } catch {
-        if (status) status.textContent = status.dataset.failed ?? '';
-      }
-    });
-  }
+  setUpCopyButtons();
 </script>

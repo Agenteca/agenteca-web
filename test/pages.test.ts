@@ -1197,6 +1197,16 @@ describe('ratings, reviews and collections', () => {
     expect((await page('/collections/BAD%20slug')).status).toBe(404);
   });
 
+  it('installs a whole collection at once', async () => {
+    const { doc } = await page('/collections/writing');
+    const all = doc.querySelector('.install-all')!;
+    expect(text(all.querySelector('summary'))).toBe('Installer toute la collection');
+    expect(all.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
+      'agenteca://open?package=code-review%40agenteca&package=piege%40agenteca',
+    );
+    expect(text(all.querySelector('#cmd-all'))).toBe('ahub add acme/code-review#v1.2.0 acme/piege');
+  });
+
   it('says in plain words what the package adds and whether it is safe', async () => {
     const { doc } = await page('/packages/1');
     expect([...doc.querySelectorAll('.adds strong')].map((k) => text(k))).toEqual([
@@ -1621,5 +1631,68 @@ describe('download page', () => {
         expect(res.headers.get('content-type')).toBe('image/webp');
       }
     }
+  });
+});
+
+describe('selections to install or share', () => {
+  it('shows the extensions of the link, installs them at once and gives the link to share', async () => {
+    const { status, doc, dom, html } = await page('/selection?p=2-1-1-999&title=%C3%89quipe+juridique');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Sélection « Équipe juridique »');
+    // In the order of the link, once each; the one that left the catalog is counted.
+    expect([...doc.querySelectorAll('.selection-item h2')].map(text)).toEqual(['piege', 'code-review']);
+    expect(text(doc.querySelector('.notice.warning'))).toBe(
+      '1 extension de cette liste n’est plus dans le catalogue.',
+    );
+    expect(text(doc.querySelector('.page-head p'))).toContain('pas par Agenteca');
+    expect(doc.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
+      'agenteca://open?package=piege%40agenteca&package=code-review%40agenteca',
+    );
+    expect(text(doc.querySelector('#cmd-all'))).toBe('ahub add acme/piege acme/code-review#v1.2.0');
+    expect(doc.querySelector('#share-url')!.getAttribute('value')).toBe(
+      `${base}/selection?p=2-1&title=%C3%89quipe+juridique`,
+    );
+    // Without JavaScript, a link takes an extension off.
+    expect(doc.querySelector('.selection-remove')!.getAttribute('href')).toBe(
+      '/selection?p=1&title=%C3%89quipe+juridique',
+    );
+    expect(doc.querySelector('meta[name="robots"]')!.getAttribute('content')).toBe('noindex, follow');
+    expect(html).not.toContain('rel="canonical"');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('explains how to make one when it is empty, and never shows an address as its title', async () => {
+    const { status, doc, dom } = await page('/selection?p=abc&title=Visit+evil.com');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Votre sélection');
+    expect(text(doc.querySelector('.empty'))).toContain('le bouton + de chaque extension');
+    expect(await a11y(dom)).toEqual([]);
+    const other = await page('/selection?p=1&title=%3Cb%3Ex%3C/b%3E');
+    expect(other.html).not.toContain('<b>x');
+  });
+
+  it('says when the catalog does not answer', async () => {
+    apiDown = true;
+    try {
+      const { status, doc } = await page('/selection?p=1');
+      expect(status).toBe(502);
+      expect(doc.querySelector('.notice.danger')).not.toBeNull();
+      expect(doc.querySelector('.empty')).toBeNull();
+    } finally {
+      apiDown = false;
+    }
+  });
+
+  it('has its buttons on the cards and on the page of an extension, shown by the script only', async () => {
+    const home = await page('/');
+    const button = home.doc.querySelector('.card [data-select="1"]')!;
+    expect(button.hasAttribute('hidden')).toBe(true);
+    expect(button.getAttribute('aria-label')).toBe('Ajouter code-review à ma sélection');
+    expect(home.doc.querySelector('[data-selection-bar]')!.hasAttribute('hidden')).toBe(true);
+    expect(home.doc.querySelector('[data-selection-bar]')!.getAttribute('data-many')).toBe(
+      '2 extensions choisies',
+    );
+    const one = await page('/packages/1');
+    expect(text(one.doc.querySelector('.install [data-select="1"]'))).toContain('Ajouter à ma sélection');
   });
 });

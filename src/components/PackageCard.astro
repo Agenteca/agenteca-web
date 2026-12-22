@@ -6,6 +6,7 @@ import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
 import RatingStars from './RatingStars.astro';
 import ScanBadge from './ScanBadge.astro';
+import SelectButton from './SelectButton.astro';
 import ToolList from './ToolList.astro';
 
 interface Props {
@@ -24,6 +25,7 @@ const { author } = authorship(pkg);
       <Heading><a href={`/packages/${pkg.id}`}>{pkg.name}</a></Heading>
       {author && <span class="by">@{author}</span>}
     </div>
+    {pkg.status === 'published' && <SelectButton id={pkg.id} name={pkg.name} compact />}
   </div>
   <p>{pkg.description ?? t('No description.')}</p>
   <ToolList tools={pkg.tools} label={t('Works with')} max={4} />
