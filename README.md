@@ -22,10 +22,11 @@ npm run build
 AGENTECA_API_URL=http://localhost:8080 npm start
 ```
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `AGENTECA_API_URL` | `http://localhost:8080` | Address of the catalog API |
-| `AGENTECA_SITE_URL` | address of the request | Public address of the site. **Set it in production**: the GitHub callback address (`<site>/auth/github/callback`) and the check of form origins are built from it, and session cookies are `Secure` when it starts with `https:` |
+| Variable                    | Default                                      | Purpose                                                                                                                                                                                                                          |
+| --------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTECA_API_URL`          | `http://localhost:8080`                      | Address of the catalog API                                                                                                                                                                                                       |
+| `AGENTECA_SITE_URL`         | address of the request                       | Public address of the site. **Set it in production**: the GitHub callback address (`<site>/auth/github/callback`) and the check of form origins are built from it, and session cookies are `Secure` when it starts with `https:` |
+| `AGENTECA_APP_RELEASES_URL` | the releases of `agenteca-desktop` on GitHub | Where the download page reads the version and the sizes of the app, at most twice an hour. Without an answer, the page shows none and its links still work                                                                       |
 
 Sign-in with GitHub is configured on the server (`AGENTECA_GITHUB_CLIENT_ID`, `AGENTECA_GITHUB_CLIENT_SECRET`); the site shows the button when the server offers it. The session token of the visitor is kept in an `HttpOnly`, `SameSite=Lax` cookie for 12 hours.
 

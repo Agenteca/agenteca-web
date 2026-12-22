@@ -178,6 +178,21 @@ function mockApi(): Promise<Server> {
     for await (const chunk of req) raw += chunk;
     const body = raw ? JSON.parse(raw) : undefined;
     const user = USERS[(req.headers.authorization ?? '').replace(/^Bearer /, '')];
+    // The update files of the latest release of the app, as GitHub gives them.
+    const update = /^\/releases\/latest\/download\/(latest(?:-linux)?\.yml)$/.exec(url.pathname)?.[1];
+    if (update) {
+      const files =
+        update === 'latest.yml'
+          ? [['Agenteca-Setup.exe', 121698344]]
+          : [
+              ['Agenteca-x86_64.AppImage', 125977950],
+              ['agenteca_amd64.deb', 100961092],
+            ];
+      res.end(
+        `version: 0.4.2\nfiles:\n${files.map(([f, n]) => `  - url: ${f}\n    sha512: x\n    size: ${n}\n`).join('')}releaseDate: '2026-12-22T11:10:49.835Z'\n`,
+      );
+      return;
+    }
     if (apiDown) return send(500, { error: { code: 'INTERNAL', message: 'panne' } });
     const p = url.pathname;
     if (req.method !== 'GET') writes.push({ method: req.method!, path: p, body });
@@ -388,10 +403,11 @@ function mockApi(): Promise<Server> {
 async function page(
   path: string,
   language = 'fr-FR,fr;q=0.9,en;q=0.5',
-  opts: { cookie?: string; form?: Record<string, string | string[]> } = {},
+  opts: { cookie?: string; form?: Record<string, string | string[]>; userAgent?: string } = {},
 ): Promise<{ status: number; html: string; doc: Document; dom: JSDOM; headers: Headers }> {
   const headers: Record<string, string> = { 'accept-language': language };
   if (opts.cookie) headers.cookie = opts.cookie;
+  if (opts.userAgent) headers['user-agent'] = opts.userAgent;
   let body: string | undefined;
   if (opts.form) {
     const form = new URLSearchParams();
@@ -440,6 +456,7 @@ beforeAll(async () => {
       AGENTECA_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
       AGENTECA_SITE_URL: `http://127.0.0.1:${port}`,
       AGENTECA_GOOGLE_SITE_VERIFICATION: 'test-verification-token',
+      AGENTECA_APP_RELEASES_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}/releases`,
     },
     stdio: 'ignore',
   });
@@ -674,7 +691,7 @@ describe('page catalogue', () => {
       [],
     );
     expect(html).toContain(
-      '<title>Recherche : &quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; — Agenteca</title>',
+      '<title>Recherche\u00a0: &quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; — Agenteca</title>',
     );
   });
 });
@@ -1537,5 +1554,72 @@ describe('guide for building an agent', () => {
       form: { title: '', description: 'x', instructions: '' },
     });
     expect(missing.doc.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});
+
+describe('download page', () => {
+  const RELEASE = 'https://github.com/Agenteca/agenteca-desktop/releases/latest/download';
+  const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/145.0.0.0 Safari/537.36';
+  const LINUX = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/145.0.0.0 Safari/537.36';
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1.15';
+  const PHONE = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/145.0.0.0 Mobile Safari/537.36';
+
+  it('puts the package of the visitor first, with its version and size', async () => {
+    const { doc, headers, dom } = await page('/download', 'fr', { userAgent: WINDOWS });
+    const main = doc.querySelector('.get-app .button')!;
+    expect(main.getAttribute('href')).toBe(`${RELEASE}/Agenteca-Setup.exe`);
+    expect(text(main)).toBe('Télécharger pour Windows');
+    expect(text(doc.querySelector('.get-facts'))).toBe(
+      'Version 0.4.2 · 116,1 Mo · Windows 10 ou 11, 64 bits',
+    );
+    expect(doc.querySelector('.get-app a[href="#windows"]')).not.toBeNull();
+    expect([...doc.querySelectorAll('.system')].map((x) => x.id)).toEqual([
+      'windows',
+      'ubuntu',
+      'linux',
+      'mac',
+    ]);
+    expect(text(doc.querySelector('#windows .badge'))).toBe('Votre système');
+    expect(headers.get('vary')).toContain('User-Agent');
+    expect(await a11y(dom)).toEqual([]);
+
+    const linux = await page('/download', 'fr', { userAgent: LINUX });
+    expect([...linux.doc.querySelectorAll('.get-app .button')].map((a) => a.getAttribute('href'))).toEqual([
+      `${RELEASE}/agenteca_amd64.deb`,
+      `${RELEASE}/Agenteca-x86_64.AppImage`,
+    ]);
+    // Ubuntu or another distribution: the browser does not say which one.
+    expect(linux.doc.querySelector('.system .badge')).toBeNull();
+  });
+
+  it('offers what works on a Mac, and the link to send from a phone', async () => {
+    const mac = await page('/download', 'fr', { userAgent: MAC });
+    expect(mac.doc.querySelector('.get-app [download]')).toBeNull();
+    expect(mac.doc.querySelector('.get-app .button')!.getAttribute('href')).toBe('#mac');
+    expect(mac.doc.querySelector('.system')!.id).toBe('mac');
+    expect(text(mac.doc.querySelector('#cmd-mac'))).toBe('npm install -g @agenteca/cli');
+
+    const phone = await page('/download', 'fr', { userAgent: PHONE });
+    expect(phone.doc.querySelector('.get-app [download]')).toBeNull();
+    // The button needs JavaScript: until then, the address is written.
+    expect(phone.doc.querySelector('[data-share]')!.hasAttribute('hidden')).toBe(true);
+    expect(text(phone.doc.querySelector('[data-share-status]'))).toBe('agenteca.org/download');
+    expect(await a11y(phone.dom)).toEqual([]);
+  });
+
+  it('shows the app in the language of the page', async () => {
+    for (const lang of ['en', 'fr', 'es', 'zh', 'hi']) {
+      const { doc } = await page(`/download?lang=${lang}`);
+      const pictures = [...doc.querySelectorAll('.app-window img')];
+      expect(pictures.map((i) => i.getAttribute('src'))).toEqual([
+        `/app/page-${lang}.webp`,
+        `/app/plan-${lang}.webp`,
+      ]);
+      for (const i of pictures) {
+        const res = await fetch(`${base}${i.getAttribute('src')}`);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toBe('image/webp');
+      }
+    }
   });
 });

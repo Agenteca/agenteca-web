@@ -27,6 +27,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- The download page shows the app: a picture of its window in the language of the page, then the three steps next to a real plan. The package for the visitor's computer comes first, with its version and size (read from the release, at most twice an hour); a Mac is told what already works there, a phone gets the link to send to a computer. Each system says what to do once the file is downloaded, the Windows warning included. Common questions and « Technical information » are folded below. `scripts/app-screenshots.sh` takes the pictures again.
 - The page of an extension speaks to everyone first. At the top: what it does, then what matters before installing (the check, what it can start, the online services it connects to, the tools, whether it is open source). Below: what you can ask it, what it adds, « Is it safe? » in three answers, the reviews. The author's README and « Technical information » are folded at the bottom: repository, folder, exact revision with its link, fingerprint, license, files, versions and the whole check, with the command to verify it. The addresses with `?tab=files`, `versions` or `security` still open the right part.
 - An extension that contains scripts says so, and no longer reads « only brings text »; a remote MCP server is an online service, no longer counted as a program started on the computer.
 - The Install block keeps the app in view and folds the assistant, the terminal and the editor under « Other ways to install ».
