@@ -188,7 +188,7 @@
   "Extension taken down. Its maintainer sees the reason.": "Extension retirée. Son mainteneur voit le motif.",
   "Extensions and content": "Extensions et contenus",
   "Extensions are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each extension page.": "Les extensions sont écrites par leurs auteurs, pas par Agenteca. Elles viennent de dépôts publics et gardent leur propre licence, indiquée sur la page de chaque extension.",
-  "Extensions by {0}": "Extensions de {0}",
+  "Extensions by {0}": "{0} : ses extensions",
   "Extensions come from public repositories and are checked automatically, but always read their content before installing them: your AI assistant acts on your behalf.": "Les extensions viennent de dépôts publics et sont contrôlées automatiquement, mais lisez toujours leur contenu avant de les installer : votre assistant IA agit en votre nom.",
   "Extensions from the GitHub account {0}": "Extensions du compte GitHub {0}",
   "Extensions tagged \"{0}\"": "Extensions avec le mot-clé « {0} »",
