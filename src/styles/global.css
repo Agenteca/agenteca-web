@@ -2842,8 +2842,10 @@ a.plain-link:hover {
   }
 }
 @media (max-width: 620px) {
+  /* The sides only: the blocks keep their own space above and below. */
   .wrap {
-    padding: 0 16px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
   .featured,
   .grid {
