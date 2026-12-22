@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette C — Accueil vivant</title>
+<style>
+:root {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f5f6fb; --ink: #0e1020; --muted: #555a70;
+  --line: #e3e5ef; --accent: #5646ff; --accent-2: #e8603f; --accent-soft: #eeecff;
+  --ok: #0f6e3f; --ok-soft: #e3f5ea;
+  --glass: rgba(255, 255, 255, .72); --glass-line: rgba(86, 70, 255, .18);
+  --aurora-1: #c9c1ff; --aurora-2: #ffd3c4; --aurora-3: #bfe6ff;
+  --grid: rgba(86, 70, 255, .07);
+  --shadow: 0 1px 2px rgba(14,16,32,.05), 0 18px 48px rgba(40,30,120,.12);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #0b0c14; --surface: #131526; --surface-2: #191c30; --ink: #eceeff; --muted: #a7abc8;
+  --line: #272b45; --accent: #9a91ff; --accent-2: #ff9a7e; --accent-soft: #24224a;
+  --ok: #6fdba5; --ok-soft: #10291c;
+  --glass: rgba(19, 21, 38, .72); --glass-line: rgba(154, 145, 255, .22);
+  --aurora-1: #3b2f9e; --aurora-2: #6b2c25; --aurora-3: #134b6b;
+  --grid: rgba(154, 145, 255, .07);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.45);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+.mock { background: var(--ink); color: var(--bg); font-size: 12.5px; text-align: center; padding: 6px 16px; position: relative; z-index: 2; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Hero: a slow aurora behind a faint grid, everything stops when motion is reduced. */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); isolation: isolate; }
+.aurora { position: absolute; inset: -30% -10% -10%; z-index: -2; filter: blur(60px); opacity: .9; }
+.aurora span { position: absolute; width: 46vw; height: 46vw; max-width: 640px; max-height: 640px; border-radius: 50%; mix-blend-mode: normal; }
+.aurora span:nth-child(1) { background: var(--aurora-1); left: 2%; top: 8%; animation: drift1 22s ease-in-out infinite alternate; }
+.aurora span:nth-child(2) { background: var(--aurora-2); right: 0; top: 0; animation: drift2 26s ease-in-out infinite alternate; }
+.aurora span:nth-child(3) { background: var(--aurora-3); left: 34%; top: 38%; animation: drift3 30s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate(14vw, 6vw) scale(1.15); } }
+@keyframes drift2 { to { transform: translate(-12vw, 10vw) scale(.9); } }
+@keyframes drift3 { to { transform: translate(-8vw, -8vw) scale(1.2); } }
+.grid { position: absolute; inset: 0; z-index: -1;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 80%); }
+
+.bar { display: flex; align-items: center; gap: 18px; height: 68px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; }
+.mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 800; box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent); }
+nav.main { display: flex; gap: 4px; margin-left: 18px; }
+nav.main a { padding: 7px 12px; border-radius: 99px; color: var(--muted); font-size: 14px; font-weight: 500; }
+nav.main a:hover, nav.main a[aria-current] { color: var(--ink); background: var(--glass); }
+.right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.icon-btn { width: 38px; height: 38px; border: 1px solid var(--line); background: var(--glass); border-radius: 99px; display: grid; place-items: center; cursor: pointer; color: var(--muted); backdrop-filter: blur(10px); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.btn.accent { background: var(--accent); color: #fff; border-color: transparent; }
+:root[data-theme="dark"] .btn.accent { color: #0b0c14; }
+
+.hero-body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 56px 0 72px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 99px; background: var(--glass); border: 1px solid var(--glass-line); font-size: 13px; color: var(--muted); backdrop-filter: blur(10px); }
+.pill b { background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 1px 8px; font-weight: 650; font-size: 12px; }
+h1 { font-size: clamp(34px, 4.2vw, 50px); letter-spacing: -.035em; line-height: 1.05; margin: 18px 0 16px; font-weight: 800; }
+.grad { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: var(--muted); font-size: 18px; max-width: 560px; margin: 0 0 28px; }
+.search { position: relative; max-width: 560px; }
+.search::before { content: ""; position: absolute; inset: -2px; border-radius: 99px; background: conic-gradient(from var(--angle, 0deg), var(--accent), var(--accent-2), #4fc3f7, var(--accent)); opacity: .55; filter: blur(8px); animation: spin 8s linear infinite; z-index: 0; }
+@property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes spin { to { --angle: 360deg; } }
+.search input { position: relative; z-index: 1; width: 100%; height: 60px; border-radius: 99px; border: 1px solid var(--glass-line); background: var(--surface); padding: 0 140px 0 24px; font-size: 17px; }
+.search input:focus { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.search .btn { position: absolute; z-index: 2; right: 8px; top: 8px; height: 44px; padding: 0 22px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+.tp { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--glass-line); background: var(--glass); font-size: 13.5px; font-weight: 550; backdrop-filter: blur(10px); }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Scene: a conversation that shows what a skill changes, one trade after another. */
+.scene { position: relative; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); backdrop-filter: blur(18px); overflow: hidden; }
+.scene::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 40%); }
+.scene-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--glass-line); }
+.trades { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.trades::-webkit-scrollbar { display: none; }
+.trade { flex: none; white-space: nowrap; border: 0; background: transparent; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.trade[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.pause { border: 1px solid var(--glass-line); background: transparent; border-radius: 99px; width: 30px; height: 30px; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+.chat { padding: 18px 18px 8px; min-height: 330px; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 88%; padding: 11px 14px; border-radius: 16px; font-size: 14.5px; }
+.msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 5px; }
+:root[data-theme="dark"] .msg.user { color: #0b0c14; }
+.msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+.msg.bot ul { margin: 6px 0 0; padding-left: 18px; }
+.msg.bot li { margin: 3px 0; opacity: 0; transform: translateY(4px); transition: opacity .35s, transform .35s; }
+.msg.bot li.shown { opacity: 1; transform: none; }
+.using { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); padding: 5px 11px 5px 6px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); }
+.using b { color: var(--ink); font-family: var(--mono); font-size: 12px; }
+.spark { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 12%, var(--accent) 45%, var(--accent-2)); box-shadow: 0 0 12px var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(.8); box-shadow: 0 0 4px var(--accent); } }
+.caret::after { content: "▍"; animation: blink 1s steps(1) infinite; margin-left: 1px; }
+@keyframes blink { 50% { opacity: 0; } }
+.scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px 16px; }
+.scene-foot small { color: var(--muted); font-size: 12px; }
+.cta { opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s; }
+.cta.shown { opacity: 1; transform: none; }
+
+/* One installation, every tool: an extension at the centre, its files travelling to 16 tools. */
+main > section.wrap { padding: 72px 24px; }
+.section-head { text-align: center; max-width: 720px; margin: 0 auto 36px; }
+.section-head h2 { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.02em; margin: 0 0 10px; }
+.section-head p { color: var(--muted); font-size: 17px; margin: 0; }
+.fan { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.fan svg { width: 100%; height: auto; }
+.fan .ray { stroke: var(--line); stroke-width: 1.5; fill: none; }
+.fan .pulse { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-dasharray: 10 400; animation: travel 3.2s linear infinite; }
+@keyframes travel { from { stroke-dashoffset: 410; } to { stroke-dashoffset: 0; } }
+.fan .node-label { font: 600 12px var(--sans); fill: var(--muted); }
+.fan .core { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.fan .core-glow { fill: var(--accent); opacity: .18; animation: breathe 3s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes breathe { 50% { transform: scale(1.25); opacity: .06; } }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.steps li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.steps .n { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--accent-soft); color: var(--accent); }
+.steps b { display: block; margin-bottom: 2px; }
+.steps span { color: var(--muted); font-size: 14.5px; }
+
+/* Featured cards: a light glow follows the pointer. */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { position: relative; padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; transition: transform .25s, border-color .25s, box-shadow .25s; }
+.card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(300px circle at var(--x, 50%) var(--y, 0%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%); opacity: 0; transition: opacity .25s; }
+.card:hover { transform: translateY(-3px); border-color: var(--glass-line); box-shadow: var(--shadow); }
+.card:hover::before { opacity: 1; }
+.card > * { position: relative; }
+.card .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; margin-bottom: 12px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.card .ask { font-size: 13px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); border: 1px dashed var(--line); }
+.card .ask i { color: var(--muted); font-style: normal; display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.note { color: var(--muted); font-size: 13px; text-align: center; padding: 28px 0 40px; border-top: 1px solid var(--line); }
+
+@media (max-width: 900px) {
+  .hero-body, .fan { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: 1fr; }
+  nav.main { display: none; }
+}
+@media (max-width: 560px) {
+  .long { display: none; }
+  .search input { padding-right: 118px; font-size: 16px; }
+  .search .btn { padding: 0 16px; }
+  .scene-foot { flex-direction: column; align-items: stretch; }
+  .scene-foot .cta { justify-content: center; }
+  .hero-body { padding: 36px 0 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurora span, .search::before, .spark, .caret::after, .fan .pulse, .fan .core-glow { animation: none !important; }
+  .fan .pulse { display: none; }
+  .msg.bot li, .cta { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="mock">Maquette C — accueil plus vivant : scènes de cas d'usage et style plus futuriste. Rien n'est en ligne.</div>
+
+<header class="hero">
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="bar">
+      <a class="logo" href="#"><span class="mark">A</span>Agenteca</a>
+      <nav class="main" aria-label="Menu principal">
+        <a href="#" aria-current="page">Explorer</a><a href="#">Publier une extension</a><a href="#">Créer une compétence</a><a href="#">Télécharger</a>
+      </nav>
+      <div class="right">
+        <button class="icon-btn" id="theme" type="button" aria-label="Basculer entre thème clair et sombre"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+        <a class="btn" href="#">Se connecter<span class="long"> avec GitHub</span></a>
+      </div>
+    </div>
+
+    <div class="hero-body">
+      <div>
+        <span class="pill"><b>Nouveau</b> Créez votre propre compétence sans code</span>
+        <h1>Trouvez la compétence qui manque <span class="grad">à votre équipe</span></h1>
+        <p class="lead">Des compétences prêtes à l'emploi pour Claude Code, Codex, GitHub Copilot, Cursor et douze autres assistants. Vous voyez ce qu'elles font avant de les installer.</p>
+        <form class="search" role="search" onsubmit="return false">
+          <label class="visually-hidden" for="q">Que cherchez-vous ?</label>
+          <input id="q" type="search" placeholder="Que voulez-vous automatiser ?">
+          <button class="btn accent" type="submit">Rechercher</button>
+        </form>
+        <div class="tools" aria-label="Compatible avec">
+          <span class="tp"><span class="dot" style="background:#d0663f"></span>Claude Code</span>
+          <span class="tp"><span class="dot" style="background:#10a37f"></span>Codex</span>
+          <span class="tp"><span class="dot" style="background:#8250df"></span>GitHub Copilot</span>
+          <span class="tp"><span class="dot" style="background:#777"></span>Cursor</span>
+          <span class="tp"><span class="dot" style="background:#8e44ad"></span>Gemini CLI</span>
+          <span class="tp">+ 11 outils</span>
+        </div>
+      </div>
+
+      <div class="scene" aria-label="Exemples de ce qu'une compétence change">
+        <div class="scene-top">
+          <div class="trades" role="tablist" aria-label="Métiers"></div>
+          <button class="pause" id="pause" type="button" aria-label="Mettre l'animation en pause">❚❚</button>
+        </div>
+        <div class="chat" id="chat" role="tabpanel" aria-live="off"></div>
+        <div class="scene-foot">
+          <small>Exemple : la réponse dépend de votre assistant et de vos documents.</small>
+          <a class="btn accent cta" id="cta" href="#">Installer</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap">
+    <div class="section-head">
+      <h2>Une installation, tous vos outils</h2>
+      <p>La compétence arrive dans chaque assistant que vous utilisez, dans le dossier qu'il lit. Rien n'est écrit avant que vous ayez vu la liste des fichiers.</p>
+    </div>
+    <div class="fan">
+      <svg id="fan" viewBox="0 0 640 400" role="img" aria-label="Une extension au centre, reliée aux 16 outils compatibles"></svg>
+      <ol class="steps">
+        <li><span class="n">1</span><div><b>Choisissez</b><span>Cherchez par besoin : « résumer un contrat », « relire mon code », « préparer un tableau ».</span></div></li>
+        <li><span class="n">2</span><div><b>Lisez le plan</b><span>Agenteca montre chaque fichier ajouté et ce que la compétence peut lancer. Le contrôle de sécurité est déjà fait.</span></div></li>
+        <li><span class="n">3</span><div><b>Demandez</b><span>Votre assistant s'en sert de lui-même quand une demande s'y prête. Vous la retirez en une étape.</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap" style="padding-top:0">
+    <div class="section-head">
+      <h2>À la une</h2>
+      <p>Choisies par l'équipe Agenteca, avec ce que vous pourrez leur demander.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="#"><div class="icon" style="background:linear-gradient(135deg,#5646ff,#9a91ff)">PD</div><h3>pdf</h3><p>Lire, remplir, fusionner et découper des PDF, même scannés.</p><div class="ask"><i>Vous pourrez demander</i>« Remplis ce formulaire CERFA avec les infos du dossier client. »</div></a>
+      <a class="card" href="#"><div class="icon" style="background:linear-gradient(135deg,#e8603f,#ffb199)">MK</div><h3>marketing</h3><p>Préparer des campagnes et des contenus dans la voix de votre marque.</p><div class="ask"><i>Vous pourrez demander</i>« Décline cette annonce en 3 posts LinkedIn et une newsletter. »</div></a>
+      <a class="card" href="#"><div class="icon" style="background:linear-gradient(135deg,#10a37f,#6fdba5)">XL</div><h3>xlsx</h3><p>Créer et analyser des tableurs, avec formules et graphiques.</p><div class="ask"><i>Vous pourrez demander</i>« Compare les ventes par région et signale les écarts de plus de 10 %. »</div></a>
+    </div>
+  </section>
+</main>
+<p class="note">Maquette C : les scènes et les demandes sont des exemples, marqués comme tels sur le site. Les extensions citées existent dans le catalogue.</p>
+
+<script>
+const SCENES = [
+  { trade: 'Juridique', skill: 'legal', ask: 'Relis ce contrat de prestation et dis-moi quelles clauses posent problème pour nous.',
+    answer: 'Trois points à négocier avant de signer :',
+    points: ['Article 7 — résiliation : préavis de 6 mois, sans indemnité pour vous.', 'Article 11 — responsabilité plafonnée à 10 % du montant.', 'Article 14 — litiges jugés à l’étranger : proposez un tribunal français.'] },
+  { trade: 'Marketing', skill: 'marketing', ask: 'Prépare la campagne de lancement de notre nouvelle offre, dans le ton de la marque.',
+    answer: 'Voici un plan sur deux semaines :',
+    points: ['Un message clé et trois accroches à tester.', '4 posts LinkedIn, 2 newsletters, 1 page d’arrivée.', 'Les indicateurs à suivre chaque semaine.'] },
+  { trade: 'Données', skill: 'xlsx', ask: 'Voici l’export des ventes : fais une synthèse par région avec un graphique.',
+    answer: 'Fichier ventes-synthese.xlsx créé :',
+    points: ['Onglet « Synthèse » : 4 régions, total et évolution.', 'Graphique en barres, prêt à coller dans une présentation.', 'À vérifier : la région Ouest double en mars.'] },
+  { trade: 'RH', skill: 'human-resources', ask: 'Une développeuse arrive lundi : prépare son parcours d’accueil.',
+    answer: 'Parcours de sa première semaine :',
+    points: ['Lundi : accès, matériel et présentation de l’équipe.', 'Mercredi : point avec sa marraine et premier ticket simple.', 'Vendredi : bilan de la semaine et objectifs du mois.'] },
+  { trade: 'Développement', skill: 'code-review', ask: 'Relis ma pull request avant que je la fusionne.',
+    answer: 'Deux problèmes à corriger avant la fusion :',
+    points: ['Une requête SQL construite à la main : risque d’injection.', 'Aucun test pour le cas d’un panier vide.', 'Le reste est clair : nommage cohérent, pas de code mort.'] },
+];
+// ?still shows each scene at once, as when motion is reduced (for a picture of the page).
+const params = new URLSearchParams(location.search);
+const still = params.has('still');
+if (params.has('light')) document.documentElement.dataset.theme = 'light';
+const reduce = still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tabs = document.querySelector('.trades');
+const chat = document.getElementById('chat');
+const cta = document.getElementById('cta');
+const pauseBtn = document.getElementById('pause');
+let index = 0, playing = !reduce, run = 0, timer;
+const wait = (ms) => new Promise((r) => (timer = setTimeout(r, reduce ? 0 : ms)));
+
+SCENES.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'trade'; b.type = 'button'; b.role = 'tab'; b.id = `trade-${i}`; b.textContent = s.trade;
+  b.setAttribute('aria-controls', 'chat');
+  b.addEventListener('click', () => { playing = false; updatePause(); show(i); });
+  b.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const next = (i + (e.key === 'ArrowRight' ? 1 : SCENES.length - 1)) % SCENES.length;
+    tabs.children[next].focus(); tabs.children[next].click();
+  });
+  tabs.append(b);
+});
+
+async function show(i) {
+  const me = ++run; clearTimeout(timer); index = i;
+  const s = SCENES[i];
+  [...tabs.children].forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+  chat.setAttribute('aria-labelledby', `trade-${i}`);
+  chat.replaceChildren(); cta.classList.remove('shown');
+  const user = Object.assign(document.createElement('div'), { className: 'msg user' });
+  chat.append(user);
+  if (reduce) user.textContent = s.ask;
+  else { user.classList.add('caret'); for (const ch of s.ask) { if (me !== run) return; user.textContent += ch; await wait(16); } user.classList.remove('caret'); }
+  await wait(350); if (me !== run) return;
+  const using = Object.assign(document.createElement('div'), { className: 'using' });
+  using.innerHTML = `<span class="spark" aria-hidden="true"></span>Utilise la compétence <b>${s.skill}</b>`;
+  chat.append(using);
+  await wait(1100); if (me !== run) return;
+  const bot = Object.assign(document.createElement('div'), { className: 'msg bot' });
+  bot.append(document.createTextNode(s.answer));
+  const ul = document.createElement('ul');
+  for (const p of s.points) { const li = document.createElement('li'); li.textContent = p; ul.append(li); }
+  bot.append(ul); chat.append(bot);
+  for (const li of ul.children) { await wait(260); if (me !== run) return; li.classList.add('shown'); }
+  cta.textContent = `Installer ${s.skill} · 16 outils`; cta.classList.add('shown');
+  await wait(4200); if (me !== run) return;
+  if (playing) show((i + 1) % SCENES.length);
+}
+function updatePause() {
+  pauseBtn.textContent = playing ? '❚❚' : '▶';
+  pauseBtn.setAttribute('aria-label', playing ? "Mettre l'animation en pause" : "Reprendre l'animation");
+}
+pauseBtn.addEventListener('click', () => { playing = !playing; updatePause(); if (playing) show((index + 1) % SCENES.length); });
+updatePause(); show(0);
+
+// The fan of tools.
+const TOOLS = [['Claude Code','#d0663f'],['Codex','#10a37f'],['Copilot','#8250df'],['Cursor','#888'],['OpenCode','#2f6fd6'],['Antigravity','#1a73e8'],['CodeBuddy','#0884a3'],['DeepSeek','#4d6bfe'],['Gemini CLI','#8e44ad'],['Junie','#15803d'],['Kimi Code','#be185d'],['Mistral Vibe','#e8590c'],['Qoder','#4d7c0f'],['Qwen Code','#4338ca'],['TRAE','#dc2626'],['ZCode','#a16207']];
+const svg = document.getElementById('fan'), NS = 'http://www.w3.org/2000/svg';
+const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const cx = 320, cy = 200;
+TOOLS.forEach(([name, color], i) => {
+  const angle = (-90 + (360 / TOOLS.length) * i) * Math.PI / 180;
+  const x = cx + Math.cos(angle) * 250, y = cy + Math.sin(angle) * 160;
+  const d = `M${cx},${cy} Q${(cx + x) / 2 + Math.sin(angle) * 30},${(cy + y) / 2 - Math.cos(angle) * 30} ${x},${y}`;
+  svg.append(el('path', { d, class: 'ray' }));
+  const pulse = el('path', { d, class: 'pulse', pathLength: 410 });
+  pulse.style.animationDelay = `${(i * 0.37) % 3.2}s`;
+  svg.append(pulse);
+  svg.append(el('circle', { cx: x, cy: y, r: 7, fill: color }));
+  const label = el('text', { x, y: y + (Math.sin(angle) >= 0 ? 22 : -14), 'text-anchor': 'middle', class: 'node-label' });
+  label.textContent = name; svg.append(label);
+});
+svg.append(el('circle', { cx, cy, r: 46, class: 'core-glow' }));
+svg.append(el('circle', { cx, cy, r: 34, class: 'core' }));
+const core = el('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', style: 'font:700 14px var(--mono);fill:var(--ink)' });
+core.textContent = 'pdf'; svg.append(core);
+
+// Glow that follows the pointer on the cards.
+for (const card of document.querySelectorAll('.card')) {
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--x', `${e.clientX - r.left}px`); card.style.setProperty('--y', `${e.clientY - r.top}px`);
+  });
+}
+document.getElementById('theme').addEventListener('click', () => {
+  const root = document.documentElement; root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+});
+</script>
+</body>
+</html>
