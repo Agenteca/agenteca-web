@@ -284,6 +284,8 @@ function mockApi(): Promise<Server> {
         (x) =>
           (!q || `${x.name} ${x.description ?? ''}`.toLowerCase().includes(q)) &&
           (!tool || x.tools.includes(tool)) &&
+          (!url.searchParams.get('author') ||
+            x.repository.split('/')[0]!.toLowerCase() === url.searchParams.get('author')!.toLowerCase()) &&
           (url.searchParams.get('featured') !== 'true' || x.featured),
       );
       return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
@@ -533,6 +535,26 @@ describe('search engines', () => {
 });
 
 describe('page catalogue', () => {
+  it('shows the public page of an author, linked from their extensions', async () => {
+    const pkg = await page('/packages/1');
+    expect(pkg.doc.querySelector('.subline a.who')!.getAttribute('href')).toBe('/authors/acme');
+    const { status, doc, dom } = await page('/authors/acme');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('acme');
+    expect(text(doc.querySelector('.lead'))).toContain('Extensions du compte GitHub @acme');
+    expect([...doc.querySelectorAll('.author-stats li')].map((li) => text(li))).toEqual([
+      '2 extensions',
+      '5 678 installations',
+      'Note moyenne 4,5 sur 5',
+    ]);
+    // Added by the Agenteca team or by another account: they can be claimed.
+    expect(text(doc.querySelector('.notice'))).toContain('revendiquer');
+    expect(doc.querySelectorAll('#results .grid > li')).toHaveLength(2);
+    expect(await a11y(dom)).toEqual([]);
+    expect((await page('/authors/nobody')).status).toBe(404);
+    expect((await page('/authors/a.b')).status).toBe(404);
+  });
+
   it('shows use-case scenes and the drawing of the tools on a first visit, not on a search', async () => {
     const { doc, dom } = await page('/');
     const scenes = doc.querySelector('[data-scenes]')!;

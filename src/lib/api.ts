@@ -349,6 +349,8 @@ export interface SearchParams {
   tool?: Tool;
   tag?: string;
   collection?: string;
+  /** Account or organisation that owns the GitHub repositories. */
+  author?: string;
   sort?: Sort;
   featured?: boolean;
   page?: number;
@@ -376,6 +378,7 @@ export const api = {
     if (p.tool) qs.set('tool', p.tool);
     if (p.tag) qs.set('tag', p.tag);
     if (p.collection) qs.set('collection', p.collection);
+    if (p.author) qs.set('author', p.author);
     if (p.sort) qs.set('sort', p.sort);
     if (p.featured) qs.set('featured', 'true');
     if (p.page) qs.set('page', String(p.page));

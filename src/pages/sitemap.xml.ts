@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { api, type PackageItem } from '../lib/api';
+import { repositoryOwner } from '../lib/format';
 import { siteUrl } from '../lib/session';
 
 /** The public pages, every package and every collection, for search engines. Kept 10 minutes. */
@@ -29,6 +30,9 @@ export async function sitemap(site: string): Promise<string> {
     ...STATIC.map((p) => ({ loc: `${site}${p}` })),
     ...collections.items.map((c) => ({ loc: `${site}/collections/${encodeURIComponent(c.slug)}` })),
     ...packages.map((p) => ({ loc: `${site}/packages/${p.id}`, lastmod: p.updatedAt?.slice(0, 10) })),
+    ...[...new Set(packages.map((p) => repositoryOwner(p.repository)).filter((a): a is string => Boolean(a)))]
+      .sort()
+      .map((a) => ({ loc: `${site}/authors/${encodeURIComponent(a)}` })),
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

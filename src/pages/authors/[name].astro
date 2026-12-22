@@ -1,0 +1,166 @@
+---
+/**
+ * Public page of an author: the extensions whose GitHub repository belongs to an account or an
+ * organisation, with what they add up to. Whether they were published by their author or added
+ * by the Agenteca team, they are listed; those not claimed yet say so.
+ */
+import PackageCard from '../../components/PackageCard.astro';
+import Base from '../../layouts/Base.astro';
+import { api, ApiError, type PackageItem, type PackagePage, parseSort, SORTS } from '../../lib/api';
+import { failureSentence, iconGradient, parsePage, ratingNumber, sortLabel } from '../../lib/format';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const name = String(Astro.params.name ?? '');
+const params = Astro.url.searchParams;
+const sort = parseSort(params.get('sort') ?? 'stars');
+const page = parsePage(params.get('page'));
+
+let result: PackagePage | undefined;
+let all: PackageItem[] = [];
+let failure: { status: number; message: string } | undefined;
+try {
+  if (!/^[A-Za-z0-9_-]{1,39}$/.test(name)) throw new ApiError(404, 'not_found');
+  const [list, totals] = await Promise.all([
+    api.search({ author: name, sort, page, lang: locale }),
+    api.search({ author: name, pageSize: 100 }),
+  ]);
+  if (totals.total === 0) throw new ApiError(404, 'not_found');
+  result = list;
+  all = totals.items;
+} catch (e) {
+  failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
+  Astro.response.status = failure.status === 404 ? 404 : 502;
+}
+// The account of the author, when it published at least one of them itself.
+const account = all.find((p) => p.owner?.login?.toLowerCase() === name.toLowerCase())?.owner;
+const avatar = account?.avatarUrl ?? `https://github.com/${encodeURIComponent(name)}.png?size=96`;
+const installs = all.reduce((n, p) => n + p.installs, 0);
+const rated = all.filter((p) => p.rating.count > 0 && p.rating.average !== null);
+const ratingCount = rated.reduce((n, p) => n + p.rating.count, 0);
+const average = ratingCount > 0 ? rated.reduce((n, p) => n + p.rating.average! * p.rating.count, 0) / ratingCount : null;
+const unclaimed = all.some((p) => p.owner?.login?.toLowerCase() !== name.toLowerCase());
+const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
+const link = (p: number) => {
+  const qs = new URLSearchParams();
+  if (sort !== 'stars') qs.set('sort', sort);
+  if (p > 1) qs.set('page', String(p));
+  const s = qs.toString();
+  return `/authors/${encodeURIComponent(name)}${s ? `?${s}` : ''}#results`;
+};
+---
+
+<Base
+  title={failure ? t('Author not found') : t('Extensions by {0}', [account?.name ?? name])}
+  description={failure ? undefined : t('The skills and extensions for AI assistants from the GitHub account {0}.', [`@${name}`])}
+  current="explore"
+>
+  {
+    failure && (
+      <div class="wrap page-head">
+        <h1>{failure.status === 404 ? t('Author not found') : t('Catalog unreachable')}</h1>
+        <div class="notice danger" role="alert">
+          <p>
+            {failure.status === 404 ? t('No extension in the catalog comes from this account.') : `${failure.message} ${t('Try again in a moment.')}`}
+          </p>
+        </div>
+        <p>
+          <a href="/">← {t('Back to the catalog')}</a>
+        </p>
+      </div>
+    )
+  }
+  {
+    result && (
+      <>
+        <section class="collection-hero author-hero" style={`--tint:${iconGradient(name)}`} aria-labelledby="author-title">
+          <div class="wrap">
+            <nav aria-label={t('Breadcrumb')}>
+              <ol class="crumbs">
+                <li>
+                  <a href="/">{t('Explore')}</a>
+                </li>
+                <li aria-hidden="true">›</li>
+                <li aria-current="page">@{name}</li>
+              </ol>
+            </nav>
+            <div class="title-row">
+              <img class="author-avatar" src={avatar} alt="" width="72" height="72" loading="lazy" />
+              <div>
+                <h1 id="author-title">{account?.name ?? name}</h1>
+                <p class="lead">
+                  {t('Extensions from the GitHub account {0}', [`@${name}`])} ·{' '}
+                  <a href={`https://github.com/${encodeURIComponent(name)}`} rel="noopener">
+                    {t('See on GitHub')}
+                  </a>
+                </p>
+                <ul class="author-stats">
+                  <li>{plural(all.length, '{0} extension|{0} extensions')}</li>
+                  <li>{plural(installs, '{0} install|{0} installs')}</li>
+                  {average !== null && <li>{t('Average rating {0} out of 5', [ratingNumber(average, locale)])}</li>}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="wrap">
+          {unclaimed && (
+            <p class="notice">
+              {t('Some of these extensions were added by the Agenteca team, with a link to their repository: their author can claim them from their page.')}
+            </p>
+          )}
+          <section class="section" id="results" aria-labelledby="results-title">
+            <div class="section-head">
+              <h2 id="results-title">{t('Their extensions')}</h2>
+              <form class="end filters" method="get" action="#results">
+                <label class="visually-hidden" for="sort">
+                  {t('Sort by')}
+                </label>
+                <select id="sort" name="sort" data-autosubmit>
+                  {SORTS.filter((s) => s !== 'relevance').map((s) => (
+                    <option value={s} selected={sort === s}>
+                      {sortLabel(s, i18n)}
+                    </option>
+                  ))}
+                </select>
+                <button class="button secondary small" type="submit" data-autosubmit-button>
+                  {t('Sort')}
+                </button>
+              </form>
+            </div>
+            <ul class="grid">
+              {result.items.map((p) => (
+                <li>
+                  <PackageCard pkg={p} />
+                </li>
+              ))}
+            </ul>
+            {pageCount > 1 && (
+              <nav class="pagination" aria-label={t('Result pages')}>
+                {page > 1 && (
+                  <a class="button secondary" href={link(page - 1)} rel="prev">
+                    {t('Previous page')}
+                  </a>
+                )}
+                <span>{t('Page {0} of {1}', [page, pageCount])}</span>
+                {page < pageCount && (
+                  <a class="button secondary" href={link(page + 1)} rel="next">
+                    {t('Next page')}
+                  </a>
+                )}
+              </nav>
+            )}
+          </section>
+        </div>
+      </>
+    )
+  }
+</Base>
+
+<script>
+  // Progressive enhancement: the sort applies as soon as it is chosen.
+  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]')) {
+    select.form?.querySelector<HTMLElement>('[data-autosubmit-button]')?.setAttribute('hidden', '');
+    select.addEventListener('change', () => select.form?.requestSubmit());
+  }
+</script>

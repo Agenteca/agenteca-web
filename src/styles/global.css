@@ -2965,6 +2965,38 @@ a.plain-link:hover {
   }
 }
 
+.author-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  border: 3px solid var(--surface);
+  background: var(--surface-2);
+  flex: none;
+}
+.author-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.author-stats li {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+a.who {
+  color: inherit;
+  text-decoration: none;
+}
+a.who:hover {
+  text-decoration: underline;
+}
+
 /* My account ----------------------------------------------------------- */
 .account {
   display: grid;

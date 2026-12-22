@@ -429,9 +429,9 @@ const MCP_URL = 'https://agenteca.org/mcp';
                   <p class="subline">
                     {author && (
                       <>
-                        <span class="who">
+                        <a class="who" href={`/authors/${encodeURIComponent(author)}`}>
                           {!addedBy && pkg.owner?.avatarUrl && <img src={pkg.owner.avatarUrl} alt="" width="20" height="20" />}@{author}
-                        </span>
+                        </a>
                         <span aria-hidden="true">·</span>
                       </>
                     )}
