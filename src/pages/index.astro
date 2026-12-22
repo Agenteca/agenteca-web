@@ -294,6 +294,17 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
   // The menu of the other tools closes on Escape or a click elsewhere.
   const more = document.querySelector<HTMLDetailsElement>('[data-more-tools]');
   if (more) {
+    // Under its button, as far as the width of the list of tools allows.
+    const place = () => {
+      const list = more.closest<HTMLElement>('.tool-picker');
+      const menu = more.querySelector('ul');
+      if (!more.open || !list || !menu) return;
+      const room = list.clientWidth - menu.offsetWidth;
+      const wanted = more.getBoundingClientRect().left - list.getBoundingClientRect().left;
+      menu.style.setProperty('--menu-left', `${Math.max(0, Math.min(wanted, room))}px`);
+    };
+    more.addEventListener('toggle', place);
+    window.addEventListener('resize', place);
     document.addEventListener('click', (e) => {
       if (more.open && !more.contains(e.target as Node)) more.open = false;
     });

@@ -21,7 +21,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 ### Fixed
 
 - The header stays on one line at every width and in every language: the search field shrinks, then hides below 1180 px, and the sign-in button reads « Sign in » (its accessible name still says GitHub). It used to drop onto a second line on every page but the home page.
-- The « More tools » menu of the home page opens in full again: the moving lights of the band are clipped in their own layer, no longer by the band.
+- The « More tools » menu of the home page opens in full again: the moving lights of the band are clipped in their own layer, no longer by the band. It opens under its button and never past the edges of the list of tools, wherever the button wraps, over the results of a search.
+- On a phone, the home page has its side margins again and the Search button sits under the field instead of covering it.
 
 ### Changed
 

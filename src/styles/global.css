@@ -265,6 +265,8 @@ textarea {
   background: var(--hero);
   position: relative;
   isolation: isolate;
+  /* Its menus open over the page below, the cards of the results included. */
+  z-index: 1;
 }
 /* The lights are clipped by their own layer, not by the band: the menus of the band (more tools)
    must be able to open below it. */
@@ -783,6 +785,7 @@ textarea {
   min-height: 44px;
 }
 .tool-picker {
+  position: relative;
   display: flex;
   justify-content: center;
   gap: 8px;
@@ -814,9 +817,6 @@ textarea {
   font-size: 0.78rem;
   opacity: 0.75;
 }
-.more-tools {
-  position: relative;
-}
 .more-tools summary {
   display: inline-flex;
   align-items: center;
@@ -843,11 +843,13 @@ textarea {
   border-style: solid;
   border-color: var(--text);
 }
+/* Placed from the whole list of tools, never past its edges; the script moves it under its button. */
 .more-tools ul {
   position: absolute;
   z-index: 30;
   top: calc(100% + 8px);
-  right: 0;
+  left: var(--menu-left, 0);
+  max-width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(190px, 1fr));
   gap: 2px;
@@ -2861,12 +2863,15 @@ a.plain-link:hover {
     height: 54px;
   }
   .big-search .button {
-    position: static;
+    position: relative;
+    top: auto;
+    right: auto;
     width: 100%;
     margin-top: 10px;
   }
   .hero {
-    padding: 36px 0;
+    padding-top: 36px;
+    padding-bottom: 36px;
   }
   .checks,
   .kv div {
@@ -2946,16 +2951,21 @@ a.plain-link:hover {
     --search-angle: 360deg;
   }
 }
-.big-search input,
-.big-search svg,
-.big-search .button {
+/* Over the glow. */
+.big-search input {
   position: relative;
   z-index: 1;
 }
 .big-search svg,
 .big-search .button {
-  position: absolute;
   z-index: 2;
+}
+@media (max-width: 620px) {
+  /* The button is under the field: the glow stays around the field. */
+  .big-search::before {
+    bottom: auto;
+    height: 58px;
+  }
 }
 .scene {
   position: relative;
