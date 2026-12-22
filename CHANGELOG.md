@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- « Open in the app » next to « Download the app » on the page of an extension: an `agenteca://` link that opens it in the desktop app (0.4.2 and later). Once the visitor has the app (opened from the site, or downloaded), « Open » comes first; when nothing opens, the page says why. The Install block breathes: full-width buttons, the steps in their own box.
+
 - « What you can ask it » on the page of an extension: examples of requests it answers, in the language of the page, each ready to copy, under the summary.
 - A public page per author (`/authors/<account>`): the extensions whose GitHub repository belongs to that account or organisation, with their number, their installs and their average rating, a link to GitHub, and a note when some were added by the Agenteca team and can be claimed. The author's name on an extension's page links to it, and the sitemap lists the authors.
 - The home page comes alive on a first visit: slow lights and a faint grid behind its band, a glowing search field, and next to the title a conversation that shows what a skill changes, for five trades (legal, marketing, data, HR, development), each marked as an example. The scenes can be chosen and paused; without JavaScript the first one shows complete, and nothing moves when the system asks for less motion. Below, « One installation, all your tools » draws an extension sending its files to the 16 tools, next to the three steps of an installation. The featured cards light up under the pointer. A search shows none of this and goes straight to its results.
@@ -15,6 +17,11 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 - The publish page explains how to publish from the command line (`ahub login`, then `ahub publish`) and from an assistant through the Agenteca MCP server.
 - Search engines: `robots.txt` (pages of an account excluded) and `sitemap.xml` (the public pages, every collection and every package, kept 10 minutes); every page gives its absolute canonical address, its other languages as absolute `hreflang` links with an `x-default`, and Open Graph tags; a search and the pages of an account are `noindex`. With `AGENTECA_GOOGLE_SITE_VERIFICATION`, the Google Search Console meta tag. The home page is titled "Catalog of AI agents, skills and MCP servers", with a fuller description.
 - Download page (`/download`, in the menu): the Agenteca app for Windows (installer), Ubuntu and Debian (`.deb`) and other Linux distributions (AppImage), always the latest release, with what to know before starting (Git, unsigned Windows installer, no macOS yet). The Install block of a package links to it.
+
+### Fixed
+
+- The header stays on one line at every width and in every language: the search field shrinks, then hides below 1180 px, and the sign-in button reads « Sign in » (its accessible name still says GitHub). It used to drop onto a second line on every page but the home page.
+- The « More tools » menu of the home page opens in full again: the moving lights of the band are clipped in their own layer, no longer by the band.
 
 ### Changed
 

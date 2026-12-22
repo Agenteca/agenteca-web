@@ -699,8 +699,15 @@ describe('page paquet', () => {
     // The app comes first; the plugins not yet in their tool's marketplace say so and point to it.
     expect(doc.querySelector('.install-option')!.getAttribute('data-option')).toBe('app');
     expect(text(doc.querySelector('.install-option[data-option="app"] .app-steps'))).toContain(
-      'Cherchez code-review.',
+      'Ouvrez code-review depuis cette page',
     );
+    // A link opens the package in the app; the download comes first until the visitor has the app.
+    const app = doc.querySelector('[data-app-actions]')!;
+    expect([...app.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/download',
+      'agenteca://open?package=code-review%40agenteca',
+    ]);
+    expect((doc.querySelector('[data-app-missing]') as HTMLElement).hidden).toBe(true);
     expect(doc.querySelector('.get-plugin[data-tool="claude"] .pending a[href="/download"]')).not.toBeNull();
     expect(doc.querySelector('.get-plugin[data-tool="gemini"] .pending')).toBeNull();
     // Copilot's own list refused the plugin: it installs from its repository, with nothing to wait for.
