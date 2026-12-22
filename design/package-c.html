@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette C — Page d'une extension, grand public</title>
+<style>
+:root {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f5f6fb; --ink: #0e1020; --muted: #555a70;
+  --line: #e3e5ef; --accent: #5646ff; --accent-2: #e8603f; --accent-soft: #eeecff;
+  --ok: #0f6e3f; --ok-soft: #e3f5ea; --warn: #8a4b00; --warn-soft: #fff3e2;
+  --shadow: 0 1px 2px rgba(14,16,32,.05), 0 18px 48px rgba(40,30,120,.10);
+  --hero: radial-gradient(900px 360px at 10% -10%, #e3defe 0%, transparent 60%), radial-gradient(700px 320px at 95% 0%, #ffe3d8 0%, transparent 55%), #fafaff;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #0b0c14; --surface: #131526; --surface-2: #191c30; --ink: #eceeff; --muted: #a7abc8;
+  --line: #272b45; --accent: #9a91ff; --accent-2: #ff9a7e; --accent-soft: #24224a;
+  --ok: #6fdba5; --ok-soft: #10291c; --warn: #f5b062; --warn-soft: #33240f;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.45);
+  --hero: radial-gradient(900px 360px at 10% -10%, #2a2366 0%, transparent 60%), radial-gradient(700px 320px at 95% 0%, #3d2220 0%, transparent 55%), #0e0f1b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+a { color: inherit; }
+.mock { background: var(--ink); color: var(--bg); font-size: 12.5px; text-align: center; padding: 6px 16px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.bar { display: flex; align-items: center; gap: 16px; height: 64px; }
+.logo { font-weight: 750; display: flex; gap: 10px; align-items: center; text-decoration: none; }
+.mark { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 800; }
+.bar nav a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 99px; font-size: 14px; }
+.bar .end { margin-left: auto; display: flex; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-weight: 650; font-size: 14px; text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+:root[data-theme="dark"] .btn.primary { color: #0b0c14; }
+.btn.block { width: 100%; }
+
+/* Hero: what it is, for whom, can I trust it — in plain words. */
+.hero { background: var(--hero); border-bottom: 1px solid var(--line); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; padding: 28px 0 40px; align-items: start; }
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+.title { display: flex; gap: 18px; align-items: center; }
+.icon { width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, #5646ff, #b46cff); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 24px; box-shadow: 0 10px 30px rgba(86,70,255,.35); flex: none; }
+h1 { margin: 0; font-size: 38px; letter-spacing: -.02em; line-height: 1.1; }
+.by { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.by a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.pitch { font-size: 19px; line-height: 1.5; margin: 20px 0 18px; max-width: 640px; }
+.trust { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.trust li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; }
+.trust .ok { color: var(--ok); }
+.popular { margin-top: 14px; color: var(--muted); font-size: 13.5px; }
+
+/* Install card: one obvious action. */
+.install { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); }
+.install h2 { margin: 0 0 4px; font-size: 17px; }
+.install p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.install .stack { display: grid; gap: 8px; }
+.install .other { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+.install .other a { font-weight: 600; }
+
+/* Body sections, each answering one question. */
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; padding: 36px 0 56px; }
+section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px; margin-bottom: 18px; }
+section.card h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.01em; }
+section.card > p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.asks { display: grid; gap: 10px; }
+.ask { display: flex; gap: 12px; align-items: center; }
+.ask span { flex: 1; padding: 12px 16px; border-radius: 18px 18px 18px 5px; background: var(--accent-soft); font-size: 15px; }
+.ask button { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.adds { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.add { display: flex; gap: 12px; padding: 14px; border-radius: 14px; background: var(--surface-2); }
+.add .dot { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 800; flex: none; }
+.add b { display: block; }
+.add small { color: var(--muted); font-size: 13px; }
+.safe { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.safe li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+.safe .m { width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; font-weight: 800; background: var(--ok-soft); color: var(--ok); }
+.safe small { display: block; color: var(--muted); font-size: 13px; }
+.more { display: inline-block; margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.reviews { display: flex; gap: 16px; align-items: center; }
+.reviews .empty { color: var(--muted); }
+
+/* Side: the tools, then where it comes from (plain words, technical one click away). */
+.side h3 { margin: 0 0 10px; font-size: 15px; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 12.5px; background: var(--surface); }
+.tool i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.origin dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14px; }
+.origin dt { color: var(--muted); }
+.origin dd { margin: 0; text-align: right; font-weight: 600; }
+
+/* Technical sheet: everything needed to trace and verify, folded by default. */
+details.tech { border: 1px dashed var(--line); border-radius: 20px; padding: 0; background: var(--surface); }
+details.tech > summary { list-style: none; cursor: pointer; padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+details.tech > summary::-webkit-details-marker { display: none; }
+details.tech > summary .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); font-family: var(--mono); font-weight: 700; }
+details.tech > summary b { display: block; font-size: 16px; }
+details.tech > summary small { color: var(--muted); }
+details.tech > summary .chev { margin-left: auto; color: var(--muted); transition: transform .2s; }
+details.tech[open] > summary .chev { transform: rotate(180deg); }
+.tech-body { padding: 0 24px 22px; display: grid; gap: 18px; }
+.tech-body h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; font-size: 13.5px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.kv dd a { color: var(--accent); }
+.cmd { font-family: var(--mono); font-size: 13px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; }
+.files { font-family: var(--mono); font-size: 12.5px; color: var(--muted); columns: 2; margin: 0; padding-left: 18px; }
+.note { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 0 40px; }
+
+@media (max-width: 900px) {
+  .hero-grid, .body { grid-template-columns: 1fr; }
+  .bar nav { display: none; }
+  .kv { grid-template-columns: 1fr; }
+  .files { columns: 1; }
+}
+</style>
+</head>
+<body>
+<div class="mock">Maquette C — page d'une extension pour le grand public. Les données sont celles de « pdf » dans le catalogue.</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="bar">
+      <a class="logo" href="#"><span class="mark">A</span>Agenteca</a>
+      <nav><a href="#">Explorer</a><a href="#">Publier une extension</a><a href="#">Créer une compétence</a><a href="#">Télécharger</a></nav>
+      <div class="end"><button class="btn" id="theme" type="button" aria-label="Basculer entre thème clair et sombre">◐</button><a class="btn" href="#">Se connecter</a></div>
+    </div>
+    <div class="crumbs">Explorer › Documents › pdf</div>
+    <div class="hero-grid">
+      <div>
+        <div class="title">
+          <div class="icon" aria-hidden="true">PDF</div>
+          <div>
+            <h1>pdf</h1>
+            <div class="by">par <a href="#">Anthropic</a> · dans le catalogue depuis le 10 décembre</div>
+          </div>
+        </div>
+        <p class="pitch">Votre assistant sait lire, remplir, fusionner et découper vos PDF, même scannés, et en extraire le texte et les tableaux.</p>
+        <ul class="trust">
+          <li><span class="ok">✓</span> Contrôlée à chaque version</li>
+          <li><span class="ok">✓</span> Rien ne s'exécute à l'installation</li>
+          <li>16 outils compatibles</li>
+          <li>Gratuite et open source</li>
+        </ul>
+        <p class="popular">☆ 210 000 étoiles sur GitHub · pas encore d'avis</p>
+      </div>
+      <aside class="install">
+        <h2>L'installer</h2>
+        <p>Vous voyez la liste des fichiers avant que rien ne soit écrit. Vous la retirez en une étape.</p>
+        <div class="stack">
+          <a class="btn primary block" href="#">Ouvrir dans l'application</a>
+          <a class="btn block" href="#">Télécharger l'application</a>
+        </div>
+        <div class="other">Vous préférez votre assistant, le terminal ou votre éditeur ? <a href="#">Autres façons d'installer</a></div>
+      </aside>
+    </div>
+  </div>
+</header>
+
+<main class="wrap body">
+  <div>
+    <section class="card">
+      <h2>Ce que vous pouvez lui demander</h2>
+      <p class="sub">Une fois installée, demandez à votre assistant avec vos mots, par exemple :</p>
+      <div class="asks">
+        <div class="ask"><span>Remplis ce formulaire PDF avec les informations du dossier.</span><button type="button">Copier</button></div>
+        <div class="ask"><span>Fusionne ces trois PDF et numérote les pages.</span><button type="button">Copier</button></div>
+        <div class="ask"><span>Extrais les tableaux de ce PDF scanné dans un tableur.</span><button type="button">Copier</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ce qu'elle ajoute à votre assistant</h2>
+      <p class="sub">Une compétence : des consignes que votre assistant suit de lui-même quand une tâche s'y prête.</p>
+      <div class="adds">
+        <div class="add"><span class="dot">1</span><div><b>Une compétence « pdf »</b><small>Lecture, formulaires, fusion, découpe, filigrane, OCR des scans.</small></div></div>
+        <div class="add"><span class="dot">8</span><div><b>8 petits scripts Python</b><small>Votre assistant peut les lancer pour traiter vos PDF, pendant une tâche que vous lui confiez.</small></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Est-ce sûr ?</h2>
+      <p class="sub">Ce que nous avons vérifié, en clair.</p>
+      <ul class="safe">
+        <li><span class="m">✓</span><div><b>Le contrôle automatique n'a rien relevé</b><small>Caractères cachés, téléchargements exécutés, demandes d'ignorer vos consignes : rien de tout cela.</small></div></li>
+        <li><span class="m">✓</span><div><b>Rien ne s'exécute à l'installation</b><small>Ses scripts ne tournent que si votre assistant les lance, pour une tâche que vous lui demandez.</small></div></li>
+        <li><span class="m">✓</span><div><b>Vous gardez la main</b><small>La liste des fichiers s'affiche avant l'installation, et un clic suffit pour tout retirer.</small></div></li>
+      </ul>
+      <a class="more" href="#tech">Voir le détail du contrôle et la traçabilité ↓</a>
+    </section>
+
+    <section class="card">
+      <h2>Avis</h2>
+      <div class="reviews"><span class="empty">Personne n'a encore donné son avis.</span><a class="btn" href="#">Donner mon avis</a></div>
+    </section>
+
+    <section class="card">
+      <h2>La présentation de l'auteur</h2>
+      <p class="sub">Le texte publié par Anthropic, tel quel, en anglais.</p>
+      <p style="margin:0;color:var(--muted)">Cette extension n'a pas de README. Son contenu est listé dans la fiche technique.</p>
+    </section>
+
+    <details class="tech" id="tech" open>
+      <summary>
+        <span class="ic" aria-hidden="true">{ }</span>
+        <span><b>Fiche technique et traçabilité</b><small>Pour vérifier d'où elle vient et ce qui sera installé, octet par octet.</small></span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="tech-body">
+        <div>
+          <h4>Provenance</h4>
+          <dl class="kv">
+            <dt>Dépôt</dt><dd><a href="#">github.com/anthropics/skills</a></dd>
+            <dt>Dossier</dt><dd>skills/pdf</dd>
+            <dt>Version affichée</dt><dd>main (pas encore de tag de version)</dd>
+            <dt>Révision exacte</dt><dd><a href="#">c82f95bc9d46711013adb11f692bcd915f559ce0</a></dd>
+            <dt>Empreinte du contenu</dt><dd>sha256:5c8e52458297a8c77f871e20008fc83badf66a9e7951a3f9f03a91ac538c8b8f</dd>
+            <dt>Lue par le catalogue</dt><dd>22 décembre 2026, 02:53 UTC</dd>
+            <dt>Licence</dt><dd>Apache-2.0</dd>
+            <dt>Format</dt><dd>Extension OpenAPM · 12 fichiers · 67 ko</dd>
+          </dl>
+        </div>
+        <div>
+          <h4>Contrôle de sécurité</h4>
+          <dl class="kv">
+            <dt>Résultat</dt><dd>0 critique · 0 avertissement · 0 information</dd>
+            <dt>Règles appliquées</dt><dd>AHUB-U001 à U007, AHUB-P001 à P006 (<a href="#">liste</a>)</dd>
+          </dl>
+        </div>
+        <div>
+          <h4>Fichiers</h4>
+          <ul class="files"><li>SKILL.md</li><li>FORMS.md</li><li>REFERENCE.md</li><li>LICENSE.txt</li><li>scripts/check_bounding_boxes.py</li><li>scripts/fill_fillable_fields.py</li><li>… 6 autres</li></ul>
+          <a class="more" href="#">Lire chaque fichier</a>
+        </div>
+        <div>
+          <h4>Installer en ligne de commande</h4>
+          <div class="cmd">ahub add anthropics/skills/skills/pdf</div>
+          <p style="margin:8px 0 0;color:var(--muted);font-size:13px">Le fichier de verrouillage garde la révision et l'empreinte ci-dessus : <code>ahub install --frozen</code> refuse toute différence.</p>
+        </div>
+        <div>
+          <h4>Versions</h4>
+          <dl class="kv"><dt>main</dt><dd>c82f95b · lue le 22/12 · contrôle réussi</dd></dl>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <aside class="side">
+    <section class="card">
+      <h3>Fonctionne avec</h3>
+      <div class="tools">
+        <span class="tool"><i style="background:#d0663f"></i>Claude Code</span><span class="tool"><i style="background:#10a37f"></i>Codex</span><span class="tool"><i style="background:#8250df"></i>GitHub Copilot</span><span class="tool"><i style="background:#777"></i>Cursor</span><span class="tool"><i style="background:#8e44ad"></i>Gemini CLI</span><span class="tool">+ 11 autres</span>
+      </div>
+    </section>
+    <section class="card origin">
+      <h3>D'où elle vient</h3>
+      <dl>
+        <dt>Auteur</dt><dd>Anthropic</dd>
+        <dt>Ajoutée par</dt><dd>l'équipe Agenteca</dd>
+        <dt>Mise à jour</dt><dd>il y a 7 heures</dd>
+        <dt>Licence</dt><dd>libre (Apache-2.0)</dd>
+      </dl>
+      <a class="more" href="#tech">Fiche technique ↓</a>
+    </section>
+    <section class="card">
+      <h3>C'est votre dépôt ?</h3>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:14px">Revendiquez cette fiche pour la tenir à jour et voir sa qualité.</p>
+      <a class="btn" href="#">Se connecter avec GitHub</a>
+    </section>
+  </aside>
+</main>
+<p class="note">Maquette C. Ordre de la page : ce qu'on peut lui demander, ce qu'elle ajoute, si c'est sûr, les avis, le texte de l'auteur, puis la fiche technique (fermée par défaut, ouverte ici pour la montrer).</p>
+<script>
+document.getElementById('theme').addEventListener('click', () => {
+  const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark';
+});
+if (new URLSearchParams(location.search).has('dark')) document.documentElement.dataset.theme = 'dark';
+</script>
+</body>
+</html>
