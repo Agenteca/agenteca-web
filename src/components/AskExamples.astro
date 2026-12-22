@@ -1,0 +1,32 @@
+---
+/**
+ * "What you can ask it": examples of requests the extension answers, to picture it at work. Once it
+ * is installed, the assistant uses it on its own when a request calls for it.
+ */
+interface Props {
+  examples: string[];
+}
+const { t } = Astro.locals.i18n;
+const { examples } = Astro.props;
+---
+
+{
+  examples.length > 0 && (
+    <section class="panel asks" aria-labelledby="asks-title">
+      <h2 id="asks-title">{t('What you can ask it')}</h2>
+      <p class="asks-hint">{t('Once it is installed, ask your assistant in your own words, for example:')}</p>
+      <ul>
+        {examples.map((e, i) => (
+          <li>
+            <span class="ask-bubble" id={`ask-${i}`}>
+              {e}
+            </span>
+            <button class="copy" type="button" data-copy={`ask-${i}`} hidden>
+              {t('Copy')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

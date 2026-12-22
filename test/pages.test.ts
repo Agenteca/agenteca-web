@@ -40,6 +40,7 @@ const PACKAGES = [
     rating: { average: 4.5, count: 2 },
     installs: 5678,
     installCommand: 'ahub add acme/code-review#v1.2.0',
+    examples: ['Relis ma pull request avant la fusion.', 'Liste les failles de ce fichier.'],
     createdAt: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-10T10:00:00.000Z',
   },
@@ -677,6 +678,11 @@ describe('page paquet', () => {
   it('shows the README safely, the three ways to install and the details', async () => {
     const { status, html, doc, dom } = await page('/packages/1');
     expect(status).toBe(200);
+    expect(text(doc.querySelector('.asks h2'))).toBe('Ce que vous pouvez lui demander');
+    expect([...doc.querySelectorAll('.asks .ask-bubble')].map((b) => text(b))).toEqual([
+      'Relis ma pull request avant la fusion.',
+      'Liste les failles de ce fichier.',
+    ]);
     expect(text(doc.querySelector('h1'))).toBe('code-review');
     expect(text(doc.querySelector('.subline'))).toContain('@acme-dev');
     // The command in the assistant is the first tool's; each tool gives its own name for the skill.

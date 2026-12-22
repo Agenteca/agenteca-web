@@ -2997,6 +2997,40 @@ a.who:hover {
   text-decoration: underline;
 }
 
+.asks {
+  padding: 18px 22px;
+  margin-bottom: 20px;
+}
+.asks h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.asks-hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.asks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.asks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ask-bubble {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 5px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
 /* My account ----------------------------------------------------------- */
 .account {
   display: grid;

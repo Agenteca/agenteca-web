@@ -1,6 +1,7 @@
 ---
 import GitHubStars from '../../components/GitHubStars.astro';
 import InstallCount from '../../components/InstallCount.astro';
+import AskExamples from '../../components/AskExamples.astro';
 import PackageIcon from '../../components/PackageIcon.astro';
 import PlainSummary from '../../components/PlainSummary.astro';
 import QualityPanel from '../../components/QualityPanel.astro';
@@ -782,6 +783,7 @@ const MCP_URL = 'https://agenteca.org/mcp';
               {tab === 'readme' && (
                 <section class="tab-panel" id="readme" aria-label={t('Overview')}>
                   <PlainSummary contents={c} findings={detail.findings} scanBlocked={detail.scanBlocked} securityHref={tabLink('security')} />
+                  <AskExamples examples={pkg.examples ?? []} />
                   {readmeHtml ? (
                     <article class="prose" set:html={readmeHtml} />
                   ) : (

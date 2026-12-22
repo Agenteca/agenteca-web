@@ -92,6 +92,8 @@ export interface PackageItem {
   updatedAt: string;
   /** In the list of the maintainer's own packages only. */
   quality?: Quality;
+  /** Examples of requests it answers, in the language of the page (details of a package only). */
+  examples?: string[];
 }
 
 /** Quality checklist of a package, shown to its maintainer (not a ranking). */
