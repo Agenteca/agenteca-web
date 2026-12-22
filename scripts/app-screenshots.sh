@@ -27,7 +27,7 @@ image = Image.open(sys.argv[1]).convert('RGB')
 width, height = image.size
 if sys.argv[3] == 'plan':
     # The plan alone, to be readable: the list of the catalog is in the other picture.
-    box, size = (0.328, 0.064, 1, 0.84), (1200, 917)
+    box, size = (0.328, 0.064, 1, 0.71), (1200, 763)
 else:
     # The top of the window: what is below is the rest of a list.
     box, size = (0, 0, 1, 0.9366), (1600, 992)
