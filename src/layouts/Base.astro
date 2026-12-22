@@ -100,9 +100,8 @@ const nav = [
   { key: 'publish', href: '/publish', label: t('Publish an extension') },
   { key: 'guide', href: '/guide', label: t('Create a skill') },
   { key: 'download', href: '/download', label: t('Download') },
-  ...(user ? [{ key: 'mine', href: '/mine', label: t('My extensions') }] : []),
-  ...(user?.role === 'admin' ? [{ key: 'moderation', href: '/moderation', label: t('Moderation') }] : []),
 ];
+// "My extensions" and "Moderation" are in the account menu: in the bar too, they pushed it onto two lines.
 ---
 
 <!doctype html>

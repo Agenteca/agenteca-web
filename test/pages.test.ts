@@ -799,8 +799,10 @@ describe('sign-in with GitHub', () => {
   it('shows the signed-in visitor in the header', async () => {
     const { doc, dom } = await page('/', undefined, { cookie: ALICE });
     expect(text(doc.querySelector('.user-menu summary'))).toBe('alice');
-    expect(doc.querySelector('.site-nav a[href="/mine"]')).not.toBeNull();
-    expect(doc.querySelector('.site-nav a[href="/moderation"]')).toBeNull();
+    // In the account menu only, so that the bar stays on one line.
+    expect(doc.querySelector('.user-menu a[href="/mine"]')).not.toBeNull();
+    expect(doc.querySelector('.site-nav a[href="/mine"]')).toBeNull();
+    expect(doc.querySelector('.user-menu a[href="/moderation"]')).toBeNull();
     expect(await a11y(dom)).toEqual([]);
   });
 });
