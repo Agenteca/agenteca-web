@@ -1,5 +1,6 @@
 /** Client of the Agenteca Server API (contract: openapi.json of the agenteca-server repository). */
 
+import { Answers } from './answers.js';
 import type { Locale } from './i18n.js';
 
 export type Tool =
@@ -310,11 +311,36 @@ interface CallOptions {
   timeoutMs?: number;
 }
 
+/** Seconds an anonymous answer of the catalog is kept (`AGENTECA_CACHE_SECONDS`, 30 by default, 0 for never). */
+export function cacheSeconds(env: Record<string, string | undefined> = process.env): number {
+  const value = Number(env.AGENTECA_CACHE_SECONDS || 30);
+  return Number.isFinite(value) && value >= 0 ? value : 30;
+}
+const answers = new Answers({ freshMs: cacheSeconds() * 1000 });
+const isOutage = (e: unknown): boolean => e instanceof ApiError && e.status === 502;
+
 async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
+  // What a signed-in visitor reads can be theirs alone: only anonymous reads are kept.
+  if ((o.method ?? 'GET') === 'GET')
+    return JSON.parse(
+      o.token
+        ? await request(path, o)
+        : await answers.get(`${o.base ?? apiBase()}${path}`, () => request(path, o), isOutage),
+    ) as T;
+  try {
+    return JSON.parse(await request(path, o)) as T;
+  } finally {
+    // Signing in or out changes nothing in the catalog.
+    if (!path.startsWith('/api/v1/auth/')) answers.clear();
+  }
+}
+
+async function request(path: string, o: CallOptions): Promise<string> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (o.token) headers.authorization = `Bearer ${o.token}`;
   if (o.body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
+  let text: string;
   try {
     res = await fetch(`${o.base ?? apiBase()}${path}`, {
       method: o.method ?? 'GET',
@@ -322,16 +348,27 @@ async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
       ...(o.body !== undefined ? { body: JSON.stringify(o.body) } : {}),
       signal: AbortSignal.timeout(o.timeoutMs ?? 10_000),
     });
+    text = await res.text();
   } catch {
     throw new ApiError(502, 'unreachable');
   }
-  if (res.ok) return (await res.json()) as T;
-  const err = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+  if (res.ok) return text;
+  const err = parsed(text) as { error?: { code?: string; message?: string } };
   const code = err.error?.code;
   if (res.status === 404) throw new ApiError(404, 'not_found', 404, code, err.error?.message);
   if (res.status >= 400 && res.status < 500)
     throw new ApiError(res.status, 'refused', res.status, code, err.error?.message);
   throw new ApiError(502, 'upstream_error', res.status, code, err.error?.message);
+}
+
+/** The body of an error, when it is an object in JSON. */
+function parsed(text: string): object {
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null ? value : {};
+  } catch {
+    return {};
+  }
 }
 
 export type Sort = 'relevance' | 'updated' | 'name' | 'stars' | 'rating' | 'trending' | 'installs';

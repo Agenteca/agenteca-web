@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- The site stands many visitors at once: the answers of the catalog to anonymous reads are kept 30 seconds (`AGENTECA_CACHE_SECONDS`), and visits at the same moment share one request. The home page alone made 21 of them, and twenty visitors were enough for some to get an error page. When the catalog does not answer, the pages show the last answer, up to 10 minutes old.
 - The pictures of the app on the download page show version 0.6.0, where extensions are named by what they do.
 - « Create a skill »: sharing takes three steps, one open at a time, and every button works. Three of them did nothing, without a word, until the name on GitHub was given; the page now asks for it where it is needed, accepts the address of the repository as well, and no longer sends the visitor back a step on the Enter key. Creating a version is no longer asked for: the catalog reads a repository without any.
 - The forms of « Create a skill » and « Publish an extension » are plainer: labels next to their fields, real radio buttons, a menu for the assistant, suggestions as words to click; no more emojis, coloured pills and boxes inside boxes.

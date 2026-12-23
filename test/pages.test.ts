@@ -475,6 +475,8 @@ beforeAll(async () => {
       PORT: String(port),
       AGENTECA_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
       AGENTECA_SITE_URL: `http://127.0.0.1:${port}`,
+      // The fake catalog changes between two pages: answers.test.ts tests what is kept.
+      AGENTECA_CACHE_SECONDS: '0',
       AGENTECA_GOOGLE_SITE_VERIFICATION: 'test-verification-token',
       AGENTECA_APP_RELEASES_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}/releases`,
     },
