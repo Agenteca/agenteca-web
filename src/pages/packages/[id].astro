@@ -433,7 +433,10 @@ const ways =
                     </a>
                     <p class="app-missing" data-app-missing hidden role="status">
                       {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}{' '}
-                      <a href="/download">{t('Download the app')}</a>
+                      <a href="/download">{t('Download the app')}</a>{' '}
+                      <span data-app-linux hidden>
+                        {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
+                      </span>
                     </p>
                   </div>
                 )}

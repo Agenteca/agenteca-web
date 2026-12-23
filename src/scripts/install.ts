@@ -2,25 +2,83 @@
  * Progressive enhancement shared by the pages that install something: "Open in the app" and the
  * copy buttons. Without JavaScript the links work and the commands stay selectable.
  */
-const remember = () => {
+const APP_KEY = 'agenteca-app';
+
+/** What is known of the app on this computer: nothing, it was downloaded, or it was seen opening. */
+type AppSeen = '' | '1' | 'opened';
+
+const appSeen = (): AppSeen => {
   try {
-    localStorage.setItem('agenteca-app', '1');
+    const value = localStorage.getItem(APP_KEY);
+    return value === '1' || value === 'opened' ? value : '';
+  } catch {
+    return ''; // storage refused
+  }
+};
+
+const remember = (seen: AppSeen): void => {
+  try {
+    if (appSeen() !== 'opened') localStorage.setItem(APP_KEY, seen);
   } catch {
     // not remembered
   }
 };
 
-const known = (): boolean => {
-  try {
-    return localStorage.getItem('agenteca-app') === '1';
-  } catch {
-    return false; // storage refused
-  }
-};
+/** Without a window that takes the focus in this time, nothing opened. */
+const NOTHING_MS = 1500;
+/** Time the app has to appear once the question of the browser is answered. */
+const START_MS = 4000;
+/** Away longer than that, the visitor was in the app. */
+const AWAY_MS = 20_000;
+
+let stopWatching: (() => void) | undefined;
+
+/**
+ * Says whether the app opened after a click. The page only sees that it loses the focus, and the
+ * question of the browser ("Open Agenteca?") takes it as well, even without the app on Linux
+ * ("Open xdg-open?"). So the first loss proves nothing until the app was seen opening once: it takes
+ * a second one, that of the app after the question, or a long absence.
+ */
+function watchApp(tell: (opened: boolean) => void): void {
+  stopWatching?.();
+  const sure = appSeen() === 'opened';
+  let lost = 0;
+  let since = 0;
+  const stop = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('focus', onFocus);
+    stopWatching = undefined;
+  };
+  const opened = () => {
+    stop();
+    remember('opened');
+    tell(true);
+  };
+  const nothing = () => {
+    stop();
+    tell(false);
+  };
+  let timer = window.setTimeout(nothing, NOTHING_MS);
+  const onBlur = () => {
+    window.clearTimeout(timer);
+    lost += 1;
+    since = Date.now();
+    if (sure || lost > 1) opened();
+  };
+  const onFocus = () => {
+    window.clearTimeout(timer);
+    if (Date.now() - since > AWAY_MS) return opened();
+    timer = window.setTimeout(nothing, START_MS);
+  };
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('focus', onFocus);
+  stopWatching = stop;
+}
 
 /** Whoever has opened the app from the site, or downloaded it, finds "Open in the app" first. */
 export function setUpAppLinks(): void {
-  if (known()) {
+  if (appSeen()) {
     document.documentElement.classList.add('has-app');
     const actions = document.querySelector<HTMLElement>('[data-app-actions]');
     const open = actions?.querySelector<HTMLAnchorElement>('[data-app-open]');
@@ -31,22 +89,20 @@ export function setUpAppLinks(): void {
       document.querySelector('[data-app-then]')?.remove();
     }
   }
+  // Only the .deb package declares its links to the system: the AppImage is a file on its own.
+  if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent))
+    for (const more of document.querySelectorAll<HTMLElement>('[data-app-linux]')) more.hidden = false;
   for (const link of document.querySelectorAll('[data-app-download]'))
-    link.addEventListener('click', remember);
+    link.addEventListener('click', () => remember('1'));
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-app-open]'))
     link.addEventListener('click', () => {
-      // When the app opens, the page loses the focus; if nothing happened, say why.
       const missing = (link.closest('[data-app-zone]') ?? document).querySelector<HTMLElement>(
         '[data-app-missing]',
       );
-      let left = false;
-      const onBlur = () => (left = true);
-      window.addEventListener('blur', onBlur, { once: true });
-      setTimeout(() => {
-        window.removeEventListener('blur', onBlur);
-        if (left || document.hidden) remember();
-        else if (missing) missing.hidden = false;
-      }, 1500);
+      if (missing) missing.hidden = true;
+      watchApp((opened) => {
+        if (missing) missing.hidden = opened;
+      });
     });
 }
 

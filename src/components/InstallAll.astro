@@ -29,7 +29,10 @@ const link = appLink(packages);
     link && (
       <>
         <p class="hint app-missing" data-app-missing hidden role="status">
-          {t('Nothing opened? The app is not installed yet, or is older than version 0.5.0: download it.')}
+          {t('Nothing opened? The app is not installed yet, or is older than version 0.5.0: download it.')}{' '}
+          <span data-app-linux hidden>
+            {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
+          </span>
         </p>
         <p class="hint app-then" data-app-then>
           {t('Once the app is installed, come back here to open them in it.')}

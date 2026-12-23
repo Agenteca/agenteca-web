@@ -44,6 +44,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- « Open in the app »: when the app is missing, Chromium-based browsers on Linux also get the message that says so. Their question (« Open xdg-open? ») was taken for the app. The message also explains that the AppImage does not open from these links.
 - An extension that no tool can install anything from no longer offers to install it: its page sends to the author's page, and it cannot join a selection from the catalog.
 - The header stays on one line at every width and in every language: the search field shrinks, then hides below 1180 px, and the sign-in button reads « Sign in » (its accessible name still says GitHub). It used to drop onto a second line on every page but the home page.
 - The « More tools » menu of the home page opens in full again: the moving lights of the band are clipped in their own layer, no longer by the band. It opens under its button and never past the edges of the list of tools, wherever the button wraps, over the results of a search.

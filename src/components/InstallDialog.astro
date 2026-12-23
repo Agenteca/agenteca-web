@@ -113,7 +113,10 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
                     ))}
                     {part.missing && (
                       <p class="app-missing" data-app-missing hidden role="status">
-                        {part.missing}
+                        {part.missing}{' '}
+                        <span data-app-linux hidden>
+                          {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
+                        </span>
                       </p>
                     )}
                   </div>

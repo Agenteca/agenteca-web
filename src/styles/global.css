@@ -1410,6 +1410,11 @@ select,
   justify-content: center;
   width: 100%;
 }
+/* On its own line, after the link to the download. */
+[data-app-linux]:not([hidden]) {
+  display: block;
+  margin-top: 6px;
+}
 .app-missing {
   margin-top: 10px;
   padding: 8px 10px;
