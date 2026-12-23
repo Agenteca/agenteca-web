@@ -103,13 +103,13 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
 
 <Base title={t('Publish an extension')} current="publish">
   <div class="guide-head">
-    <div class="wrap guide-column">
+    <div class="wrap">
       <h1>{t('Publish an extension')}</h1>
       <p>{t('Your repository on GitHub becomes a page of the catalog, which anyone can install from. New versions follow on their own.')}</p>
     </div>
   </div>
 
-  <div class="wrap guide-column publish">
+  <div class="wrap publish">
     <ol class="guide-steps stages" aria-label={t('Steps')}>
       {
         stages.map((name, i) => (

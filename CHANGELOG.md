@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- « Create a skill » and « Publish an extension » are as wide as the other pages on a computer, aligned with the header; they were a narrow column in the middle. The steps are still read from top to bottom, and the tips sit next to the questions, under the steps.
 - The home page starts with what visitors come for: « For your job » (the collections, by profession), then six extensions useful to everyone, then the rest. The extensions shown above are not repeated in the list below, and on a phone the professions hold on one screen. The sentence under the title names the assistants instead of the formats.
 - A search says when nothing does exactly what was asked, and shows the closest extensions; with no result at all, it offers to create the skill. Both lead to « Create a skill » with the words of the search already in place.
 - « Publish an extension » is one column with three steps (sign-in, repository, publishing). The result of the check comes first, in one sentence, with the details folded; only a title and a description are asked for, the technical name, tags and tools being under « More options ». A refusal keeps what was typed.

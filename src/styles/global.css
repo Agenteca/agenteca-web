@@ -4103,10 +4103,7 @@ html:not(.js) .js-only,
 .guide-path > .notice {
   margin: 0;
 }
-/* One column, read from top to bottom, with one step on screen. */
-.wrap.guide-column {
-  max-width: 820px;
-}
+/* One column as wide as the other pages, read from top to bottom, with one step on screen. */
 .js .guide-step:not(.on) {
   display: none;
 }
@@ -4292,6 +4289,14 @@ ol.guide-steps {
   margin: 0 0 16px;
   color: var(--muted);
 }
+/* The page is wide, its lines of text stay easy to read. */
+.guide-panel > p:not(.guide-foot),
+.guide-foot .hint {
+  max-width: 820px;
+}
+.guide-chat > * {
+  max-width: min(88%, 680px);
+}
 .guide textarea {
   min-height: 72px;
   max-height: 60vh;
@@ -4401,7 +4406,6 @@ ol.guide-steps {
 }
 .guide-ask {
   justify-self: end;
-  max-width: 88%;
   margin: 0;
   padding: 9px 13px;
   border-radius: 14px 14px 4px 14px;
@@ -4411,7 +4415,6 @@ ol.guide-steps {
 }
 .guide-answer {
   justify-self: start;
-  max-width: 94%;
   padding: 11px 13px;
   border: 1px solid var(--border);
   border-radius: 14px 14px 14px 4px;
@@ -4763,6 +4766,18 @@ ol.guide-steps {
 .guide-help > section:first-child {
   display: grid;
   gap: 10px;
+}
+.guide-help .muted {
+  font-size: 0.88rem;
+}
+@media (min-width: 981px) {
+  .guide-panel {
+    padding: 28px 32px 30px;
+  }
+  .guide-help {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
 }
 @media (max-width: 640px) {
   .guide-head {

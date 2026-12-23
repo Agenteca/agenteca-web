@@ -115,7 +115,7 @@ const data = JSON.stringify({
 
 <Base title={t('Create your skill')} description={t('Create a skill for your AI assistant and share it, without writing code.')} current="guide">
   <div class="guide-head">
-    <div class="wrap guide-column">
+    <div class="wrap">
       <h1>{t('Create your skill')}</h1>
       <p>{t('A skill is a sheet of instructions that your assistant follows on its own at the right moment. You explain a task once, without code, and it can do it again.')}</p>
       <ul class="guide-ways">
@@ -140,7 +140,7 @@ const data = JSON.stringify({
     </div>
   </div>
 
-  <div class="wrap guide guide-column" data-guide data-posted={posted ? '' : undefined}>
+  <div class="wrap guide" data-guide data-posted={posted ? '' : undefined}>
     <GuideCoach chosen={assistant} message={message} task={task} unread={unread} hidden={withPage} />
     <div class="guide-path" data-path-of="page" hidden={!withPage}>
     <p class="notice ok" data-brought hidden={!pasted} role="status">{t('Your skill is here. Check it, then share it at step 3.')}</p>
