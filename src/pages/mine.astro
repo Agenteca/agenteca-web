@@ -3,7 +3,7 @@ import PackageIcon from '../components/PackageIcon.astro';
 import ScanBadge from '../components/ScanBadge.astro';
 import Base from '../layouts/Base.astro';
 import { api, type PackageItem } from '../lib/api';
-import { failureSentence, refusalSentence, statusLabel, timeAgo } from '../lib/format';
+import { displayName, failureSentence, refusalSentence, statusLabel, timeAgo } from '../lib/format';
 import { signInHref } from '../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -59,7 +59,7 @@ const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status ===
             <PackageIcon name={p.name} />
             <div>
               <h2>
-                <a href={`/packages/${p.id}`}>{p.name}</a>
+                <a href={`/packages/${p.id}`}>{displayName(p)}</a>{p.title && <> <span class="tech-name">{p.name}</span></>}
               </h2>
               <p>
                 <span class={`badge ${tone(p)}`}>{statusLabel(p.status, i18n)}</span> <ScanBadge scan={p.scan} />{' '}

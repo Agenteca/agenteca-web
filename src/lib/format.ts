@@ -347,12 +347,20 @@ export function collectionText(
   return { title: tr?.title || c.title, description: tr?.description || c.description };
 }
 
+/** What the visitor reads first: the clear name of an extension, or its technical name when it has none. */
+export const displayName = (pkg: { name: string; title?: string | null }): string => pkg.title || pkg.name;
+
 /**
- * The title of an extension's page for search engines and tabs: its name and what it does, from the
+ * The title of an extension's page for search engines and tabs: its clear name, with the technical
+ * one. Without a clear name: its name and what it does, from the
  * first sentence of its description, cut at a word (or a character, in languages without spaces) so
  * that the whole title stays readable in a list of results.
  */
-export function pageTitle(name: string, description: string | null | undefined, max = 70): string {
+export function pageTitle(
+  { name, title, description }: { name: string; title?: string | null; description?: string | null },
+  max = 70,
+): string {
+  if (title) return title.toLowerCase().includes(name.toLowerCase()) ? title : `${title} (${name})`;
   const text = (description ?? '').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
   const sentence =
     text

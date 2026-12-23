@@ -83,6 +83,7 @@ const structuredData = home
 const noindex =
   /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) ||
   Astro.url.searchParams.has('q') ||
+  Astro.url.searchParams.has('task') ||
   // A tab or a file of an extension: copies of its repository, not pages of their own.
   Astro.url.searchParams.has('tab') ||
   Astro.url.searchParams.has('file') ||

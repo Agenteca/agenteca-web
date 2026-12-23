@@ -127,27 +127,41 @@ describe('authorship', () => {
 describe('the title of an extension page', () => {
   it('adds what the extension does, from the first sentence of its description', () => {
     expect(
-      pageTitle(
-        'netlify-deploy',
-        'Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when asked.',
-      ),
+      pageTitle({
+        name: 'netlify-deploy',
+        description: 'Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when asked.',
+      }),
     ).toBe('netlify-deploy: Deploy web projects to Netlify using the Netlify CLI…');
-    expect(pageTitle('pdf', 'Read and fill PDF forms.')).toBe('pdf: Read and fill PDF forms');
-    expect(pageTitle('xlsx', '打开、创建、修正和转换电子表格。结果始终是电子表格文件。')).toBe(
-      'xlsx: 打开、创建、修正和转换电子表格',
+    expect(pageTitle({ name: 'pdf', description: 'Read and fill PDF forms.' })).toBe(
+      'pdf: Read and fill PDF forms',
+    );
+    expect(
+      pageTitle({ name: 'xlsx', description: '打开、创建、修正和转换电子表格。结果始终是电子表格文件。' }),
+    ).toBe('xlsx: 打开、创建、修正和转换电子表格');
+  });
+
+  it('puts the clear name first, with the technical one when it says something else', () => {
+    expect(
+      pageTitle({ name: 'docx', title: 'Create and edit Word documents', description: 'Reads .docx.' }),
+    ).toBe('Create and edit Word documents (docx)');
+    expect(pageTitle({ name: 'pdf', title: 'Fill in, merge and convert PDFs' })).toBe(
+      'Fill in, merge and convert PDFs',
     );
   });
 
   it('keeps the name alone without a useful description', () => {
-    expect(pageTitle('pdf', null)).toBe('pdf');
-    expect(pageTitle('pdf', 'PDF')).toBe('pdf');
-    expect(pageTitle('a-very-long-name-that-leaves-no-room-for-anything-else-at-all', 'Does things.')).toBe(
-      'a-very-long-name-that-leaves-no-room-for-anything-else-at-all',
-    );
+    expect(pageTitle({ name: 'pdf', description: null })).toBe('pdf');
+    expect(pageTitle({ name: 'pdf', description: 'PDF' })).toBe('pdf');
+    expect(
+      pageTitle({
+        name: 'a-very-long-name-that-leaves-no-room-for-anything-else-at-all',
+        description: 'Does things.',
+      }),
+    ).toBe('a-very-long-name-that-leaves-no-room-for-anything-else-at-all');
   });
 
   it('stays within the length of a search result', () => {
-    const title = pageTitle('code-review', 'Review a pull request '.repeat(10));
+    const title = pageTitle({ name: 'code-review', description: 'Review a pull request '.repeat(10) });
     expect(title.length).toBeLessThanOrEqual(70);
     expect(title.endsWith('…')).toBe(true);
   });

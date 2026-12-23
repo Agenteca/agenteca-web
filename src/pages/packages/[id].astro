@@ -26,6 +26,7 @@ import {
   authorship,
   claimRefusal,
   contentsLine,
+  displayName,
   failureSentence,
   formatDate,
   formatSize,
@@ -269,7 +270,7 @@ const ways =
     : [];
 ---
 
-<Base title={pkg ? pageTitle(pkg.name, pkg.description) : t('Extension not found')} description={pkg?.description ?? undefined} current="explore">
+<Base title={pkg ? pageTitle(pkg) : t('Extension not found')} description={pkg?.description ?? undefined} current="explore">
   {
     failure && (
       <div class="wrap page-head">
@@ -299,15 +300,21 @@ const ways =
                   <a href="/">{t('Explore')}</a>
                 </li>
                 <li aria-hidden="true">›</li>
-                <li aria-current="page">{pkg.name}</li>
+                <li aria-current="page">{displayName(pkg)}</li>
               </ol>
             </nav>
             <div>
               <div class="title-row">
                 <PackageIcon name={pkg.name} size="large" />
                 <div>
-                  <h1>{pkg.name}</h1>
+                  <h1>{displayName(pkg)}</h1>
                   <p class="subline">
+                    {pkg.title && (
+                      <>
+                        <span class="tech-name">{pkg.name}</span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
                     {author && (
                       <>
                         <a class="who" href={`/authors/${encodeURIComponent(author)}`}>
@@ -431,7 +438,7 @@ const ways =
                 )}
                 {pkg.status === 'published' && (
                   <div class="install-row select-row">
-                    <SelectButton id={pkg.id} name={pkg.name} />
+                    <SelectButton id={pkg.id} name={displayName(pkg)} />
                   </div>
                 )}
               </section>

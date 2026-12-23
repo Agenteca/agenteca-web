@@ -1,6 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
-import { authorship, timeAgo } from '../lib/format';
+import { authorship, displayName, timeAgo } from '../lib/format';
 import GitHubStars from './GitHubStars.astro';
 import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
@@ -22,10 +22,17 @@ const { author } = authorship(pkg);
   <div class="card-top">
     <PackageIcon name={pkg.name} />
     <div>
-      <Heading><a href={`/packages/${pkg.id}`}>{pkg.name}</a></Heading>
-      {author && <span class="by">@{author}</span>}
+      <Heading><a href={`/packages/${pkg.id}`}>{displayName(pkg)}</a></Heading>
+      {
+        (pkg.title || author) && (
+          <span class="by">
+            {pkg.title && <span class="tech-name">{pkg.name}</span>}
+            {author && <span>@{author}</span>}
+          </span>
+        )
+      }
     </div>
-    {pkg.status === 'published' && pkg.tools.length > 0 && <SelectButton id={pkg.id} name={pkg.name} compact />}
+    {pkg.status === 'published' && pkg.tools.length > 0 && <SelectButton id={pkg.id} name={displayName(pkg)} compact />}
   </div>
   <p>{pkg.description ?? t('No description.')}</p>
   <ToolList tools={pkg.tools} label={t('Works with')} max={4} />

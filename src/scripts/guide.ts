@@ -298,6 +298,11 @@ export function setUpGuide(): void {
   const ways = [...root.querySelectorAll<HTMLElement>('[data-path-of]')];
   let first = ways.find((way) => !way.hidden)?.dataset.pathOf;
   const stepsOf = (way: HTMLElement) => [...way.querySelectorAll<HTMLElement>('.guide-step')];
+  /** The address of a way, with the task that a search of the catalog brought here. */
+  const address = (way = 'assistant'): string => {
+    const task = new URLSearchParams(location.search).get('task');
+    return `?${new URLSearchParams({ with: way, ...(task ? { task } : {}) })}`;
+  };
   const place = (): void => {
     const asked = ways.flatMap(stepsOf).find((step) => `#${step.id}` === location.hash);
     const chosen = new URLSearchParams(location.search).get('with') ?? first;
@@ -334,7 +339,7 @@ export function setUpGuide(): void {
       !form.reportValidity()
     )
       return;
-    history.pushState(null, '', `?with=${way.dataset.pathOf}#${id}`);
+    history.pushState(null, '', `${address(way.dataset.pathOf)}#${id}`);
     place();
     way.querySelector('.guide-steps')?.scrollIntoView({ block: 'start' });
     step.querySelector('h2')?.focus({ preventScroll: true });
@@ -348,7 +353,7 @@ export function setUpGuide(): void {
       go(a.dataset.go);
       return;
     }
-    history.pushState(null, '', `?with=${a.dataset.way}`);
+    history.pushState(null, '', address(a.dataset.way));
     place();
   });
 

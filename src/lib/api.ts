@@ -1,5 +1,7 @@
 /** Client of the Agenteca Server API (contract: openapi.json of the agenteca-server repository). */
 
+import type { Locale } from './i18n.js';
+
 export type Tool =
   | 'claude'
   | 'codex'
@@ -63,6 +65,8 @@ export interface PackageItem {
   id: number;
   catalog: string;
   name: string;
+  /** What it does in a few words ("Create and edit Word documents"), in the language asked for. */
+  title?: string | null;
   source: string;
   repository: string;
   description: string | null;
@@ -111,6 +115,8 @@ export interface PackagePage {
   total: number;
   page: number;
   pageSize: number;
+  /** Nothing does the whole of what was searched for: these are only the closest. */
+  partial?: boolean;
 }
 
 export interface VersionItem {
@@ -435,6 +441,12 @@ export const api = {
     call(`/api/v1/packages/${id}/refresh`, { method: 'POST', token, timeoutMs: 120_000 }),
   remove: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/packages/${id}`, { method: 'DELETE', token }),
+  /** Clear names, by language of the site. */
+  titles: (id: number, token?: string): Promise<Partial<Record<Locale, string>>> =>
+    call(`/api/v1/packages/${id}/titles`, token ? { token } : {}),
+  /** Replaces the clear names of the languages given; `null` removes one. */
+  setTitles: (token: string, id: number, titles: Partial<Record<Locale, string | null>>): Promise<unknown> =>
+    call(`/api/v1/packages/${id}/titles`, { method: 'PUT', token, body: titles }),
   descriptions: (
     id: number,
     token?: string,

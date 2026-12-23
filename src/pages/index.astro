@@ -1,12 +1,12 @@
 ---
-import CollectionIcon from '../components/CollectionIcon.astro';
+import CollectionGrid from '../components/CollectionGrid.astro';
 import FeatureCard from '../components/FeatureCard.astro';
 import PackageCard from '../components/PackageCard.astro';
 import ToolFan from '../components/ToolFan.astro';
 import UseCaseScenes from '../components/UseCaseScenes.astro';
 import Base from '../layouts/Base.astro';
 import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, type Tool, TOOLS } from '../lib/api';
-import { collectionText, failureSentence, iconGradient, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
+import { failureSentence, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -37,7 +37,7 @@ try {
   TOOLS.forEach((name, i) => (toolCounts[name] = perTool[i]!.total));
   if (!filtered && page === 1) {
     const [top, usage, sets] = await Promise.all([
-      api.search({ featured: true, pageSize: 3, lang: locale }),
+      api.search({ featured: true, pageSize: 6, lang: locale }),
       api.tags(),
       api.collections().catch(() => ({ items: [] as Collection[] })),
     ]);
@@ -49,6 +49,9 @@ try {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
 }
+/** Those shown above, as good to start with, are not shown twice on the page. */
+const above = new Set(featured.map((p) => p.id));
+const listed = result?.items.filter((p) => !above.has(p.id)) ?? [];
 const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 const choices = { q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort };
 const link = (p: number) => `/${searchQuery({ ...choices, page: p })}#results`;
@@ -60,6 +63,8 @@ const moreTools = TOOLS.filter((name) => !rowTools.includes(name));
 const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(name ? { tool: name } : {}), ...(tag ? { tag } : {}), sort })}`;
 // The scenes and the drawing are for a first visit; a search goes straight to its results.
 const showcase = !filtered && page === 1;
+/** What nobody has made yet can be made with one's assistant: the guide starts from the request. */
+const create = `/guide?${new URLSearchParams({ with: 'assistant', task: q })}`;
 const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0}"', [usageLabel(tag, i18n)]) : t('All extensions');
 ---
 
@@ -71,13 +76,17 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
 >
   <section class:list={['hero wrap', { 'hero-split': showcase }]} slot="band" aria-labelledby="hero-title">
     <div class="hero-text">
-      <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own skill without code, and share it')}</a>
+      {showcase && <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own skill without code, and share it')}</a>}
       <h1 id="hero-title">
         <Fragment set:html={t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
       </h1>
-      <p class="lead">
-        {t('Skills, agents, commands and MCP servers for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Checked at every version, installed only after you agree.')}
-      </p>
+      {
+        showcase && (
+          <p class="lead">
+            {t('Ready-made skills for your AI assistant: Claude, Codex, GitHub Copilot, Cursor, Gemini and others. Checked at every version, installed only after you agree.')}
+          </p>
+        )
+      }
       <form class="big-search" method="get" action="/" role="search">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
@@ -140,15 +149,27 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
       )
     }
 
-    {showcase && !failure && <ToolFan />}
+    {
+      collections.length > 0 && (
+        <section class="section first" aria-labelledby="collections-title">
+          <div class="section-head">
+            <div>
+              <h2 id="collections-title">{t('For your job')}</h2>
+              <p>{t('Ready-made selections, chosen by the Agenteca team')}</p>
+            </div>
+          </div>
+          <CollectionGrid collections={collections} />
+        </section>
+      )
+    }
 
     {
       featured.length > 0 && (
         <section class="section" aria-labelledby="featured-title">
           <div class="section-head">
             <div>
-              <h2 id="featured-title">{t('Featured')}</h2>
-              <p>{t('Chosen by the Agenteca team')}</p>
+              <h2 id="featured-title">{t('Good to start with')}</h2>
+              <p>{t('Useful to everyone, without writing any code')}</p>
             </div>
           </div>
           <ul class="featured">
@@ -162,35 +183,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
       )
     }
 
-    {
-      collections.length > 0 && (
-        <section class="section" aria-labelledby="collections-title">
-          <div class="section-head">
-            <div>
-              <h2 id="collections-title">{t('For your job')}</h2>
-              <p>{t('Ready-made selections, chosen and tried by the Agenteca team')}</p>
-            </div>
-          </div>
-          <ul class="collections">
-            {collections.map((x) => {
-              const text = collectionText(x, locale);
-              return (
-                <li>
-                  <a href={`/collections/${x.slug}`} style={`--tint:${iconGradient(x.slug)}`}>
-                    <span class="collection-icon">
-                      <CollectionIcon icon={x.icon} />
-                    </span>
-                    <b>{text.title}</b>
-                    {text.description && <span class="desc">{text.description}</span>}
-                    <span class="count">{plural(x.packageCount, '{0} extension|{0} extensions')}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )
-    }
+    {showcase && !failure && <ToolFan />}
 
     {
       tags.length > 0 && (
@@ -252,6 +245,16 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
           </div>
           {result.total === 0 ? (
             <div class="empty">
+              {q && (
+                <>
+                  <p class="empty-title">{t('No extension does this yet. Create it: your assistant writes it with you.')}</p>
+                  <p>
+                    <a class="button" href={create}>
+                      {t('Create this skill')}
+                    </a>
+                  </p>
+                </>
+              )}
               <p>
                 {filtered ? (
                   <Fragment set:html={t('Try other words, or {0}show the whole catalog{1}.', ['<a href="/">', '</a>'])} />
@@ -261,13 +264,28 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
               </p>
             </div>
           ) : (
-            <ul class="grid">
-              {result.items.map((p) => (
-                <li>
-                  <PackageCard pkg={p} />
-                </li>
-              ))}
-            </ul>
+            <>
+              {result.partial && (
+                <div class="notice closest">
+                  <p>{t('No extension does exactly this. Here are the closest ones.')}</p>
+                  <a class="button secondary small" href={create}>
+                    {t('Create this skill')}
+                  </a>
+                </div>
+              )}
+              <ul class="grid">
+                {listed.map((p) => (
+                  <li>
+                    <PackageCard pkg={p} />
+                  </li>
+                ))}
+              </ul>
+              {q && !result.partial && page === pageCount && (
+                <p class="not-found">
+                  {t('Not what you were looking for?')} <a href={create}>{t('Create this skill with your assistant')}</a>
+                </p>
+              )}
+            </>
           )}
           {pageCount > 1 && (
             <nav class="pagination" aria-label={t('Result pages')}>

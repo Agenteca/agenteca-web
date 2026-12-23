@@ -2,7 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import { api, ApiError, type DescriptionTranslation, type PackageItem, type Tool, TOOLS } from '../../../lib/api';
 import { failureSentence, refusalSentence, TOOL_LABELS } from '../../../lib/format';
-import { HTML_LANG, LOCALE_NAMES } from '../../../lib/i18n';
+import { HTML_LANG, type Locale, LOCALE_NAMES } from '../../../lib/i18n';
 import { signInHref } from '../../../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -18,6 +18,8 @@ let confirmDelete = false;
 /** Languages of the site in which the description can be translated. */
 const LANGUAGES: Array<DescriptionTranslation['language']> = ['fr', 'es', 'zh', 'hi'];
 let translations: DescriptionTranslation[] = [];
+let titles: Awaited<ReturnType<typeof api.titles>> = {};
+const TITLE_MAX = 80;
 try {
   if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
   pkg = await api.package(id, token);
@@ -29,6 +31,15 @@ try {
 if (pkg && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = form.get('action');
+  /** Writes the titles of these languages that changed. */
+  const saveTitles = async (languages: Locale[]) => {
+    const before = await api.titles(id, token);
+    const changed = languages
+      .filter((language) => form.has(`title-${language}`))
+      .map((language) => [language, String(form.get(`title-${language}`)).trim().slice(0, TITLE_MAX) || null] as const)
+      .filter(([language, title]) => title !== (before[language] ?? null));
+    if (changed.length > 0) await api.setTitles(token, id, Object.fromEntries(changed));
+  };
   try {
     if (action === 'delete') {
       confirmDelete = true;
@@ -38,6 +49,7 @@ if (pkg && Astro.request.method === 'POST') {
     } else if (action === 'translations') {
       const current = new Map((await api.descriptions(id, token)).items.map((x) => [x.language, x]));
       for (const language of LANGUAGES) {
+        if (!form.has(`translation-${language}`)) continue;
         const text = String(form.get(`translation-${language}`) ?? '').trim();
         const before = current.get(language);
         if (!text) {
@@ -46,6 +58,7 @@ if (pkg && Astro.request.method === 'POST') {
           await api.setDescription(token, id, language, text.slice(0, 1000));
         }
       }
+      await saveTitles(LANGUAGES);
       saved = true;
     } else {
       const description = String(form.get('description') ?? '').trim();
@@ -66,6 +79,7 @@ if (pkg && Astro.request.method === 'POST') {
         tools: declared ? null : tools,
         ...(user?.role === 'admin' ? { featured: form.get('featured') === 'on' } : {}),
       });
+      await saveTitles(['en']);
       saved = true;
     }
   } catch (e) {
@@ -73,7 +87,10 @@ if (pkg && Astro.request.method === 'POST') {
     Astro.response.status = e instanceof ApiError ? e.status : 400;
   }
 }
-if (pkg) translations = (await api.descriptions(id, token).catch(() => ({ items: [] }))).items;
+if (pkg) {
+  translations = (await api.descriptions(id, token).catch(() => ({ items: [] }))).items;
+  titles = await api.titles(id, token).catch(() => ({}));
+}
 const translationOf = (language: DescriptionTranslation['language']) =>
   translations.find((x) => x.language === language);
 ---
@@ -104,6 +121,11 @@ const translationOf = (language: DescriptionTranslation['language']) =>
         <div class="two-columns">
           <form class="panel step" method="post">
             <div class="inner">
+              <div class="field">
+                <label for="title-en">{t('What does it do, in a few words?')} ({LOCALE_NAMES.en})</label>
+                <input type="text" id="title-en" name="title-en" lang="en" value={titles.en} maxlength={TITLE_MAX} autocomplete="off" />
+                <p class="help">{t('It is the title of its page. Without it, the page is called “{0}”.', [pkg.name])}</p>
+              </div>
               <div class="field">
                 <label for="description">{t('Short description')}</label>
                 <textarea id="description" name="description" maxlength="300">{pkg.description ?? ''}</textarea>
@@ -154,41 +176,36 @@ const translationOf = (language: DescriptionTranslation['language']) =>
           </aside>
           <form class="panel step translations" method="post" id="translations">
             <div class="inner">
-              <h2>{t('Translations of the description')}</h2>
+              <h2>{t('Translations')}</h2>
               <p class="help">
-                {t('Visitors who read the site in another language see the description in their language. Leave a field empty to show the description as published.')}
+                {t('Visitors who read the site in another language see the title and the description in their language. Leave a field empty to show it as published.')}
               </p>
-              {pkg.description ? (
-                <>
-                  <p class="original">{pkg.description}</p>
-                  {LANGUAGES.map((language) => {
-                    const existing = translationOf(language);
-                    return (
-                      <div class="field">
-                        <label for={`translation-${language}`}>{LOCALE_NAMES[language]}</label>
-                        <textarea
-                          id={`translation-${language}`}
-                          name={`translation-${language}`}
-                          lang={HTML_LANG[language]}
-                          maxlength="1000"
-                        >{existing?.text ?? ''}</textarea>
-                        {existing?.stale && (
-                          <p class="help warning-text">
-                            {t('Made from an earlier description: no longer shown. Update it, then save.')}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
+              {pkg.description && <p class="original">{pkg.description}</p>}
+              {LANGUAGES.map((language) => {
+                const existing = translationOf(language);
+                return (
                   <div class="field">
-                    <button class="button" type="submit" name="action" value="translations">
-                      {t('Save the translations')}
-                    </button>
+                    <label for={`title-${language}`}>{t('{0}: title', [LOCALE_NAMES[language]])}</label>
+                    <input type="text" id={`title-${language}`} name={`title-${language}`} lang={HTML_LANG[language]} value={titles[language]} maxlength={TITLE_MAX} autocomplete="off" />
+                    {pkg!.description && (
+                      <>
+                        <label for={`translation-${language}`}>{t('{0}: description', [LOCALE_NAMES[language]])}</label>
+                        <textarea id={`translation-${language}`} name={`translation-${language}`} lang={HTML_LANG[language]} maxlength="1000">{existing?.text ?? ''}</textarea>
+                      </>
+                    )}
+                    {existing?.stale && (
+                      <p class="help warning-text">
+                        {t('Made from an earlier description: no longer shown. Update it, then save.')}
+                      </p>
+                    )}
                   </div>
-                </>
-              ) : (
-                <p class="muted">{t('This extension has no description to translate.')}</p>
-              )}
+                );
+              })}
+              <div class="field">
+                <button class="button" type="submit" name="action" value="translations">
+                  {t('Save the translations')}
+                </button>
+              </div>
             </div>
           </form>
         </div>

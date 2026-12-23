@@ -1,0 +1,47 @@
+---
+import CollectionGrid from '../../components/CollectionGrid.astro';
+import Base from '../../layouts/Base.astro';
+import { api, type Collection } from '../../lib/api';
+import { failureSentence } from '../../lib/format';
+
+/** Every collection: the way into the catalog for those who know their job, not the tools. */
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+let collections: Collection[] = [];
+let failure: string | undefined;
+try {
+  collections = (await api.collections()).items.filter((x) => x.packageCount > 0);
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+---
+
+<Base title={t('For your job')} description={t('Ready-made selections of extensions by profession: human resources, legal, marketing, finance and more.')} current="explore">
+  <div class="wrap page-head">
+    <h1>{t('For your job')}</h1>
+    <p>{t('Ready-made selections, chosen by the Agenteca team')}</p>
+  </div>
+  <div class="wrap">
+    {
+      failure && (
+        <div class="notice danger" role="alert">
+          <p>
+            {failure} {t('Try again in a moment.')}
+          </p>
+        </div>
+      )
+    }
+    {
+      !failure && collections.length === 0 && (
+        <div class="empty">
+          <p>{t('No collection yet.')}</p>
+          <a class="button" href="/">
+            {t('Explore the catalog')}
+          </a>
+        </div>
+      )
+    }
+    {collections.length > 0 && <CollectionGrid collections={collections} />}
+  </div>
+</Base>

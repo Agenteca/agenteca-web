@@ -1,0 +1,32 @@
+---
+import type { Collection } from '../lib/api';
+import { collectionText, iconGradient } from '../lib/format';
+import CollectionIcon from './CollectionIcon.astro';
+
+/** The collections, as tiles: by profession, on the home page and on the page of all of them. */
+interface Props {
+  collections: Collection[];
+}
+const { plural, locale } = Astro.locals.i18n;
+const { collections } = Astro.props;
+---
+
+<ul class="collections">
+  {
+    collections.map((x) => {
+      const text = collectionText(x, locale);
+      return (
+        <li>
+          <a href={`/collections/${x.slug}`} style={`--tint:${iconGradient(x.slug)}`}>
+            <span class="collection-icon">
+              <CollectionIcon icon={x.icon} />
+            </span>
+            <b>{text.title}</b>
+            {text.description && <span class="desc">{text.description}</span>}
+            <span class="count">{plural(x.packageCount, '{0} extension|{0} extensions')}</span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>

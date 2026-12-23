@@ -5,8 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Changed
+
+- The home page starts with what visitors come for: « For your job » (the collections, by profession), then six extensions useful to everyone, then the rest. The extensions shown above are not repeated in the list below, and on a phone the professions hold on one screen. The sentence under the title names the assistants instead of the formats.
+- A search says when nothing does exactly what was asked, and shows the closest extensions; with no result at all, it offers to create the skill. Both lead to « Create a skill » with the words of the search already in place.
+- « Publish an extension » is one column with three steps (sign-in, repository, publishing). The result of the check comes first, in one sentence, with the details folded; only a title and a description are asked for, the technical name, tags and tools being under « More options ». A refusal keeps what was typed.
+
 ### Added
 
+- Clear names: an extension is shown under what it does (« Create and edit Word documents »), in the language of the visitor, with its technical name in small next to it: cards, pages, selections, « My extensions », page titles for search engines. Its maintainer writes them when publishing, or from « Edit » in the five languages.
+- `/collections`: every collection on a page of its own, listed in the sitemap.
 - Selections: the + button of each extension (cards, and « Add to my selection » on its page) puts it in a selection kept in the visitor's browser. `/selection` installs them in one go, in the desktop app (0.5.0 and later) or with one `ahub add` command, and gives a link to share, with an optional name. The link holds the whole list: no account, and nothing kept by the catalog. The page says that the list comes from the person who shares it, is not for search engines, and works without JavaScript. The page of a collection has « Install the whole collection ».
 
 - « Open in the app » next to « Download the app » on the page of an extension: an `agenteca://` link that opens it in the desktop app (0.4.2 and later). Once the visitor has the app (opened from the site, or downloaded), « Open » becomes a button; when nothing opens, the page says why.

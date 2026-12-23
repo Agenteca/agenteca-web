@@ -23,6 +23,7 @@ const PACKAGES = [
     id: 1,
     catalog: 'default',
     name: 'code-review',
+    title: 'Relire du code avant de le partager',
     source: 'acme/code-review#v1.2.0',
     repository: 'acme/code-review',
     description: 'Relecture de code assistée',
@@ -272,6 +273,7 @@ function mockApi(): Promise<Server> {
     if (p === '/api/v1/packages' && req.method === 'POST') {
       if (body.source === 'alice/not-mine')
         return send(403, { error: { code: 'NOT_MAINTAINER', message: 'no' } });
+      if (body.name === 'taken') return send(409, { error: { code: 'NAME_TAKEN', message: 'no' } });
       if (body.dryRun)
         return send(200, {
           name: 'my-skills',
@@ -284,8 +286,20 @@ function mockApi(): Promise<Server> {
           nativePlugin: false,
           latestVersion: '1.0.0',
           versions: [{ version: '1.0.0', ref: 'v1.0.0', scanBlocked: false, findingCount: 0 }],
-          scanBlocked: false,
-          findings: [],
+          scanBlocked: body.source === 'alice/blocked',
+          findings:
+            body.source === 'alice/my-skills'
+              ? []
+              : [
+                  {
+                    ruleId: 'x',
+                    severity: 'danger',
+                    path: 'SKILL.md',
+                    line: 3,
+                    column: 1,
+                    message: 'Remote script',
+                  },
+                ],
           contents: { ...CONTENTS, hooks: [], mcpServers: [] },
           skipped: [],
         });
@@ -301,6 +315,8 @@ function mockApi(): Promise<Server> {
       const page = Number(url.searchParams.get('page') ?? 1);
       const pageSize = Number(url.searchParams.get('pageSize') ?? 20);
       if (q === 'beaucoup') return send(200, { items: [PACKAGES[0]], total: 60, page, pageSize });
+      if (q === 'relire un poème')
+        return send(200, { items: [PACKAGES[0]], total: 1, page, pageSize, partial: true });
       const items = PACKAGES.filter(
         (x) =>
           (!q || `${x.name} ${x.description ?? ''}`.toLowerCase().includes(q)) &&
@@ -311,6 +327,10 @@ function mockApi(): Promise<Server> {
       );
       return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
     }
+    if (/^\/api\/v1\/packages\/[17]\/titles$/.test(p))
+      return req.method === 'PUT' && !user
+        ? send(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } })
+        : send(200, { en: 'Review code', fr: 'Relire du code avant de le partager', ...body });
     if (p === '/api/v1/packages/1/descriptions')
       return send(200, {
         original: 'Relecture de code assistée',
@@ -512,10 +532,10 @@ describe('search engines', () => {
     expect(doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe('noindex, follow');
     expect(doc.querySelector('link[rel=canonical]')).toBeNull();
     expect(doc.querySelector('link[rel=alternate][hreflang]')).toBeNull();
-    // The page of the extension itself is indexed, with its name and what it does in the title.
+    // The page of the extension itself is indexed, with what it does and its name in the title.
     const main = (await page('/packages/1')).doc;
     expect(main.querySelector('meta[name=robots]')).toBeNull();
-    expect(main.title).toMatch(/^code-review: .+ — Agenteca$/);
+    expect(main.title).toBe('Relire du code avant de le partager (code-review) — Agenteca');
   });
 
   it('make `/?lang=en` the same page as `/`, and name the site on the home page', async () => {
@@ -637,7 +657,12 @@ describe('page catalogue', () => {
         ['ZCode 0', '/?tool=zcode'],
       ],
     );
-    expect(text(doc.querySelector('#featured-title'))).toBe('À la une');
+    // The professions first, then a few extensions useful to everyone.
+    expect([...doc.querySelectorAll('main h2')].map(text).slice(0, 2)).toEqual([
+      'Pour votre métier',
+      'Pour bien commencer',
+    ]);
+    expect(text(doc.querySelector('.feature-card'))).toContain('Relire du code avant de le partager');
     expect(doc.querySelectorAll('.feature-card')).toHaveLength(1);
     expect([...doc.querySelectorAll('.tiles a')].map((a) => a.getAttribute('href'))).toEqual([
       '/?tag=qualit%C3%A9#results',
@@ -645,11 +670,8 @@ describe('page catalogue', () => {
     expect(text(doc.querySelector('#results [role="status"]'))).toBe('2 extensions');
     expect(
       [...doc.querySelectorAll('.grid .card h3 a')].map((a) => [a.textContent, a.getAttribute('href')]),
-    ).toEqual([
-      ['code-review', '/packages/1'],
-      ['piege', '/packages/2'],
-    ]);
-    expect(text(doc.querySelector('.grid .card .badge'))).toBe('Contrôle réussi');
+      // The first one is among the featured ones above: it is not shown twice.
+    ).toEqual([['piege', '/packages/2']]);
     expect(doc.querySelector('.skip-link')!.getAttribute('href')).toBe('#content');
     // Signed out: the header offers to sign in with GitHub, and comes back to the same page.
     expect(doc.querySelector('header a.button.dark')!.getAttribute('href')).toBe('/auth/github?next=%2F');
@@ -667,15 +689,32 @@ describe('page catalogue', () => {
     // While searching, the home sections step aside.
     expect(doc.querySelector('.feature-card')).toBeNull();
     expect(doc.querySelectorAll('.grid .card')).toHaveLength(1);
+    // The clear name leads to the page; the technical one stays next to it, in small.
+    expect(text(doc.querySelector('.grid .card h3 a'))).toBe('Relire du code avant de le partager');
+    expect(text(doc.querySelector('.grid .card .tech-name'))).toBe('code-review');
+    expect(text(doc.querySelector('.grid .card .badge'))).toBe('Contrôle réussi');
     expect(await a11y(dom)).toEqual([]);
-    expect((await page('/?tool=emacs')).doc.querySelectorAll('.grid .card')).toHaveLength(2);
+    expect((await page('/?tool=emacs&q=e')).doc.querySelectorAll('.grid .card')).toHaveLength(2);
   });
 
   it('explains a search with no result and paginates long lists', async () => {
     const empty = await page('/?q=introuvable');
     expect(text(empty.doc.querySelector('#results [role="status"]'))).toBe('Aucune extension trouvée');
     expect(empty.doc.querySelector('.empty a[href="/"]')).not.toBeNull();
+    // Nothing found: the page offers to create it, with the words of the search.
+    expect(empty.doc.querySelector('.empty a.button')!.getAttribute('href')).toBe(
+      '/guide?with=assistant&task=introuvable',
+    );
     expect(await a11y(empty.dom)).toEqual([]);
+
+    const close = await page('/?q=relire+un+po%C3%A8me');
+    expect(text(close.doc.querySelector('.notice.closest'))).toContain(
+      'Aucune extension ne fait exactement cela. Voici les plus proches.',
+    );
+    expect(close.doc.querySelector('.notice.closest a')!.getAttribute('href')).toBe(
+      '/guide?with=assistant&task=relire+un+po%C3%A8me',
+    );
+    expect(await a11y(close.dom)).toEqual([]);
 
     const paged = await page('/?q=beaucoup&page=2');
     const nav = paged.doc.querySelector('nav[aria-label="Pages de résultats"]')!;
@@ -705,7 +744,8 @@ describe('page paquet', () => {
       'Relis ma pull request avant la fusion.',
       'Liste les failles de ce fichier.',
     ]);
-    expect(text(doc.querySelector('h1'))).toBe('code-review');
+    expect(text(doc.querySelector('h1'))).toBe('Relire du code avant de le partager');
+    expect(text(doc.querySelector('.subline'))).toContain('code-review');
     expect(text(doc.querySelector('.subline'))).toContain('@acme-dev');
     // One button opens the window; without JavaScript it leads to the same steps in the page.
     const card = doc.querySelector('.panel.install')!;
@@ -945,6 +985,10 @@ describe('translating a description', () => {
         'translation-es': 'Revisión de código asistida',
         'translation-zh': '',
         'translation-hi': 'सहायक कोड समीक्षा',
+        'title-fr': 'Relire du code avant de le partager',
+        'title-es': 'Revisar código',
+        'title-zh': '',
+        'title-hi': '',
       },
     });
     expect(text(saved.doc.querySelector('.notice.ok'))).toContain('Modifications enregistrées.');
@@ -956,6 +1000,7 @@ describe('translating a description', () => {
         body: { text: 'Revisión de código asistida' },
       },
       { method: 'PUT', path: '/api/v1/packages/1/descriptions/hi', body: { text: 'सहायक कोड समीक्षा' } },
+      { method: 'PUT', path: '/api/v1/packages/1/titles', body: { es: 'Revisar código' } },
     ]);
   });
 });
@@ -967,6 +1012,7 @@ describe('editing an entry', () => {
       cookie: ALICE,
       form: {
         action: 'save',
+        'title-en': 'Review code',
         description: 'Relecture de code assistée',
         tags: 'qualité',
         'tools-mode': 'chosen',
@@ -1022,8 +1068,10 @@ describe('claiming a package', () => {
 
 describe('publishing a package', () => {
   it('asks to sign in first', async () => {
-    const { doc } = await page('/publish');
-    expect(doc.querySelector('a[href="/auth/github?next=%2Fpublish"]')).not.toBeNull();
+    const { doc, dom } = await page('/publish');
+    expect(doc.querySelector('.guide-panel a[href="/auth/github?next=%2Fpublish"]')).not.toBeNull();
+    expect(text(doc.querySelector('.stages [aria-current="step"]'))).toBe('1 Connexion');
+    expect(await a11y(dom)).toEqual([]);
   });
 
   it('lists the repositories, checks one, then publishes it', async () => {
@@ -1068,6 +1116,46 @@ describe('publishing a package', () => {
         },
       },
     ]);
+  });
+
+  it('saves the clear name in the language of the page, and keeps what was typed after a refusal', async () => {
+    writes.length = 0;
+    const sheet = { source: 'alice/my-skills', action: 'publish', title: 'Relire mes textes' };
+    const done = await page('/publish', undefined, { cookie: ALICE, form: { ...sheet, name: 'my-skills' } });
+    expect(done.status).toBe(303);
+    expect(writes.at(-1)).toEqual({
+      method: 'PUT',
+      path: '/api/v1/packages/7/titles',
+      body: { fr: 'Relire mes textes' },
+    });
+
+    const refused = await page('/publish', undefined, {
+      cookie: ALICE,
+      form: { ...sheet, name: 'taken', description: 'Mes mots' },
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.doc.querySelector('[role="alert"]')).not.toBeNull();
+    const value = (id: string) => (refused.doc.getElementById(id) as HTMLInputElement).value;
+    expect([value('title'), value('name'), value('description')]).toEqual([
+      'Relire mes textes',
+      'taken',
+      'Mes mots',
+    ]);
+  });
+
+  it('says first whether the extension can be published', async () => {
+    const check = (source: string) =>
+      page('/publish', undefined, { cookie: ALICE, form: { source, action: 'preview' } });
+    const blocked = await check('alice/blocked');
+    expect(text(blocked.doc.getElementById('check-title'))).toBe('Elle ne peut pas encore être publiée');
+    expect(blocked.doc.querySelector('button[value="publish"]')).toBeNull();
+    expect(await a11y(blocked.dom)).toEqual([]);
+    const warned = await check('alice/warned');
+    expect(text(warned.doc.getElementById('check-title'))).toBe(
+      'Elle peut être publiée, avec des points à vérifier',
+    );
+    expect(text(warned.doc.querySelector('.findings-short'))).toContain('Remote script');
+    expect(warned.doc.querySelector('button[value="publish"]')).not.toBeNull();
   });
 
   it('turns a GitHub address into a source, and explains a refusal', async () => {
@@ -1167,14 +1255,14 @@ describe('maintainers, reports and moderation', () => {
 describe('ratings, reviews and collections', () => {
   it('shows the rating, the GitHub stars and the installs on the cards, and the collections on the home page', async () => {
     const { doc, dom } = await page('/');
-    const card = doc.querySelector('.grid .card')!;
+    const card = doc.querySelector('.feature-card')!;
     expect(text(card.querySelector('.rating'))).toContain('Noté 4,5 sur 5 (2 notes)');
     expect(text(card.querySelector('.gh-stars'))).toContain('1 234 étoiles sur GitHub');
     expect(text(card.querySelector('.install-count'))).toContain('5 678 installations');
     // A package without installs shows no count.
     expect(
       [...doc.querySelectorAll('.grid .card')].filter((c) => c.querySelector('.install-count')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     const tile = doc.querySelector('.collections a')!;
     expect(tile.getAttribute('href')).toBe('/collections/writing');
     expect(text(tile)).toContain('Écriture');
@@ -1199,6 +1287,13 @@ describe('ratings, reviews and collections', () => {
     expect(await a11y(dom)).toEqual([]);
     expect((await page('/collections/nothing')).status).toBe(404);
     expect((await page('/collections/BAD%20slug')).status).toBe(404);
+  });
+
+  it('lists the collections on a page of their own', async () => {
+    const { status, doc, dom } = await page('/collections');
+    expect(status).toBe(200);
+    expect(doc.querySelector('.collections a')!.getAttribute('href')).toBe('/collections/writing');
+    expect(await a11y(dom)).toEqual([]);
   });
 
   it('installs a whole collection at once', async () => {
@@ -1694,7 +1789,10 @@ describe('selections to install or share', () => {
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('Sélection « Équipe juridique »');
     // In the order of the link, once each; the one that left the catalog is counted.
-    expect([...doc.querySelectorAll('.selection-item h2')].map(text)).toEqual(['piege', 'code-review']);
+    expect([...doc.querySelectorAll('.selection-item h2')].map(text)).toEqual([
+      'piege',
+      'Relire du code avant de le partager',
+    ]);
     expect(text(doc.querySelector('.notice.warning'))).toBe(
       '1 extension de cette liste n’est plus dans le catalogue.',
     );
@@ -1739,9 +1837,11 @@ describe('selections to install or share', () => {
 
   it('has its buttons on the cards and on the page of an extension, shown by the script only', async () => {
     const home = await page('/');
-    const button = home.doc.querySelector('.card [data-select="1"]')!;
+    const button = home.doc.querySelector('.feature-card [data-select="1"]')!;
     expect(button.hasAttribute('hidden')).toBe(true);
-    expect(button.getAttribute('aria-label')).toBe('Ajouter code-review à ma sélection');
+    expect(button.getAttribute('aria-label')).toBe(
+      'Ajouter «\u00a0Relire du code avant de le partager\u00a0» à ma sélection',
+    );
     expect(home.doc.querySelector('[data-selection-bar]')!.hasAttribute('hidden')).toBe(true);
     expect(home.doc.querySelector('[data-selection-bar]')!.getAttribute('data-many')).toBe(
       '2 extensions choisies',

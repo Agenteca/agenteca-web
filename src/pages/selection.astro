@@ -5,7 +5,7 @@ import ScanBadge from '../components/ScanBadge.astro';
 import ToolList from '../components/ToolList.astro';
 import Base from '../layouts/Base.astro';
 import { api, ApiError, type PackageItem } from '../lib/api';
-import { authorship, contentsLine, failureSentence } from '../lib/format';
+import { authorship, contentsLine, displayName, failureSentence } from '../lib/format';
 import { parseSelection, SELECTION_TITLE_MAX, selectionHref, selectionTitle } from '../lib/selection';
 import { siteUrl } from '../lib/session';
 
@@ -97,9 +97,12 @@ const names = packages.map((p) => p.name).join(', ');
                   <PackageIcon name={p.name} />
                   <div>
                     <h2>
-                      <a href={`/packages/${p.id}`}>{p.name}</a>
+                      <a href={`/packages/${p.id}`}>{displayName(p)}</a>
                     </h2>
-                    {authorship(p).author && <span class="by">@{authorship(p).author}</span>}
+                    <span class="by">
+                      {p.title && <span class="tech-name">{p.name}</span>}
+                      {authorship(p).author && <span>@{authorship(p).author}</span>}
+                    </span>
                     <p>{p.description ?? t('No description.')}</p>
                     <div class="selection-facts">
                       <ScanBadge scan={p.scan} />
@@ -107,7 +110,7 @@ const names = packages.map((p) => p.name).join(', ');
                       <ToolList tools={p.tools} label={t('Works with')} max={4} />
                     </div>
                   </div>
-                  <a class="selection-remove" href={without(p.id)} data-unselect={p.id} aria-label={t('Take {0} off the selection', [p.name])}>
+                  <a class="selection-remove" href={without(p.id)} data-unselect={p.id} aria-label={t('Take {0} off the selection', [displayName(p)])}>
                     {t('Take off')}
                   </a>
                 </li>

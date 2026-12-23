@@ -925,7 +925,7 @@ textarea {
   position: relative;
 }
 .feature-card .art {
-  height: 104px;
+  height: 76px;
   position: relative;
 }
 .feature-card .art .icon {
@@ -953,7 +953,15 @@ textarea {
   margin: 0;
   color: var(--muted);
   font-size: 0.93rem;
-  flex: 1;
+  /* The first lines are enough here: the page of the extension has the rest. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.feature-card .tools {
+  margin-top: auto;
 }
 .tiles {
   display: grid;
@@ -1024,6 +1032,17 @@ textarea {
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
+/* The technical name, under the clear one: what "ahub add" and the assistants call it. */
+.tech-name {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.status-row h2 .tech-name {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8em;
+}
 .card h3 a,
 .feature-card h3 a {
   color: var(--text);
@@ -1038,6 +1057,9 @@ textarea {
   border-radius: inherit;
 }
 .by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   font-size: 0.82rem;
   color: var(--muted);
 }
@@ -1087,6 +1109,26 @@ select,
   padding: 40px 16px;
   border: 1px dashed var(--control-border);
   border-radius: 16px;
+  color: var(--muted);
+}
+
+.empty-title {
+  color: var(--text);
+  font-size: 1.08rem;
+  font-weight: 650;
+  margin-top: 0;
+}
+.notice.closest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+.not-found {
+  margin: 26px 0 0;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -1989,23 +2031,6 @@ fieldset {
   border-color: var(--text);
   background: var(--accent-soft);
 }
-.submit-bar {
-  position: sticky;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px 14px 20px;
-  box-shadow: 0 12px 40px rgba(14, 16, 32, 0.14);
-  flex-wrap: wrap;
-}
-.submit-bar p {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--muted);
-  flex: 1;
-  min-width: 220px;
-}
 .side-card {
   padding: 18px;
 }
@@ -2722,8 +2747,26 @@ a.plain-link:hover {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .subline > [aria-hidden='true'] {
+    display: none;
+  }
+  .subline {
+    gap: 2px 12px;
+  }
+  /* The name says enough on a phone: the eight professions stay on one screen. */
   .collections {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .collections a {
+    padding: 14px;
+  }
+  .collections b {
+    font-size: 0.93rem;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .collections .desc {
+    display: none;
   }
   .review-summary {
     grid-template-columns: minmax(0, 1fr);
@@ -3446,6 +3489,11 @@ a.who:hover {
 .select-button[hidden] {
   display: none;
 }
+.feature-card .select-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
 .select-button:hover {
   border-color: var(--accent);
   color: var(--accent);
@@ -4074,7 +4122,8 @@ html:not(.js) .js-only,
 .guide-steps {
   scroll-margin-top: 14px;
 }
-.guide-steps ol {
+.guide-steps ol,
+ol.guide-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
@@ -4082,7 +4131,8 @@ html:not(.js) .js-only,
   padding: 0;
   list-style: none;
 }
-.guide-steps a {
+.guide-steps a,
+.guide-steps .stage {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -4105,6 +4155,121 @@ html:not(.js) .js-only,
 .guide-steps [aria-current] .number {
   background: var(--accent);
   color: var(--accent-contrast);
+}
+/* Publish an extension: the same column and the same steps, each one a page of its own. */
+.publish {
+  display: grid;
+  gap: 20px;
+  padding-top: 26px;
+}
+.publish .notice {
+  margin: 0;
+}
+.publish .guide-panel > fieldset {
+  margin-top: 14px;
+}
+.publish .hint {
+  margin: 18px 0 0;
+}
+.publish .optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+.verdict {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+}
+.verdict .state {
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+.verdict .ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.verdict .warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.verdict .danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.verdict p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.verdict .mono {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.findings-short {
+  margin: 14px 0 0;
+  padding-left: 48px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.publish .check-list {
+  margin-top: 10px;
+}
+.publish-create {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 20px;
+  color: var(--text);
+  text-decoration: none;
+}
+.publish-create:hover {
+  border-color: var(--accent);
+}
+.publish-create small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.publish-create .arrow {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+.publish-more {
+  display: grid;
+  gap: 10px;
+}
+.publish-more h2 {
+  margin: 12px 0 2px;
+  font-size: 1.05rem;
+}
+.publish-more details {
+  padding: 0 20px;
+}
+.publish-more summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.publish-more ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+.publish-more details p {
+  margin: 0 0 16px;
+}
+.publish-more pre.cli {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--code-bg);
+  overflow-x: auto;
 }
 .guide-help {
   display: grid;
@@ -4632,7 +4797,8 @@ html:not(.js) .js-only,
     flex-direction: column;
     align-items: stretch;
   }
-  .guide-steps a {
+  .guide-steps a,
+  .guide-steps .stage {
     gap: 6px;
     font-size: 0.88rem;
   }
@@ -4647,5 +4813,14 @@ html:not(.js) .js-only,
   .guide-share .button {
     grid-column: 2;
     justify-self: start;
+  }
+}
+/* Longer words than those of the guide: the number goes above them on a narrow phone. */
+@media (max-width: 430px) {
+  .stages .stage {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 0.85rem;
   }
 }

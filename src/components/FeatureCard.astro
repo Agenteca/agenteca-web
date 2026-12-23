@@ -1,10 +1,11 @@
 ---
 import type { PackageItem } from '../lib/api';
-import { authorship, iconGradient } from '../lib/format';
+import { authorship, displayName, iconGradient } from '../lib/format';
 import GitHubStars from './GitHubStars.astro';
 import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
 import RatingStars from './RatingStars.astro';
+import SelectButton from './SelectButton.astro';
 import ToolList from './ToolList.astro';
 
 interface Props {
@@ -18,10 +19,18 @@ const { author } = authorship(pkg);
 <article class="feature-card">
   <div class="art" style={`background:${iconGradient(pkg.name)}`}>
     <PackageIcon name={pkg.name} />
+    {pkg.tools.length > 0 && <SelectButton id={pkg.id} name={displayName(pkg)} compact />}
   </div>
   <div class="body">
-    <h3><a href={`/packages/${pkg.id}`}>{pkg.name}</a></h3>
-    {author && <span class="by">@{author}</span>}
+    <h3><a href={`/packages/${pkg.id}`}>{displayName(pkg)}</a></h3>
+    {
+      (pkg.title || author) && (
+        <span class="by">
+          {pkg.title && <span class="tech-name">{pkg.name}</span>}
+          {author && <span>@{author}</span>}
+        </span>
+      )
+    }
     <p>{pkg.description ?? t('No description.')}</p>
     <ToolList tools={pkg.tools} label={t('Works with')} max={4} />
     {(pkg.rating.count > 0 || (pkg.stars ?? 0) > 0 || pkg.installs > 0) && (

@@ -28,6 +28,7 @@ export async function sitemap(site: string): Promise<string> {
   ]);
   const urls: Array<{ loc: string; lastmod?: string }> = [
     ...STATIC.map((p) => ({ loc: `${site}${p}` })),
+    ...(collections.items.length > 0 ? [{ loc: `${site}/collections` }] : []),
     ...collections.items.map((c) => ({ loc: `${site}/collections/${encodeURIComponent(c.slug)}` })),
     ...packages.map((p) => ({ loc: `${site}/packages/${p.id}`, lastmod: p.updatedAt?.slice(0, 10) })),
     ...[...new Set(packages.map((p) => repositoryOwner(p.repository)).filter((a): a is string => Boolean(a)))]
