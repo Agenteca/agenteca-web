@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- « Create a skill »: sharing takes three steps, one open at a time, and every button works. Three of them did nothing, without a word, until the name on GitHub was given; the page now asks for it where it is needed, accepts the address of the repository as well, and no longer sends the visitor back a step on the Enter key. Creating a version is no longer asked for: the catalog reads a repository without any.
+- The forms of « Create a skill » and « Publish an extension » are plainer: labels next to their fields, real radio buttons, a menu for the assistant, suggestions as words to click; no more emojis, coloured pills and boxes inside boxes.
 - « Create a skill » and « Publish an extension » are as wide as the other pages on a computer, aligned with the header; they were a narrow column in the middle. The steps are still read from top to bottom, and the tips sit next to the questions, under the steps.
 - The home page starts with what visitors come for: « For your job » (the collections, by profession), then six extensions useful to everyone, then the rest. The extensions shown above are not repeated in the list below, and on a phone the professions hold on one screen. The sentence under the title names the assistants instead of the formats.
 - A search says when nothing does exactly what was asked, and shows the closest extensions; with no result at all, it offers to create the skill. Both lead to « Create a skill » with the words of the search already in place.

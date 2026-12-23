@@ -1,13 +1,13 @@
 ---
 import { TOOL_LABELS } from '../lib/format';
-import { type Assistant, ASSISTANTS, ASSISTANTS_SHOWN, toolOf } from '../lib/skill-coach';
+import { type Assistant, ASSISTANTS, toolOf } from '../lib/skill-coach';
 
-/** The assistant of the visitor, as buttons; both paths of the page "Create a skill" share the choice. */
+/** The assistant of the visitor, in a menu; both paths of the page "Create a skill" share the choice. */
 interface Props {
-  name: string;
+  id: string;
   chosen: Assistant;
 }
-const { name, chosen } = Astro.props;
+const { id, chosen } = Astro.props;
 const { t } = Astro.locals.i18n;
 const label = (a: Assistant) => {
   const tool = toolOf(a);
@@ -16,16 +16,15 @@ const label = (a: Assistant) => {
 };
 ---
 
-<fieldset class="guide-tools js-only" data-assistants>
-  <legend>{t('Your assistant')}</legend>
-  {
-    ASSISTANTS.map((a, i) => (
-      <label data-folded={i >= ASSISTANTS_SHOWN ? '' : undefined}>
-        <input type="radio" name={name} value={a} checked={a === chosen} data-assistant />
-        {a !== 'other' && <span class={`dot ${a === 'claude-app' ? 'claude' : a}`} aria-hidden="true" />}
-        {label(a)}
-      </label>
-    ))
-  }
-  <button type="button" hidden data-more-tools>+ {t('{0} others', [ASSISTANTS.length - ASSISTANTS_SHOWN])}</button>
-</fieldset>
+<div class="field js-only">
+  <label for={id}>{t('Your assistant')}</label>
+  <select id={id} data-assistant autocomplete="off">
+    {
+      ASSISTANTS.map((a) => (
+        <option value={a} selected={a === chosen}>
+          {label(a)}
+        </option>
+      ))
+    }
+  </select>
+</div>

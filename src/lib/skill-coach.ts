@@ -12,10 +12,8 @@ import { SKILL_LICENSES, type SkillFields, type SkillHeadings } from './skill-te
  * account of their user, and any other one, which can still write the text.
  */
 export type Assistant = 'claude-app' | 'chatgpt' | Tool | 'other';
-const FIRST: Assistant[] = ['claude-app', 'chatgpt', 'claude', 'codex', 'cursor', 'other'];
-export const ASSISTANTS: Assistant[] = [...FIRST, ...TOOLS.filter((tool) => !FIRST.includes(tool))];
-/** The others are one click away. */
-export const ASSISTANTS_SHOWN = FIRST.length;
+const FIRST: Assistant[] = ['claude-app', 'chatgpt', 'claude', 'codex', 'cursor'];
+export const ASSISTANTS: Assistant[] = [...FIRST, ...TOOLS.filter((tool) => !FIRST.includes(tool)), 'other'];
 export const isAssistant = (value: unknown): value is Assistant => (ASSISTANTS as unknown[]).includes(value);
 /** The tool whose folders hold the skill, or undefined when there is no folder. */
 export const toolOf = (assistant: Assistant): Tool | undefined =>

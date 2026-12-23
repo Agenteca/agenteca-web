@@ -136,14 +136,22 @@ export function nextNumber(before: string): string | undefined {
   return found ? `\n${found[1]}${Number(found[2]) + 1}${found[3]}` : undefined;
 }
 
-/** A GitHub account name, or undefined for anything else. */
-export function githubName(value: string | null | undefined): string | undefined {
-  const name = (value ?? '')
+/** Where the skill goes on GitHub: the account, and the repository when its address was pasted. */
+export interface GithubPlace {
+  owner: string;
+  repo?: string;
+}
+
+/** Reads the name of a GitHub account, or the address of a repository; undefined for anything else. */
+export function githubPlace(value: string | null | undefined): GithubPlace | undefined {
+  const [owner = '', repo = ''] = (value ?? '')
     .trim()
-    .replace(/^(?:https?:\/\/)?github\.com\//i, '')
+    .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '')
     .replace(/^@/, '')
-    .replace(/\/.*$/, '');
-  return /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name) ? name : undefined;
+    .split(/[/?#]/);
+  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(owner)) return undefined;
+  const name = repo.replace(/\.git$/, '');
+  return /^[\w.-]{1,100}$/.test(name) && !/^\.+$/.test(name) ? { owner, repo: name } : { owner };
 }
 
 /**
@@ -156,18 +164,19 @@ const SIGN_IN_MAX = 6500;
 export interface ShareLinks {
   repository: string;
   file?: string;
-  release?: string;
   publish?: string;
   /** The text of the skill is in the address of the file. */
   filled: boolean;
 }
 
-/** The pages of GitHub already filled in, then the publication on Agenteca. */
+/**
+ * The pages of GitHub already filled in, then the publication on Agenteca. No version to create: the
+ * catalog reads the default branch of a repository without any.
+ */
 export function shareLinks(
   draft: SkillDraft,
   fields: Pick<SkillFields, 'description'>,
-  owner: string | undefined,
-  release: string,
+  place: GithubPlace | undefined,
 ): ShareLinks {
   const query = (values: Record<string, string>) => new URLSearchParams(values).toString();
   const repository = `https://github.com/new?${query({
@@ -175,14 +184,13 @@ export function shareLinks(
     description: oneLine(fields.description).slice(0, 200),
     visibility: 'public',
   })}`;
-  if (!owner) return { repository, filled: false };
-  const home = `https://github.com/${owner}/${draft.name}`;
+  if (!place) return { repository, filled: false };
+  const home = `https://github.com/${place.owner}/${place.repo ?? draft.name}`;
   const whole = `${home}/new/main?${query({ filename: 'SKILL.md', value: draft.text })}`;
   const filled = encodeURIComponent(whole).length <= SIGN_IN_MAX;
   return {
     repository,
     file: filled ? whole : `${home}/new/main?${query({ filename: 'SKILL.md' })}`,
-    release: `${home}/releases/new?${query({ tag: 'v1.0.0', target: 'main', title: release })}`,
     publish: `/publish?${query({ url: home })}`,
     filled,
   };

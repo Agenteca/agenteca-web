@@ -116,7 +116,7 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
           <li>
             <span class:list={['stage', { past: i < step }]} aria-current={i === step ? 'step' : undefined}>
               <span class:list={['number', { done: i < step }]} aria-hidden="true">
-                {i < step ? '✓' : i + 1}
+                {i < step ? '✓' : `${i + 1}.`}
               </span>
               {name}
               {i < step && <span class="visually-hidden">{t('(done)')}</span>}
@@ -315,7 +315,6 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
                 {TOOLS.map((name) => (
                   <label>
                     <input type="checkbox" name="tools" value={name} checked={(typed?.tools ?? preview!.tools).includes(name)} />
-                    <span class={`dot ${name}`} aria-hidden="true" />
                     {TOOL_LABELS[name]}
                   </label>
                 ))}
@@ -339,7 +338,6 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
     {
       !preview && (
         <a class="panel publish-create" href="/guide">
-          <span aria-hidden="true">✨</span>
           <span>
             <b>{t('Nothing to publish yet?')}</b>
             <small>{t('Create a skill without code: your assistant writes it with you.')}</small>

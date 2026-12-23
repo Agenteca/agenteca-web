@@ -8,7 +8,7 @@ import {
   conversationOf,
   draftOf,
   fenced,
-  githubName,
+  githubPlace,
   homeSkillPath,
   nextNumber,
   shareLinks,
@@ -103,30 +103,38 @@ describe('page to create a skill', () => {
   });
 
   it('accepts a GitHub name, or the address of a profile', () => {
-    expect(githubName(' @octo-cat ')).toBe('octo-cat');
-    expect(githubName('https://github.com/octo/repo')).toBe('octo');
+    expect(githubPlace(' @octo-cat ')).toEqual({ owner: 'octo-cat' });
+    expect(githubPlace('github.com/octo/')).toEqual({ owner: 'octo' });
+    for (const address of [
+      'https://github.com/octo/my.repo',
+      'octo/my.repo.git',
+      'github.com/octo/my.repo/tree/main?x#y',
+    ])
+      expect(githubPlace(address), address).toEqual({ owner: 'octo', repo: 'my.repo' });
+    expect(githubPlace('octo/..')).toEqual({ owner: 'octo' });
     for (const bad of ['', 'a b', '-x', 'x-', 'a@b.c', '../x', 'x'.repeat(40)])
-      expect(githubName(bad), bad).toBeUndefined();
+      expect(githubPlace(bad), bad).toBeUndefined();
   });
 
   it('fills the pages of GitHub, and leaves out a text too long for its sign-in page', () => {
     const draft = draftOf(fields, headings);
-    expect(shareLinks(draft, fields, undefined, 'First version')).toEqual({
+    expect(shareLinks(draft, fields, undefined)).toEqual({
       repository:
         'https://github.com/new?name=meeting-notes&description=When+it+is+given+a+transcript.&visibility=public',
       filled: false,
     });
-    const links = shareLinks(draft, fields, 'octo', 'First version');
+    const links = shareLinks(draft, fields, { owner: 'octo' });
     expect(new URL(links.file!).searchParams.get('value')).toBe(draft.text);
     expect(links.file).toMatch(/^https:\/\/github\.com\/octo\/meeting-notes\/new\/main\?filename=SKILL\.md&/);
-    expect(links.release).toBe(
-      'https://github.com/octo/meeting-notes/releases/new?tag=v1.0.0&target=main&title=First+version',
-    );
     expect(links.publish).toBe('/publish?url=https%3A%2F%2Fgithub.com%2Focto%2Fmeeting-notes');
     const long = draftOf({ ...fields, instructions: 'Étape. '.repeat(900) }, headings);
-    expect(shareLinks(long, fields, 'octo', 'x')).toMatchObject({
+    expect(shareLinks(long, fields, { owner: 'octo' })).toMatchObject({
       filled: false,
       file: 'https://github.com/octo/meeting-notes/new/main?filename=SKILL.md',
     });
+    // The repository was given another name: its address tells which.
+    expect(shareLinks(draft, fields, { owner: 'octo', repo: 'other' }).publish).toBe(
+      '/publish?url=https%3A%2F%2Fgithub.com%2Focto%2Fother',
+    );
   });
 });

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Contents } from '../src/lib/api.js';
 
 /**
@@ -1070,7 +1070,7 @@ describe('publishing a package', () => {
   it('asks to sign in first', async () => {
     const { doc, dom } = await page('/publish');
     expect(doc.querySelector('.guide-panel a[href="/auth/github?next=%2Fpublish"]')).not.toBeNull();
-    expect(text(doc.querySelector('.stages [aria-current="step"]'))).toBe('1 Connexion');
+    expect(text(doc.querySelector('.stages [aria-current="step"]'))).toBe('1. Connexion');
     expect(await a11y(dom)).toEqual([]);
   });
 
@@ -1665,6 +1665,62 @@ describe('guide for building an agent', () => {
     expect(bad.doc.querySelector<HTMLElement>('[data-unread]')!.hidden).toBe(false);
   });
 
+  it('shares step by step: no button is dead, and one that lacks the name asks for it', async () => {
+    const { doc, dom } = await page('/guide?with=page#share');
+    const { window } = dom;
+    for (const [name, value] of Object.entries({
+      document: doc,
+      location: window.location,
+      history: window.history,
+      localStorage: window.localStorage,
+      navigator: { clipboard: { writeText: () => Promise.resolve() } },
+      FormData: window.FormData,
+      addEventListener: window.addEventListener.bind(window),
+    }))
+      vi.stubGlobal(name, value);
+    window.HTMLElement.prototype.scrollIntoView = () => undefined;
+    try {
+      (await import('../src/scripts/guide.js')).setUpGuide();
+      const button = (id: string) => doc.querySelector<HTMLAnchorElement>(`[data-share-step="${id}"]`)!;
+      const click = (id: string): boolean =>
+        button(id).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+      const steps = () => [...doc.querySelectorAll<HTMLDetailsElement>('[data-share]')].map((d) => d.open);
+      const error = doc.querySelector<HTMLElement>('[data-owner-error]')!;
+      const owner = doc.querySelector<HTMLInputElement>('#owner')!;
+
+      expect(doc.querySelectorAll('.guide-share [aria-disabled], .guide-share a:not([href])')).toHaveLength(
+        0,
+      );
+      expect(steps()).toEqual([true, false, false]);
+      expect(click('repository')).toBe(true);
+      expect(steps()).toEqual([false, true, false]);
+
+      // Without the name, neither button goes anywhere: both say what is missing.
+      for (const id of ['publish', 'file']) {
+        error.hidden = true;
+        expect(click(id)).toBe(false);
+        expect(error.hidden).toBe(false);
+        expect(steps()).toEqual([false, true, false]);
+        expect(doc.activeElement).toBe(owner);
+      }
+
+      owner.value = 'octocat';
+      owner.dispatchEvent(new window.Event('input', { bubbles: true }));
+      expect(error.hidden).toBe(true);
+      expect(button('file').href).toMatch(/^https:\/\/github\.com\/octocat\/[a-z-]+\/new\/main\?/);
+      expect(button('file').target).toBe('_blank');
+      // The Enter key opens the page of GitHub, and does not send the form of the first step.
+      owner.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      expect(steps()).toEqual([false, false, true]);
+      expect(doc.querySelector('[data-path-of="page"] .guide-step.on')!.id).toBe('share');
+      expect(button('publish').getAttribute('href')).toMatch(/^\/publish\?url=.*octocat/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('writes a SKILL.md from three questions, without JavaScript', async () => {
     const { status, doc, dom } = await page('/guide?with=page');
     expect(shown(doc)).toEqual(['page']);
@@ -1674,9 +1730,10 @@ describe('guide for building an agent', () => {
     // It opens on a complete example; the others, and a blank page, are links.
     expect(doc.querySelector<HTMLInputElement>('#title')!.value).toBe('Compte rendu de réunion');
     expect(text(doc.querySelector('[data-answer]'))).toContain('Lancement repoussé au 12 janvier');
-    // Without the name of the visitor on GitHub, only the first page can be filled in.
-    const steps = [...doc.querySelectorAll('[data-share-step]')];
-    expect(steps.map((a) => a.hasAttribute('href'))).toEqual([true, false, false, false]);
+    // Without the name of the visitor on GitHub, the other buttons lead to its field.
+    const steps = [...doc.querySelectorAll('[data-share-step]')].map((a) => a.getAttribute('href')!);
+    expect(steps[0]).toMatch(/^https:\/\/github\.com\/new\?/);
+    expect(steps.slice(1)).toEqual(['#owner', '#owner']);
     expect(await a11y(dom)).toEqual([]);
 
     const blank = await page('/guide?example=blank');

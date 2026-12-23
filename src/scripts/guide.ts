@@ -11,7 +11,7 @@ import {
   checksOf,
   conversationOf,
   draftOf,
-  githubName,
+  githubPlace,
   type GuideTexts,
   homeSkillPath,
   nextNumber,
@@ -59,10 +59,9 @@ export function setUpGuide(): void {
   const form = document.querySelector<HTMLFormElement>('#skill-form');
   const json = document.getElementById('guide-data')?.textContent;
   if (!root || !form || !json) return;
-  const { examples, texts, release, coach, give } = JSON.parse(json) as {
+  const { examples, texts, coach, give } = JSON.parse(json) as {
     examples: SkillExample[];
     texts: GuideTexts;
-    release: string;
     coach: CoachTexts;
     give: TryTexts;
   };
@@ -73,6 +72,7 @@ export function setUpGuide(): void {
   const control = (name: string) =>
     form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
   const owner = control('owner') as HTMLInputElement;
+  const shareButtons = [...root.querySelectorAll<HTMLAnchorElement>('[data-share-step]')];
   const from = control('from') as HTMLInputElement;
   const values = (): Values => Object.fromEntries(FIELDS.map((f) => [f, control(f).value])) as Values;
   const exampleOf = (id: string) => examples.find((e) => e.id === id);
@@ -88,7 +88,7 @@ export function setUpGuide(): void {
     };
   };
   const assistant = (): Assistant => {
-    const value = one<HTMLInputElement>('[data-assistant]:checked')?.value;
+    const value = one<HTMLSelectElement>('[data-assistant]')?.value;
     return isAssistant(value) ? value : 'claude-app';
   };
 
@@ -121,7 +121,7 @@ export function setUpGuide(): void {
     for (const li of root.querySelectorAll<HTMLElement>('[data-check]')) {
       const good = checks[li.dataset.check as keyof typeof checks];
       li.classList.toggle('good', good);
-      li.querySelector('.mark')!.textContent = good ? '✓' : '+';
+      li.querySelector('.mark')!.textContent = good ? '✓' : '–';
       const missing = li.dataset.check === 'title' && fields.title.trim() ? texts.latin : li.dataset.no;
       li.querySelector('[data-check-text]')!.textContent = (good ? li.dataset.yes : missing) ?? '';
     }
@@ -143,15 +143,13 @@ export function setUpGuide(): void {
     const byHand = one<HTMLElement>('[data-by-hand]');
     if (byHand) byHand.hidden = !tool;
 
-    const links = shareLinks(draft, fields, githubName(owner.value), release);
-    put('[data-share-detail="file"]', links.file && !links.filled ? texts.pasted : texts.filled);
-    for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-share-step]')) {
-      const href = links[a.dataset.shareStep as 'repository' | 'file' | 'release' | 'publish'];
-      const usable = href && draft.problems.length === 0;
-      if (usable) a.href = href;
-      else a.removeAttribute('href');
-      if (usable) a.removeAttribute('aria-disabled');
-      else a.setAttribute('aria-disabled', 'true');
+    const links = shareLinks(draft, fields, githubPlace(owner.value));
+    put('[data-share-detail]', links.file && !links.filled ? texts.pasted : texts.filled);
+    for (const a of shareButtons) {
+      const href = links[a.dataset.shareStep as 'repository' | 'file' | 'publish'];
+      a.href = href ?? '#owner';
+      if (href && a.dataset.shareStep !== 'publish') a.target = '_blank';
+      else a.removeAttribute('target');
     }
   };
 
@@ -236,41 +234,23 @@ export function setUpGuide(): void {
     event.preventDefault();
     go('try');
   });
-  owner.addEventListener('input', draw);
 
   // The assistant is the same in both ways, and at the next visit.
-  const pickers = [...root.querySelectorAll<HTMLElement>('[data-assistants]')];
-  const unfold = (picker: HTMLElement): void => {
-    for (const label of picker.querySelectorAll<HTMLElement>('[data-folded]')) label.hidden = false;
-    picker.querySelector<HTMLElement>('[data-more-tools]')!.hidden = true;
-  };
+  const pickers = [...root.querySelectorAll<HTMLSelectElement>('[data-assistant]')];
   const pick = (chosen: string): void => {
-    for (const picker of pickers)
-      for (const radio of picker.querySelectorAll<HTMLInputElement>('[data-assistant]')) {
-        radio.checked = radio.value === chosen;
-        if (radio.checked && radio.closest('[data-folded]')) unfold(picker);
-      }
+    for (const picker of pickers) picker.value = chosen;
   };
-  for (const picker of pickers) {
-    for (const label of picker.querySelectorAll<HTMLElement>('[data-folded]')) label.hidden = true;
-    const more = picker.querySelector<HTMLButtonElement>('[data-more-tools]')!;
-    more.hidden = false;
-    more.addEventListener('click', () => {
-      unfold(picker);
-      picker.querySelector<HTMLInputElement>('[data-folded] input')?.focus();
-    });
-    picker.addEventListener('change', (event) => {
-      const { value } = event.target as HTMLInputElement;
-      pick(value);
+  for (const picker of pickers)
+    picker.addEventListener('change', () => {
+      pick(picker.value);
       try {
-        localStorage.setItem(ASSISTANT_KEYS[0]!, value);
+        localStorage.setItem(ASSISTANT_KEYS[0]!, picker.value);
       } catch {
         // not remembered
       }
       draw();
       talk?.draw();
     });
-  }
   try {
     const known = ASSISTANT_KEYS.map((key) => localStorage.getItem(key)).find(isAssistant);
     if (known) pick(known);
@@ -278,20 +258,61 @@ export function setUpGuide(): void {
     // the first one stays
   }
 
-  // GitHub may lose the text of the address when it asks to sign in: it is in the clipboard too.
-  for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-share-step]'))
-    a.addEventListener('click', () => {
-      if (!a.href) {
+  // Sharing: one step open at a time, and the next one opens when the page of a step was opened.
+  const shareSteps = [...root.querySelectorAll<HTMLDetailsElement>('[data-share]')];
+  const openShare = (step: HTMLDetailsElement): void => {
+    for (const other of shareSteps) other.open = other === step;
+  };
+  const doneWith = (step: HTMLDetailsElement): void => {
+    step.querySelector('.number')!.textContent = '✓';
+    const next = shareSteps[shareSteps.indexOf(step) + 1];
+    if (!next) return;
+    openShare(next);
+    next.querySelector('summary')!.focus({ preventScroll: true });
+  };
+  const ownerError = one<HTMLElement>('[data-owner-error]')!;
+  const missOwner = (missing: boolean): void => {
+    ownerError.hidden = !missing;
+    if (missing) owner.setAttribute('aria-invalid', 'true');
+    else owner.removeAttribute('aria-invalid');
+  };
+  for (const button of root.querySelectorAll<HTMLElement>('[data-share-next]'))
+    button.addEventListener('click', () => doneWith(button.closest('details')!));
+  for (const a of shareButtons)
+    a.addEventListener('click', (event) => {
+      // Reached by the address, without a complete skill: the form names the field that is missing.
+      if (draftOf(values(), texts.headings).problems.length > 0) {
+        event.preventDefault();
+        go('write');
+        form.reportValidity();
+        return;
+      }
+      if (a.dataset.shareStep !== 'repository' && !githubPlace(owner.value)) {
+        event.preventDefault();
+        openShare(owner.closest('details')!);
+        missOwner(true);
         owner.focus();
         return;
       }
-      a.closest('li')?.classList.add('done');
-      if (a.dataset.shareStep !== 'file' || !navigator.clipboard) return;
-      navigator.clipboard.writeText(document.getElementById('skill-text')?.textContent ?? '').then(
-        () => one<HTMLElement>('[data-paste-hint]')?.removeAttribute('hidden'),
-        () => undefined,
-      );
+      if (a.dataset.shareStep === 'publish') return;
+      // GitHub may lose the text of the address when it asks to sign in: it is in the clipboard too.
+      if (a.dataset.shareStep === 'file')
+        navigator.clipboard?.writeText(document.getElementById('skill-text')?.textContent ?? '').then(
+          () => one<HTMLElement>('[data-paste-hint]')?.removeAttribute('hidden'),
+          () => undefined,
+        );
+      doneWith(a.closest('details')!);
     });
+  owner.addEventListener('input', () => {
+    missOwner(false);
+    draw();
+  });
+  // The field belongs to the form of the first step: the Enter key would send it, and go back there.
+  owner.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    shareButtons.find((a) => a.dataset.shareStep === 'file')!.click();
+  });
 
   // Two ways of three steps, one step on screen; the address tells which, so that "Back" works.
   const params = new URLSearchParams(location.search);

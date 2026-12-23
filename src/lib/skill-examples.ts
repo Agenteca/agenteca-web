@@ -3,12 +3,11 @@ import type { SkillExample } from './skill-guide.js';
 import { skillName } from './skill-template.js';
 
 /** Skills to start from, for everyday work, in the language of the visitor. */
-export function skillExamples({ t }: Pick<I18n, 't'>): Array<SkillExample & { icon: string }> {
+export function skillExamples({ t }: Pick<I18n, 't'>): SkillExample[] {
   const numbered = (steps: string[]) => steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
-  const list: Array<SkillExample & { icon: string }> = [
+  const list: SkillExample[] = [
     {
       id: 'meeting-notes',
-      icon: '📝',
       title: t('Meeting notes'),
       description: t('When it is given the transcript of a meeting, or asked for the minutes.'),
       instructions: numbered([
@@ -27,7 +26,6 @@ export function skillExamples({ t }: Pick<I18n, 't'>): Array<SkillExample & { ic
     },
     {
       id: 'customer-reply',
-      icon: '💬',
       title: t('Reply to a customer'),
       description: t('When it is asked to answer the message of a customer.'),
       instructions: numbered([
@@ -49,7 +47,6 @@ export function skillExamples({ t }: Pick<I18n, 't'>): Array<SkillExample & { ic
     },
     {
       id: 'contract-review',
-      icon: '📄',
       title: t('Contract review'),
       description: t('When it is given a contract or a quote to check before signing.'),
       instructions: numbered([
@@ -71,7 +68,6 @@ export function skillExamples({ t }: Pick<I18n, 't'>): Array<SkillExample & { ic
     },
     {
       id: 'weekly-report',
-      icon: '📊',
       title: t('Weekly report'),
       description: t('When it is asked for the report of the week, or given raw figures.'),
       instructions: numbered([

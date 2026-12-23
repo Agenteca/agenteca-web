@@ -4,7 +4,6 @@ import { createI18n, LOCALES } from '../src/lib/i18n.js';
 import {
   type Assistant,
   ASSISTANTS,
-  ASSISTANTS_SHOWN,
   coachMessage,
   giveMessage,
   isAssistant,
@@ -24,14 +23,8 @@ const message = (assistant: Assistant, more: Partial<Parameters<typeof coachMess
 describe('message to create a skill with an assistant', () => {
   it('lists each assistant once, the best known first', () => {
     expect(new Set(ASSISTANTS).size).toBe(ASSISTANTS.length);
-    expect(ASSISTANTS.slice(0, ASSISTANTS_SHOWN)).toEqual([
-      'claude-app',
-      'chatgpt',
-      'claude',
-      'codex',
-      'cursor',
-      'other',
-    ]);
+    expect(ASSISTANTS.slice(0, 5)).toEqual(['claude-app', 'chatgpt', 'claude', 'codex', 'cursor']);
+    expect(ASSISTANTS.at(-1)).toBe('other');
     expect(isAssistant('gemini') && !isAssistant('x') && !isAssistant(null)).toBe(true);
     expect([toolOf('codex'), toolOf('chatgpt'), toolOf('other')]).toEqual(['codex', undefined, undefined]);
   });
