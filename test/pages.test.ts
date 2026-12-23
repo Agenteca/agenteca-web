@@ -138,6 +138,15 @@ const USERS: Record<
     avatarUrl: null,
   },
 };
+const CHANGED = {
+  ...PACKAGES[0]!,
+  id: 8,
+  status: 'blocked',
+  statusReason: 'its address on GitHub now leads to another repository than the one added',
+  repositoryChanged: true,
+};
+/** Reports the fake API gives to the administrator. */
+let reports: unknown[] = [];
 const COLLECTION = {
   slug: 'writing',
   title: 'Writing',
@@ -235,7 +244,7 @@ function mockApi(): Promise<Server> {
       });
     if (p === '/api/v1/reports')
       return user?.role === 'admin'
-        ? send(200, { items: [] })
+        ? send(200, { items: reports })
         : send(403, { error: { code: 'FORBIDDEN', message: 'no' } });
     if (p === '/api/v1/tags') return send(200, { items: [{ tag: 'qualité', count: 1 }] });
     if (p === '/api/v1/collections') return send(200, { items: [COLLECTION] });
@@ -392,6 +401,15 @@ function mockApi(): Promise<Server> {
         content: FILE_TEXT,
       });
     if (p === '/api/v1/packages/1/quality') return send(200, QUALITY);
+    // An extension whose address on GitHub now leads to another repository.
+    if (p === '/api/v1/packages/8')
+      return user ? send(200, CHANGED) : send(404, { error: { code: 'NOT_FOUND' } });
+    if (p === '/api/v1/packages/8/versions') return send(200, { items: [version('1.2.0')] });
+    if (p === '/api/v1/packages/8/versions/1.2.0') return send(200, DETAIL);
+    if (p === '/api/v1/packages/8/refresh')
+      return body?.acceptRepository
+        ? send(200, { package: { ...CHANGED, status: 'published', repositoryChanged: false }, versions: [] })
+        : send(409, { error: { code: 'REPOSITORY_CHANGED', message: 'no' } });
     if (p === '/api/v1/packages/2') return send(200, PACKAGES[1]);
     if (p === '/api/v1/packages/2/versions') return send(200, { items: [version('main', true)] });
     if (p === '/api/v1/packages/2/versions/main') {
@@ -1238,6 +1256,50 @@ describe('maintainers, reports and moderation', () => {
     const admin = await page('/moderation', undefined, { cookie: ROOT });
     expect(admin.status).toBe(200);
     expect(text(admin.doc.querySelector('.empty'))).toBe('Aucun signalement à examiner.');
+  });
+
+  it('explains an extension whose repository was replaced, and lets only the catalog team accept it', async () => {
+    const mine = await page('/packages/8', undefined, { cookie: ALICE });
+    const notice = text(mine.doc.querySelector('.notice.danger'));
+    expect(notice).toContain('Masquée : le dépôt a changé.');
+    expect(notice).toContain('mène maintenant à un autre dépôt');
+    expect(notice).not.toContain('its address');
+    expect(mine.doc.querySelector('.notice.danger a')!.getAttribute('href')).toBe(
+      '/publish?url=acme%2Fcode-review',
+    );
+    expect(mine.doc.querySelector('[value="accept-repository"]')).toBeNull();
+    // Installing would bring what the other repository holds.
+    expect(mine.doc.querySelector('.install, dialog, [data-install-open]')).toBeNull();
+    expect(await a11y(mine.dom)).toEqual([]);
+    const refused = await page('/packages/8', undefined, { cookie: ALICE, form: { action: 'refresh' } });
+    expect(text(refused.doc.querySelector('.notice.danger'))).toContain('mène maintenant à un autre dépôt');
+
+    const team = await page('/packages/8', undefined, { cookie: ROOT });
+    expect(team.doc.querySelector('[value="accept-repository"]')).not.toBeNull();
+    writes.length = 0;
+    await page('/packages/8', undefined, { cookie: ROOT, form: { action: 'accept-repository' } });
+    expect(writes).toEqual([
+      { method: 'POST', path: '/api/v1/packages/8/refresh', body: { acceptRepository: true } },
+    ]);
+
+    reports = [
+      {
+        id: 4,
+        package: { id: 8, name: 'code-review', status: 'blocked' },
+        review: null,
+        reason: 'repository',
+        details: 'acme/code-review: 1 → 2',
+        status: 'open',
+        reporter: null,
+        createdAt: '2026-12-23T10:00:00.000Z',
+      },
+    ];
+    const moderation = await page('/moderation', undefined, { cookie: ROOT });
+    reports = [];
+    const item = text(moderation.doc.querySelector('.status-list li'));
+    expect(item).toContain('Le dépôt a changé · remarqué par le catalogue le');
+    expect(item).toContain('Ouvrez l’extension pour accepter le nouveau dépôt, ou retirez-la.');
+    expect(await a11y(moderation.dom)).toEqual([]);
   });
 
   it('refuses a form sent from another site', async () => {

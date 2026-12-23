@@ -24,6 +24,7 @@ import {
 } from '../../lib/api';
 import {
   authorship,
+  changedSentence,
   claimRefusal,
   contentsLine,
   displayName,
@@ -91,8 +92,8 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
             ? t('{0} extensions of this repository are now yours.', [result.packages.length])
             : t('This extension is now yours: you can edit its entry and follow its statistics.'),
       };
-    } else if (action === 'refresh') {
-      await api.refresh(token, id);
+    } else if (action === 'refresh' || action === 'accept-repository') {
+      await api.refresh(token, id, action === 'accept-repository');
       notice = { tone: 'ok', text: t('The repository was read again.') };
     } else if (action === 'takedown') {
       const reason = String(form.get('reason') ?? '').trim();
@@ -415,7 +416,7 @@ const ways =
                 )}
               </section>
             )}
-            {detail && pkg.tools.length > 0 && (
+            {detail && pkg.tools.length > 0 && !pkg.repositoryChanged && (
               <section class="panel install" aria-labelledby="install-title">
                 <h2 id="install-title" class={isLatest ? 'visually-hidden' : undefined}>
                   {isLatest ? t('Install') : t('Install version {0}', [detail.version])}
@@ -446,7 +447,7 @@ const ways =
           </div>
         </section>
 
-        {ways.length > 0 && (
+        {ways.length > 0 && !pkg.repositoryChanged && (
           <InstallDialog
             title={isLatest ? t('Install {0}', [pkg.name]) : t('Install {0}, version {1}', [pkg.name, detail.version])}
             ways={ways}
@@ -490,9 +491,27 @@ const ways =
           {pkg.status !== 'published' && (
             <div class={`notice ${pkg.status === 'removed' || pkg.status === 'blocked' ? 'danger' : 'warning'}`}>
               <p>
-                <strong>{statusLabel(pkg.status, i18n)}.</strong> {t('Only you and the catalog team see this extension.')}
+                <strong>{statusLabel(pkg.status, i18n, pkg.repositoryChanged)}.</strong> {t('Only you and the catalog team see this extension.')}
               </p>
-              {pkg.statusReason && <p>{t('Reason: {0}', [pkg.statusReason])}</p>}
+              {pkg.repositoryChanged ? (
+                <>
+                  <p>{changedSentence(i18n)}</p>
+                  {user && user.role !== 'reader' ? (
+                    <form method="post" class="row-actions" style="justify-content:flex-start;margin-top:10px">
+                      <button class="button secondary small" type="submit" name="action" value="accept-repository">
+                        {t('Accept this repository and publish it')}
+                      </button>
+                    </form>
+                  ) : (
+                    <p>
+                      {t('If this repository is yours too:')}{' '}
+                      <a href={`/publish?url=${encodeURIComponent(pkg.repository)}`}>{t('publish it again')}</a>
+                    </p>
+                  )}
+                </>
+              ) : (
+                pkg.statusReason && <p>{t('Reason: {0}', [pkg.statusReason])}</p>
+              )}
             </div>
           )}
           {canManage && (

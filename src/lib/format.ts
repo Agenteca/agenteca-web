@@ -216,7 +216,8 @@ export function timeAgo(iso: string, locale: Locale, now = Date.now()): string {
   return rtf.format(0, 'minute');
 }
 
-export function statusLabel(status: PackageStatus, { t }: I18n): string {
+export function statusLabel(status: PackageStatus, { t }: I18n, repositoryChanged = false): string {
+  if (status === 'blocked' && repositoryChanged) return t('Hidden: the repository changed');
   if (status === 'published') return t('Published');
   if (status === 'pending') return t('Awaiting validation');
   if (status === 'blocked') return t('Blocked by the security check');
@@ -229,8 +230,15 @@ export function reportReasonLabel(reason: Report['reason'], { t }: I18n): string
   if (reason === 'spam') return t('Spam or misleading');
   if (reason === 'broken') return t('Does not work');
   if (reason === 'license') return t('License or copyright problem');
+  if (reason === 'repository') return t('The repository changed');
   return t('Something else');
 }
+
+/** Why an extension whose repository was replaced by another one is hidden. */
+export const changedSentence = ({ t }: I18n): string =>
+  t(
+    'Its address on GitHub now leads to another repository than the one added to the catalog: the first one was renamed or deleted, and someone may have taken its place.',
+  );
 
 /** What to tell the visitor when the catalog refused an action. */
 export function refusalSentence(error: unknown, i18n: I18n): string {
@@ -253,6 +261,8 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
       return t('No extension was found in this repository (no apm.yml, plugin or SKILL.md).');
     case 'REPOSITORY_TOO_LARGE':
       return t('This repository is too large for the catalog. Put the extension in a repository of its own.');
+    case 'REPOSITORY_CHANGED':
+      return changedSentence(i18n);
     case 'NAME_TAKEN':
       return t('Another extension already uses this name. Choose another name.');
     case 'ALREADY_LISTED':
@@ -296,6 +306,8 @@ export function claimRefusal(error: unknown, i18n: I18n): string {
       return t(
         'This extension is already maintained by someone who can write to the repository. Ask them to hand it over.',
       );
+    case 'REPOSITORY_CHANGED':
+      return changedSentence(i18n);
     case 'ALREADY_OWNER':
       return t('You already maintain this extension.');
     case 'PACKAGE_REMOVED':

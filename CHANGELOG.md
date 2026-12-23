@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 - Astro 7, whose earlier versions have known vulnerabilities, among them in its image service. That service, which the site does not use, is closed.
 - Content-Security-Policy on every page: only the scripts of the site run, even if a text read from a repository slipped one in, and no other site can show it in a frame.
 - The image is built from the exact versions of `package-lock.json`.
+- An extension whose address on GitHub now leads to another repository is hidden from the visitors. Its page explains it to its maintainer, who can publish it again, and to the catalog team, who can accept the new repository; the moderation page lists it.
 
 ### Changed
 

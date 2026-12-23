@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { api, type Report } from '../lib/api';
-import { failureSentence, formatDate, refusalSentence, reportReasonLabel, statusLabel } from '../lib/format';
+import { changedSentence, failureSentence, formatDate, refusalSentence, reportReasonLabel, statusLabel } from '../lib/format';
 import { signInHref } from '../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -60,11 +60,12 @@ if (user?.role !== 'admin') {
         reports.map((r) => (
           <li class="panel" style="padding:16px 18px">
             <h2 style="margin:0 0 4px;font-size:1rem">
-              <a href={`/packages/${r.package.id}`}>{r.package.name}</a> <span class="badge">{statusLabel(r.package.status, i18n)}</span>
+              <a href={`/packages/${r.package.id}`}>{r.package.name}</a> <span class="badge">{statusLabel(r.package.status, i18n, r.reason === 'repository')}</span>
             </h2>
             <p style="margin:0">
-              <strong>{reportReasonLabel(r.reason, i18n)}</strong> · {t('reported by {0} on {1}', [r.reporter ?? '—', formatDate(r.createdAt, locale)])}
+              <strong>{reportReasonLabel(r.reason, i18n)}</strong> · {r.reason === 'repository' ? t('noticed by the catalog on {0}', [formatDate(r.createdAt, locale)]) : t('reported by {0} on {1}', [r.reporter ?? '—', formatDate(r.createdAt, locale)])}
             </p>
+            {r.reason === 'repository' && <p>{changedSentence(i18n)} {t('Open the extension to accept the new repository, or take it down.')}</p>}
             {r.details && <p style="white-space:pre-wrap">{r.details}</p>}
             {r.review && (
               <blockquote class="reported-review">

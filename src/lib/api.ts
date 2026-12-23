@@ -82,6 +82,8 @@ export interface PackageItem {
   latestVersion: string | null;
   status: PackageStatus;
   statusReason: string | null;
+  /** Its address on GitHub now leads to another repository than the one added: the extension is hidden. */
+  repositoryChanged?: boolean;
   scan: 'clean' | 'warnings' | 'blocked';
   contents: ContentCounts;
   owner: Owner | null;
@@ -271,7 +273,8 @@ export interface Report {
   package: { id: number; name: string; status: PackageStatus };
   /** The review reported, when the report is about a review. */
   review: Review | null;
-  reason: 'malicious' | 'spam' | 'broken' | 'license' | 'offensive' | 'other';
+  /** `repository`: written by the catalog, whose address for the extension leads to another repository. */
+  reason: 'malicious' | 'spam' | 'broken' | 'license' | 'offensive' | 'other' | 'repository';
   details: string;
   status: 'open' | 'dismissed' | 'actioned';
   reporter: string | null;
@@ -480,8 +483,14 @@ export const api = {
     id: number,
     body: { description?: string | null; tags?: string[]; tools?: Tool[] | null; featured?: boolean },
   ): Promise<PackageItem> => call(`/api/v1/packages/${id}`, { method: 'PATCH', token, body }),
-  refresh: (token: string, id: number): Promise<{ package: PackageItem }> =>
-    call(`/api/v1/packages/${id}/refresh`, { method: 'POST', token, timeoutMs: 120_000 }),
+  /** `acceptRepository`: the repository now at the address is the right one (catalog team). */
+  refresh: (token: string, id: number, acceptRepository = false): Promise<{ package: PackageItem }> =>
+    call(`/api/v1/packages/${id}/refresh`, {
+      method: 'POST',
+      token,
+      timeoutMs: 120_000,
+      ...(acceptRepository ? { body: { acceptRepository } } : {}),
+    }),
   remove: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/packages/${id}`, { method: 'DELETE', token }),
   /** Clear names, by language of the site. */

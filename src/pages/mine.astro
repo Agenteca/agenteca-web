@@ -3,7 +3,7 @@ import PackageIcon from '../components/PackageIcon.astro';
 import ScanBadge from '../components/ScanBadge.astro';
 import Base from '../layouts/Base.astro';
 import { api, type PackageItem } from '../lib/api';
-import { displayName, failureSentence, refusalSentence, statusLabel, timeAgo } from '../lib/format';
+import { changedSentence, displayName, failureSentence, refusalSentence, statusLabel, timeAgo } from '../lib/format';
 import { signInHref } from '../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -62,7 +62,7 @@ const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status ===
                 <a href={`/packages/${p.id}`}>{displayName(p)}</a>{p.title && <> <span class="tech-name">{p.name}</span></>}
               </h2>
               <p>
-                <span class={`badge ${tone(p)}`}>{statusLabel(p.status, i18n)}</span> <ScanBadge scan={p.scan} />{' '}
+                <span class={`badge ${tone(p)}`}>{statusLabel(p.status, i18n, p.repositoryChanged)}</span> <ScanBadge scan={p.scan} />{' '}
                 {p.quality && (
                   <a class={`badge ${p.quality.passed === p.quality.total ? 'ok' : 'warning'}`} href={`/packages/${p.id}#quality`}>
                     {t('Quality {0}/{1}', [p.quality.passed, p.quality.total])}
@@ -70,7 +70,7 @@ const tone = (p: PackageItem) => (p.status === 'published' ? 'ok' : p.status ===
                 )}{' '}
                 {p.latestVersion && <span class="mono">{p.latestVersion}</span>} · {t('updated {0}', [timeAgo(p.updatedAt, locale)])}
               </p>
-              {p.statusReason && <p>{t('Reason: {0}', [p.statusReason])}</p>}
+              {p.repositoryChanged ? <p>{changedSentence(i18n)}</p> : p.statusReason && <p>{t('Reason: {0}', [p.statusReason])}</p>}
             </div>
             <div class="row-actions">
               <a class="button secondary small" href={`/packages/${p.id}/edit`}>
