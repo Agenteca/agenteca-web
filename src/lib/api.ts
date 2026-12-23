@@ -317,6 +317,9 @@ export function cacheSeconds(env: Record<string, string | undefined> = process.e
   return Number.isFinite(value) && value >= 0 ? value : 30;
 }
 const answers = new Answers({ freshMs: cacheSeconds() * 1000 });
+const onChange = new Set<() => void>();
+/** Calls `forget` when the site changes something in the catalog. */
+export const whenCatalogChanges = (forget: () => void): void => void onChange.add(forget);
 const isOutage = (e: unknown): boolean => e instanceof ApiError && e.status === 502;
 
 async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
@@ -331,7 +334,10 @@ async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
     return JSON.parse(await request(path, o)) as T;
   } finally {
     // Signing in or out changes nothing in the catalog.
-    if (!path.startsWith('/api/v1/auth/')) answers.clear();
+    if (!path.startsWith('/api/v1/auth/')) {
+      answers.clear();
+      for (const forget of onChange) forget();
+    }
   }
 }
 

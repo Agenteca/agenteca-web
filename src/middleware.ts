@@ -1,13 +1,31 @@
 import { defineMiddleware } from 'astro:middleware';
-import { api, ApiError } from './lib/api';
+import { api, ApiError, cacheSeconds, whenCatalogChanges } from './lib/api';
 import { createI18n, parseLocale, pickLocale } from './lib/i18n';
+import { pageKey, Pages } from './lib/pages';
 import { clearSession, sameOrigin, SESSION_COOKIE } from './lib/session';
+import { perMinute, Throttle } from './lib/throttle';
+
+const pages = new Pages(cacheSeconds() * 1000);
+whenCatalogChanges(() => pages.clear());
+const throttle = new Throttle(perMinute(process.env.AGENTECA_RATE_PER_MINUTE));
+/** Address of the visitor, as the reverse proxy saw it: the last one, the others can be forged. */
+const visitorAddress = (request: Request): string | undefined =>
+  process.env.AGENTECA_TRUST_PROXY === '1'
+    ? request.headers.get('x-forwarded-for')?.split(',').pop()?.trim() || undefined
+    : undefined;
 
 /**
  * Chooses the language of each visit and remembers an explicit choice (`?lang=`) in a cookie,
- * then finds who is signed in from the session cookie.
+ * then finds who is signed in from the session cookie. The pages of the others are kept a short time.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
+  const address = visitorAddress(context.request);
+  const wait = address ? throttle.wait(address) : 0;
+  if (wait > 0)
+    return new Response('Too many requests from this address. Please try again in a moment.', {
+      status: 429,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': String(wait) },
+    });
   if (!['GET', 'HEAD'].includes(context.request.method) && !sameOrigin(context.request))
     return new Response('Cross-site form submissions are refused.', {
       status: 403,
@@ -44,7 +62,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const response = await next();
+  const response = await pages.get(token ? undefined : pageKey(context), next);
   response.headers.set('content-language', locale);
   response.headers.append('vary', 'Accept-Language, Cookie');
   if (context.locals.user) response.headers.set('cache-control', 'private, no-store');
