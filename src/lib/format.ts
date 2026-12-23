@@ -251,6 +251,8 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
       return t('The repository could not be read. Check the address and that it is public.');
     case 'PACKAGE_INVALID':
       return t('No extension was found in this repository (no apm.yml, plugin or SKILL.md).');
+    case 'REPOSITORY_TOO_LARGE':
+      return t('This repository is too large for the catalog. Put the extension in a repository of its own.');
     case 'NAME_TAKEN':
       return t('Another extension already uses this name. Choose another name.');
     case 'ALREADY_LISTED':

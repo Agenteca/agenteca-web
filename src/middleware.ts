@@ -31,6 +31,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
       status: 403,
       headers: { 'content-type': 'text/plain; charset=utf-8' },
     });
+  // Services of Astro that this site does not use.
+  if (/^\/_(image|actions|server-islands)(\/|$)/.test(context.url.pathname))
+    return new Response('Not found', {
+      status: 404,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
   const query = context.url.searchParams.get('lang');
   const locale = pickLocale({
     query,

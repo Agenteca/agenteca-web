@@ -54,6 +54,11 @@ Texts are written in English in the pages (`t('…')`, `plural(n, 'singular|plur
 - Checked by hand: visual rendering of the catalog and package pages in a browser (dark theme).
 - Not checked: a real screen reader, end-to-end keyboard navigation, 400 % zoom, the light theme by eye, the Hindi and Chinese pages by a native reader.
 
+## Security
+
+- Pages carry a Content-Security-Policy (`astro.config.mjs`): only the scripts of the site run, and no other site can show it in a frame. A script written in a page needs its fingerprint there; put it in `src/scripts` instead.
+- Libraries: the image is built from the exact versions of `package-lock.json`. After a change of dependencies, or to take their corrections: `npm install --package-lock-only --no-workspaces`. Astro needs Node.js 22.23.4 or later.
+
 ## Tests
 
 ```bash

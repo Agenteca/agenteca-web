@@ -824,6 +824,7 @@
   "This repository is already in the catalog as {0}. Publishing reads it again and keeps its entry.": "此仓库已以 {0} 的名称在目录中。发布会重新读取它并保留其条目。",
   "This repository is already in the catalog.": "此仓库已在目录中。",
   "This repository is private. The catalog only lists public repositories.": "此仓库是私有的。目录只收录公开仓库。",
+  "This repository is too large for the catalog. Put the extension in a repository of its own.": "此仓库过大，目录无法收录。请将扩展放到单独的仓库中。",
   "This sign-in link is not valid any more. Start again.": "此登录链接已失效。请重新开始。",
   "This site is published by a private individual, on a non-professional basis. As the law allows, their identity is not shown here: it is known to the host. The publisher is also the director of publication.": "本网站由个人以非职业身份发布。在法律允许的范围内，此处不显示其身份：托管服务商知晓其身份。发布者同时也是出版负责人。",
   "This week": "本周",

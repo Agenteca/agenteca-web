@@ -824,6 +824,7 @@
   "This repository is already in the catalog as {0}. Publishing reads it again and keeps its entry.": "यह रिपॉज़िटरी पहले से कैटलॉग में {0} नाम से है। प्रकाशित करने पर इसे फिर से पढ़ा जाता है और इसकी प्रविष्टि बनी रहती है।",
   "This repository is already in the catalog.": "यह रिपॉज़िटरी पहले से कैटलॉग में है।",
   "This repository is private. The catalog only lists public repositories.": "यह रिपॉज़िटरी निजी है। कैटलॉग केवल सार्वजनिक रिपॉज़िटरी दिखाता है।",
+  "This repository is too large for the catalog. Put the extension in a repository of its own.": "यह रिपॉज़िटरी कैटलॉग के लिए बहुत बड़ी है। एक्सटेंशन को अलग रिपॉज़िटरी में रखें।",
   "This sign-in link is not valid any more. Start again.": "यह साइन-इन लिंक अब मान्य नहीं है। फिर से शुरू करें।",
   "This site is published by a private individual, on a non-professional basis. As the law allows, their identity is not shown here: it is known to the host. The publisher is also the director of publication.": "यह साइट एक व्यक्ति द्वारा, गैर-पेशेवर रूप से प्रकाशित की जाती है। कानून की अनुमति के अनुसार, उनकी पहचान यहाँ नहीं दिखाई गई है: होस्ट उसे जानता है। प्रकाशक ही प्रकाशन निदेशक भी है।",
   "This week": "इस हफ़्ते",

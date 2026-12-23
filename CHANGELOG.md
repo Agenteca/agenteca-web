@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Security
+
+- Astro 7, whose earlier versions have known vulnerabilities, among them in its image service. That service, which the site does not use, is closed.
+- Content-Security-Policy on every page: only the scripts of the site run, even if a text read from a repository slipped one in, and no other site can show it in a frame.
+- The image is built from the exact versions of `package-lock.json`.
+
 ### Changed
 
 - Whole pages are kept 30 seconds for the visitors who are not signed in, in each language and colour theme. A change made on the site is seen at once; one made elsewhere, after a minute at most.

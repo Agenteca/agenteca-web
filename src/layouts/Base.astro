@@ -1,4 +1,5 @@
 ---
+import { MARK_JS } from '../lib/inline-script.mjs';
 import { cachedProviders } from '../lib/api';
 import { HTML_LANG, LOCALE_NAMES, LOCALES } from '../lib/i18n';
 import { SELECTION_MAX } from '../lib/selection';
@@ -138,9 +139,7 @@ const nav = [
     <meta property="og:image" content={`${site}/icon-512.png`} />
     <meta name="twitter:card" content="summary" />
     {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
-    <script is:inline>
-      document.documentElement.classList.add('js');
-    </script>
+    <script is:inline set:html={MARK_JS} />
   </head>
   <body>
     <a class="skip-link" href="#content">{t('Skip to content')}</a>
@@ -274,21 +273,7 @@ const nav = [
     <p class="visually-hidden" role="status" aria-live="polite" data-selection-status data-full={t('A selection holds {0} extensions at most.', [SELECTION_MAX])}></p>
     <script>
       import '../scripts/selection';
-    </script>
-    <script is:inline>
-      // Theme switch: remembered in a cookie so that the next page is drawn in the same theme.
-      (() => {
-        const button = document.querySelector('[data-theme-toggle]');
-        if (!button) return;
-        button.hidden = false;
-        button.addEventListener('click', () => {
-          const root = document.documentElement;
-          const now = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          const next = now === 'dark' ? 'light' : 'dark';
-          root.dataset.theme = next;
-          document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`;
-        });
-      })();
+      import '../scripts/theme';
     </script>
   </body>
 </html>

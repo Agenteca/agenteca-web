@@ -15,11 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # The Agenteca repositories are linked through an npm workspace, as in development.
-      - name: Workspace
-        run: |
-          echo '{"private": true, "workspaces": ["agenteca-web"]}' > package.json
-          npm install --no-audit --no-fund
+      - name: Libraries
+        run: npm ci --no-audit --no-fund
+        working-directory: agenteca-web
       - name: Lint
         run: npm run lint
         working-directory: agenteca-web

@@ -824,6 +824,7 @@
   "This repository is already in the catalog as {0}. Publishing reads it again and keeps its entry.": "Este repositorio ya está en el catálogo como {0}. Publicar lo vuelve a leer y conserva su ficha.",
   "This repository is already in the catalog.": "Este repositorio ya está en el catálogo.",
   "This repository is private. The catalog only lists public repositories.": "Este repositorio es privado. El catálogo solo lista repositorios públicos.",
+  "This repository is too large for the catalog. Put the extension in a repository of its own.": "Este repositorio es demasiado grande para el catálogo. Ponga la extensión en un repositorio propio.",
   "This sign-in link is not valid any more. Start again.": "Este enlace de inicio de sesión ya no es válido. Empieza de nuevo.",
   "This site is published by a private individual, on a non-professional basis. As the law allows, their identity is not shown here: it is known to the host. The publisher is also the director of publication.": "Este sitio lo publica un particular, sin fines profesionales. Como permite la ley, su identidad no se muestra aquí: la conoce el proveedor de alojamiento. El editor es también el director de la publicación.",
   "This week": "Esta semana",

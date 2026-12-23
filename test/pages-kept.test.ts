@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -135,6 +136,30 @@ describe('the site, with what it keeps', () => {
       await get(path);
       expect(isKept(await get(path)), path).toBe(false);
     }
+  });
+
+  it('lets only its own scripts run, on a page written or given again, signed in or not', async () => {
+    const alice = { cookie: 'agenteca_session=alice' };
+    for (const r of [
+      await get('/legal'),
+      await get('/legal'),
+      await get('/account', alice),
+      await get('/nowhere'),
+    ]) {
+      const policy = r.headers.get('content-security-policy') ?? '';
+      const scripts = /script-src ([^;]*)/.exec(policy)![1]!;
+      expect(scripts).not.toMatch(/unsafe|https?:|\*/);
+      expect(policy).toContain("frame-ancestors 'none'");
+      // Every script written in the page has its fingerprint in the policy.
+      for (const [, attributes, code] of (await r.text()).matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))
+        if (code && !attributes!.includes('ld+json'))
+          expect(scripts).toContain(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+    }
+  });
+
+  it('closes the services of Astro it does not use', async () => {
+    for (const path of ['/_image?href=/favicon.svg&f=webp', '/_server-islands/x', '/_actions/x'])
+      expect((await get(path)).status, path).toBe(404);
   });
 
   it('forgets every page as soon as someone changes something on the site', async () => {
