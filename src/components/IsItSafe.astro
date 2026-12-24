@@ -28,7 +28,7 @@ const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'i
       <span class={`dot ${scanTone}`} aria-hidden="true">{scanTone === 'ok' ? '✓' : '!'}</span>
       <div>
         <strong>{scanSentence(findings, scanBlocked, i18n)}</strong>
-        {findings.length === 0 && <p>{t('It looks for hidden text, downloads run as code and attempts to get around your instructions.')}</p>}
+        {findings.length === 0 && <p>{t('It looks for known traps: hidden text, dangerous commands, attempts to deceive your assistant.')}</p>}
       </div>
     </li>
     <li>
@@ -39,18 +39,18 @@ const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'i
             <>
               <strong>{plural(programs, 'It can start {0} program on your computer.|It can start {0} programs on your computer.')}</strong>
               <p>
-                <a href={securityHref}>{t('See exactly what it runs before installing.')}</a>
+                <a href={securityHref}>{t('Have a look before installing.')}</a>
               </p>
             </>
           ) : services > 0 && scripts === 0 ? (
-            <strong>{t('Nothing runs on your computer.')}</strong>
+            <strong>{t('It starts nothing on your computer.')}</strong>
           ) : scripts > 0 ? (
             <>
-              <strong>{t('Nothing runs during the installation.')}</strong>
-              <p>{t('Its scripts run only if your assistant starts them, for a task you give it.')}</p>
+              <strong>{t('It contains small programs.')}</strong>
+              <p>{t('Your assistant may use them to do what you ask. They never start by themselves.')}</p>
             </>
           ) : (
-            <strong>{t('It only brings text: nothing runs on your computer.')}</strong>
+            <strong>{t('It is only text: it starts nothing on your computer.')}</strong>
           )
         }
       </div>
@@ -72,12 +72,12 @@ const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'i
     <li>
       <span class="dot ok" aria-hidden="true">✓</span>
       <div>
-        <strong>{t('You stay in control.')}</strong>
-        <p>{t('Nothing is written before you approve the list of files, and you can remove it in one step.')}</p>
+        <strong>{t('You decide.')}</strong>
+        <p>{t('Nothing is installed without your agreement, and you can remove it whenever you like.')}</p>
       </div>
     </li>
   </ul>
   <p class="block-more">
-    <a href={securityHref}>{t('See the check in detail')}</a>
+    <a href={securityHref}>{t('See the details')}</a>
   </p>
 </section>

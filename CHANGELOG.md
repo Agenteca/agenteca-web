@@ -14,6 +14,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- Security in plain words: « Nothing is installed without your agreement » instead of the list of files to approve, « Security checked », what our check looks for in everyday words, and « If in doubt, do not install ». What the check noticed is told in the language of the visitor, with the passage it is about. The exact commands and files stay in the technical information.
+- A whole pack installs from the app, from the Packs tab of the VS Code extension (0.6.0 and later, with a link that opens it), or with `ahub add pack:<name>` (ahub 0.8.0 and later). On a phone, its page offers to send the link to the computer.
+- « Pack » for the collections by profession, as in the app; « Install the whole pack » is the first button of their page.
+- Installing on a phone: the window takes the whole height with its title and its close button always in sight, the steps have the whole width, the commands are cut between words only, and a button sends the page to the computer, where the installation is done. The links to the app, which is for computers, are left out of the card.
+- « Install » says « soon » for the assistants whose Agenteca extension waits for an approval (Claude Code, Codex, Antigravity, Qoder, ZCode), and leads to the app and to the MCP server in the meantime; the commands that already work are one click away. The list is `AWAITING` in `src/lib/install-ways.ts`.
+- « An MCP server » replaces « ChatGPT and others »: it now installs, through the server that runs on the computer, and the address for the assistants on the web follows.
 - Whole pages are kept 30 seconds for the visitors who are not signed in, in each language and colour theme. A change made on the site is seen at once; one made elsewhere, after a minute at most.
 - Behind the proxy (`AGENTECA_TRUST_PROXY=1`), one address can ask for 1200 pages a minute (`AGENTECA_RATE_PER_MINUTE`), a quarter of them at once; beyond, the answer is 429 with `Retry-After`.
 - The site stands many visitors at once: the answers of the catalog to anonymous reads are kept 30 seconds (`AGENTECA_CACHE_SECONDS`), and visits at the same moment share one request. The home page alone made 21 of them, and twenty visitors were enough for some to get an error page. When the catalog does not answer, the pages show the last answer, up to 10 minutes old.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../src/lib/api.js';
 import { createI18n } from '../src/lib/i18n.js';
-import { installWays, type InstallTarget } from '../src/lib/install-ways.js';
+import { AWAITING, installWays, type InstallTarget } from '../src/lib/install-ways.js';
 
 const target: InstallTarget = {
   name: 'pdf',
@@ -27,6 +27,28 @@ describe('ways to install an extension', () => {
         way.id,
       ).toEqual([true, false, false]);
     }
+  });
+
+  it('says « soon » where the extension waits for an approval, and leads to the ways that need none', () => {
+    const list = ways();
+    const soon = list.filter((w) => w.soon);
+    expect(soon.map((w) => w.id).sort()).toEqual([...AWAITING].sort());
+    for (const way of soon) {
+      expect(way.soon!.map((l) => l.href)).toEqual(['#install-app', '#install-mcp']);
+      // What works today without it stays there.
+      expect(way.steps).toHaveLength(3);
+    }
+    expect(list.find((w) => w.id === 'cursor')!.soon).toBeUndefined();
+    expect(ways({ ref: 'v1.0.0', appLink: undefined }).some((w) => w.soon)).toBe(false);
+  });
+
+  it('installs through the MCP server of the computer', () => {
+    expect(commands(ways(), 'mcp')).toEqual([
+      'claude mcp add agenteca -- npx -y @agenteca/mcp',
+      'codex mcp add agenteca -- npx -y @agenteca/mcp',
+      'npx -y @agenteca/mcp',
+      'Install pdf@agenteca with Agenteca',
+    ]);
   });
 
   it('names the command of each assistant, and the tool where the command line writes for it', () => {

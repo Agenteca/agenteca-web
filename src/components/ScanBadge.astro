@@ -6,7 +6,7 @@ interface Props {
 }
 const { t } = Astro.locals.i18n;
 const { scan } = Astro.props;
-const label = scan === 'clean' ? t('Check passed') : scan === 'warnings' ? t('Points to check') : t('Blocked');
+const label = scan === 'clean' ? t('Security checked') : scan === 'warnings' ? t('Points to check') : t('Blocked');
 const tone = scan === 'clean' ? 'ok' : scan === 'warnings' ? 'warning' : 'danger';
 ---
 

@@ -1,5 +1,7 @@
 ---
 import { WAYS_SHOWN, type InstallWay } from '../lib/install-ways';
+import InstallPart from './InstallPart.astro';
+import PhoneNote from './PhoneNote.astro';
 
 /**
  * The window "Install": a list of assistants and other ways, and the steps of the one chosen.
@@ -8,9 +10,11 @@ import { WAYS_SHOWN, type InstallWay } from '../lib/install-ways';
 interface Props {
   title: string;
   ways: InstallWay[];
+  /** Address of the page, to send from a phone to the computer. */
+  pageUrl: string;
 }
 const { t } = Astro.locals.i18n;
-const { title, ways } = Astro.props;
+const { title, ways, pageUrl } = Astro.props;
 const assistants = ways.filter((w) => w.tool);
 const others = ways.filter((w) => !w.tool);
 const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHOWN : 0;
@@ -28,6 +32,7 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
                 <a href={`#install-${w.id}`} data-way={w.id}>
                   <span class={`dot ${w.tool}`} aria-hidden="true" />
                   {w.name}
+                  {w.soon && <span class="soon-tag">{t('Soon')}</span>}
                 </a>
               </li>
             ))}
@@ -61,6 +66,7 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
       <h2 id="install-dialog-title">{title}</h2>
       <button class="install-close" type="button" hidden data-install-close aria-label={t('Close')}>×</button>
     </div>
+    <PhoneNote title={title} pageUrl={pageUrl} />
     <label class="install-select" hidden data-way-label>
       <span>{t('With:')}</span>
       <select data-way-select>
@@ -68,7 +74,7 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
           assistants.length > 0 && (
             <optgroup label={t('Your assistant')}>
               {assistants.map((w) => (
-                <option value={w.id}>{w.name}</option>
+                <option value={w.id}>{w.soon ? t('{0} (soon)', [w.name]) : w.name}</option>
               ))}
             </optgroup>
           )
@@ -79,8 +85,8 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
       </select>
     </label>
     {
-      ways.map((w) => (
-        <section class="install-way" id={`install-${w.id}`} data-panel={w.id} aria-label={w.name}>
+      ways.map((w) => {
+        const steps = (
           <ol>
             {w.steps.map((step, s) => (
               <li>
@@ -89,50 +95,52 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
                   {step.once && <span class="once">{t('only once')}</span>}
                 </h3>
                 {step.parts.map((part, p) => (
-                  <div class="install-part" data-app-zone={part.missing ? '' : undefined}>
-                    {part.text && <p>{part.text}</p>}
-                    {part.commands?.map((command, c) => (
-                      <div class="command small">
-                        <code id={`way-${w.id}-${s}-${p}-${c}`}>{command}</code>
-                        <button class="copy" type="button" data-copy={`way-${w.id}-${s}-${p}-${c}`} hidden>
-                          {t('Copy')}
-                        </button>
-                      </div>
-                    ))}
-                    {part.links?.map((link) => (
-                      <a
-                        class={link.action === 'way' ? 'way-link' : `button small${link.primary ? '' : ' secondary'}`}
-                        href={link.href}
-                        rel={link.href.startsWith('https:') ? 'noopener noreferrer' : undefined}
-                        data-app-open={link.action === 'open-app' ? '' : undefined}
-                        data-app-download={link.action === 'download-app' ? '' : undefined}
-                        data-way-link={link.action === 'way' ? link.href.replace('#install-', '') : undefined}
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                    {part.missing && (
-                      <p class="app-missing" data-app-missing hidden role="status">
-                        {part.missing}{' '}
-                        <span data-app-linux hidden>
-                          {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
-                        </span>
-                      </p>
-                    )}
-                  </div>
+                  <InstallPart part={part} id={`way-${w.id}-${s}-${p}`} />
                 ))}
               </li>
             ))}
           </ol>
-          {w.more && (
-            <p class="install-doc">
-              <a href={w.more} rel="noopener noreferrer">
-                {t('More about Agenteca in {0}', [w.name])}
-              </a>
-            </p>
-          )}
-        </section>
-      ))
+        );
+        return (
+          <section class="install-way" id={`install-${w.id}`} data-panel={w.id} aria-label={w.name}>
+            {w.soon ? (
+              <>
+                <p class="soon">
+                  <strong>{t('Coming soon in {0}.', [w.name])}</strong>{' '}
+                  {t('The Agenteca extension for this assistant is waiting for its approval. Until then, two other ways work with it:')}
+                </p>
+                <ul class="soon-ways">
+                  {w.soon.map((link) => (
+                    <li>
+                      <a class="button secondary" href={link.href} data-way-link={link.href.replace('#install-', '')}>
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <details class="soon-steps">
+                  <summary>{t('Install without waiting, with commands')}</summary>
+                  {steps}
+                </details>
+              </>
+            ) : (
+              steps
+            )}
+            {w.note && (
+              <div class="install-note">
+                <InstallPart part={w.note} id={`way-${w.id}-note`} />
+              </div>
+            )}
+            {w.more && (
+              <p class="install-doc">
+                <a href={w.more} rel="noopener noreferrer">
+                  {t('More about Agenteca in {0}', [w.name])}
+                </a>
+              </p>
+            )}
+          </section>
+        );
+      })
     }
     <p
       class="visually-hidden"
@@ -147,6 +155,7 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
 </dialog>
 
 <script>
-  import { setUpInstallDialog } from '../scripts/install';
+  import { setUpInstallDialog, setUpShare } from '../scripts/install';
   setUpInstallDialog();
+  setUpShare();
 </script>

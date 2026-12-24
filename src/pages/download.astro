@@ -50,7 +50,7 @@ const onMac = [
         <Fragment set:html={t('Your assistant’s skills, in {0}one app{1}', ['<span class="gradient-text">', '</span>'])} />
       </h1>
       <p class="lead">
-        {t('Search the catalog, read what an extension adds, install it and keep it up to date. No command line, and nothing is written before you agree.')}
+        {t('Search the catalog, read what an extension adds, install it and keep it up to date. No command to type, and nothing is installed without your agreement.')}
       </p>
 
       {
@@ -141,8 +141,8 @@ const onMac = [
           <li>
             <span class="n" aria-hidden="true">2</span>
             <div>
-              <b>{t('Read the plan')}</b>
-              <span>{t('Agenteca shows every file added and what the skill can run. The security check is already done.')}</span>
+              <b>{t('See what will change')}</b>
+              <span>{t('Agenteca tells you what the extension adds and what our security check found.')}</span>
             </div>
           </li>
           <li>
@@ -159,7 +159,7 @@ const onMac = [
             width="1200"
             height="763"
             loading="lazy"
-            alt={t('The plan of an installation: the files written, what can run, the security check, and the button that applies it')}
+            alt={t('The app just before installing: what will change, the security check and the button to install')}
           />
         </div>
       </div>
@@ -261,7 +261,7 @@ const onMac = [
           <summary><h3>{t('Why does Windows show a warning?')}</h3></summary>
           <div class="prose">
             <p>
-              {t('The installer is not signed yet, and Windows warns about every program it does not know. The file comes from the public release on GitHub, where you can compare its checksum.')}
+              {t('Windows warns about every program it does not know yet, and ours does not have its certificate yet. Download it only from this page.')}
               {' '}
               <a href={`${APP_RELEASES}/latest`} rel="noopener noreferrer">{t('Release notes and SHA-256 checksums')}</a>
             </p>

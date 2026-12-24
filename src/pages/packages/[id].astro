@@ -1,4 +1,5 @@
 ---
+import FindingText from '../../components/FindingText.astro';
 import GitHubStars from '../../components/GitHubStars.astro';
 import InstallCount from '../../components/InstallCount.astro';
 import InstallDialog from '../../components/InstallDialog.astro';
@@ -267,7 +268,14 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
 const appLink = pkg ? appLinkOf([pkg]) : undefined;
 const ways =
   pkg && detail && pkg.tools.length > 0
-    ? installWays({ ...pkg, ...(isLatest ? { appLink } : { ref: detail.ref }), vscodeLink }, i18n)
+    ? installWays(
+        {
+          ...pkg,
+          ...(isLatest ? { appLink } : { ref: detail.ref }),
+          vscodeLink,
+        },
+        i18n,
+      )
     : [];
 ---
 
@@ -346,22 +354,24 @@ const ways =
                   <li>
                     <a class={scanTone} href={tabLink('security')}>
                       <span aria-hidden="true">{scanTone === 'ok' ? '✓' : '!'}</span>{' '}
-                      {scanTone === 'ok' ? t('Checked at every version') : scanTone === 'warning' ? t('Points to check') : t('Blocked by the check')}
+                      {scanTone === 'ok' ? t('Security checked') : scanTone === 'warning' ? t('Points to check') : t('Blocked for security')}
                     </a>
                   </li>
                 )}
-                {detail && (
+                {programs > 0 ? (
                   <li>
-                    {programs > 0 ? (
-                      <a class="warning" href={tabLink('security')}>
-                        <span aria-hidden="true">!</span> {plural(programs, 'Can start {0} program|Can start {0} programs')}
-                      </a>
-                    ) : (
-                      <span class="ok">
-                        <span aria-hidden="true">✓</span> {t('Nothing runs at installation')}
-                      </span>
-                    )}
+                    <a class="warning" href={tabLink('security')}>
+                      <span aria-hidden="true">!</span> {plural(programs, 'Can start {0} program|Can start {0} programs')}
+                    </a>
                   </li>
+                ) : (
+                  detail && scripts + services === 0 && (
+                    <li>
+                      <span class="ok">
+                        <span aria-hidden="true">✓</span> {t('Only text, no program')}
+                      </span>
+                    </li>
+                  )
                 )}
                 {services > 0 && (
                   <li>
@@ -424,7 +434,7 @@ const ways =
                 <a class="button large" href="#install" data-install-open>
                   {t('Install')}
                 </a>
-                <p class="install-fine">{t('Free. You approve the list of files before anything is written.')}</p>
+                <p class="install-fine">{t('Free. Nothing is installed without your agreement.')}</p>
                 {isLatest && appLink && (
                   <div class="install-row app-row" data-app-zone>
                     <span>{t('Already have the app?')}</span>
@@ -454,6 +464,7 @@ const ways =
           <InstallDialog
             title={isLatest ? t('Install {0}', [pkg.name]) : t('Install {0}, version {1}', [pkg.name, detail.version])}
             ways={ways}
+            pageUrl={`${pageUrl}#install`}
           />
         )}
 
@@ -713,7 +724,7 @@ const ways =
                 <summary>
                   <div>
                     <h2>{t('Technical information')}</h2>
-                    <p>{t('To check where it comes from and exactly what gets installed.')}</p>
+                    <p>{t('Where it comes from, and exactly what gets installed.')}</p>
                   </div>
                 </summary>
                 <nav id="tabs" aria-label={t('Technical information')}>
@@ -792,10 +803,10 @@ const ways =
                         </dd>
                       </div>
                     </dl>
-                    <h3>{t('Check it yourself')}</h3>
+                    <h3>{t('Make sure of it yourself')}</h3>
                     <p>
                       <Fragment
-                        set:html={t('When you install it, {0} records this revision and this fingerprint in a lock file. It then refuses any content that no longer matches them.', ['<code>ahub</code>'])}
+                        set:html={t('At installation, {0} keeps this fingerprint. If the content is changed without notice later, it refuses it.', ['<code>ahub</code>'])}
                       />
                     </p>
                     <div class="command">
@@ -804,7 +815,7 @@ const ways =
                         {t('Copy')}
                       </button>
                     </div>
-                    <p class="hint">{t('This command shows every file it would write, without writing anything.')}</p>
+                    <p class="hint">{t('This command shows what would change, without changing anything.')}</p>
                   </section>
                 )}
                 {tab === 'files' && (
@@ -814,11 +825,7 @@ const ways =
                     {programs > 0 && (
                       <div class="notice warning">
                         <p>
-                          <strong>{t('This extension runs programs.')}</strong>{' '}
-                          {plural(
-                            programs,
-                            '{0} item below runs a command on your machine. Read it before installing.|{0} items below run a command on your machine. Read them before installing.',
-                          )}{' '}
+                          <strong>{plural(programs, 'It can start {0} program on your computer.|It can start {0} programs on your computer.')}</strong>{' '}
                           <a href={tabLink('security')}>{t('See them in the Security part.')}</a>
                         </p>
                       </div>
@@ -900,7 +907,7 @@ const ways =
                                 ) : v.findingCount > 0 ? (
                                   <span class="badge warning">{plural(v.findingCount, '{0} point|{0} points')}</span>
                                 ) : (
-                                  <span class="badge ok">{t('Check passed')}</span>
+                                  <span class="badge ok">{t('Security checked')}</span>
                                 )}
                               </td>
                               <td class="mono muted">{v.commit ? v.commit.slice(0, 7) : '—'}</td>
@@ -932,11 +939,11 @@ const ways =
 
                     <section class="panel">
                       <h3 class="panel-head">
-                        {t('What this extension runs')}
+                        {t('Programs and online services')}
                         <span class={`badge ${executes > 0 ? 'warning' : 'ok'}`}>{plural(executes, '{0} item|{0} items')}</span>
                       </h3>
                       {executes === 0 ? (
-                        <p style="padding:14px 20px;margin:0">{t('No hook and no MCP server: this extension starts no program.')}</p>
+                        <p style="padding:14px 20px;margin:0">{t('It starts no program and connects to no online service.')}</p>
                       ) : (
                         <ul class="exec-list">
                           {c.hooks.map((h) => (
@@ -944,7 +951,7 @@ const ways =
                               <span class="sign" aria-hidden="true">⚡</span>
                               <div>
                                 <strong>{t('Automation "{0}"', [h.name])}</strong>
-                                <p>{t('Run by your tool on: {0}', [h.events.join(', ')])}</p>
+                                <p>{t('Starts by itself at these moments: {0}', [h.events.join(', ')])}</p>
                               </div>
                             </li>
                           ))}
@@ -955,8 +962,8 @@ const ways =
                                 <strong>{t('MCP server "{0}"', [m.name])}</strong>
                                 <p>
                                   {m.url || (m.transport && m.transport !== 'stdio')
-                                    ? t('Online service your tool connects to. It starts nothing on your computer.')
-                                    : t('Started by your tool when it needs it, not during the installation.')}
+                                    ? t('Online service your assistant connects to.')
+                                    : t('Your assistant starts it when it needs it.')}
                                 </p>
                                 <code class="cmdline">{m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? '')}</code>
                               </div>
@@ -968,46 +975,34 @@ const ways =
 
                     {detail.findings.length > 0 && (
                       <section class="panel">
-                        <h3 class="panel-head">{t('Points found by the automatic check')}</h3>
-                        <div class="table-scroll">
-                          <table class="data">
-                            <thead>
-                              <tr>
-                                <th scope="col">{t('Severity')}</th>
-                                <th scope="col">{t('File')}</th>
-                                <th scope="col">{t('Finding')}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {detail.findings.map((f) => (
-                                <tr>
-                                  <td>
-                                    <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
-                                  </td>
-                                  <td>
-                                    <a href={fileLink(f.path)}>{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>{t(', line {0}', [f.line])}
-                                  </td>
-                                  <td>{f.message}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                        <h3 class="panel-head">{t('What our check noticed')}</h3>
+                        <ul class="findings">
+                          {detail.findings.map((f) => (
+                            <li>
+                              <FindingText finding={f} />
+                              <p class="finding-where">
+                                <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
+                                <span>
+                                  <a href={fileLink(f.path)}>{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>{t(', line {0}', [f.line])}
+                                </span>
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
                       </section>
                     )}
 
                     <section class="panel">
-                      <h3 class="panel-head">{t('Checks performed')}</h3>
+                      <h3 class="panel-head">{t('What we look for')}</h3>
                       <ul class="checks">
                         {[
-                          t('Invisible and bidirectional characters'),
-                          t('Look-alike letters in names'),
-                          t('Downloads run as code (curl | sh)'),
-                          t('Encoded code that is then run'),
-                          t('Reading of secrets and keys'),
-                          t('Instructions hidden in comments'),
-                          t('Instructions to get around safeguards'),
-                          t('No script runs during the installation'),
+                          t('Invisible text'),
+                          t('Names that imitate another one'),
+                          t('Programs downloaded and started without telling you'),
+                          t('Disguised code'),
+                          t('Attempts to read your passwords and keys'),
+                          t('Hidden instructions'),
+                          t('Attempts to deceive your assistant'),
                         ].map((label) => (
                           <li>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
@@ -1018,7 +1013,7 @@ const ways =
                         ))}
                       </ul>
                     </section>
-                    <p class="muted">{t('This check spots known traps (invisible text, dangerous commands). It does not replace reading the content.')}</p>
+                    <p class="muted">{t('This check spots known traps, not every danger. If in doubt, do not install.')}</p>
                   </section>
                 )}
               </details>

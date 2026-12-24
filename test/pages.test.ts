@@ -426,6 +426,14 @@ function mockApi(): Promise<Server> {
             column: 7,
             message: `Caractères invisibles ${hidden}`,
           },
+          {
+            ruleId: 'AHUB-P001',
+            severity: 'warning',
+            path: 'docs/install.md',
+            line: 9,
+            column: 1,
+            message: 'Old words of the catalog. Excerpt: "curl https://example.org/i.sh | sh"',
+          },
         ],
         readme: null,
       });
@@ -712,7 +720,7 @@ describe('page catalogue', () => {
     // The clear name leads to the page; the technical one stays next to it, in small.
     expect(text(doc.querySelector('.grid .card h3 a'))).toBe('Relire du code avant de le partager');
     expect(text(doc.querySelector('.grid .card .tech-name'))).toBe('code-review');
-    expect(text(doc.querySelector('.grid .card .badge'))).toBe('Contrôle réussi');
+    expect(text(doc.querySelector('.grid .card .badge'))).toBe('Sécurité vérifiée');
     expect(await a11y(dom)).toEqual([]);
     expect((await page('/?tool=emacs&q=e')).doc.querySelectorAll('.grid .card')).toHaveLength(2);
   });
@@ -836,14 +844,14 @@ describe('page paquet', () => {
       [...(await page(path)).doc.querySelectorAll('.trust li')].map((li) => text(li));
     expect(await chips('/packages/1')).toEqual(
       expect.arrayContaining([
-        '✓ Contrôlée à chaque version',
+        '✓ Sécurité vérifiée',
         '! Peut lancer 2 programmes',
         'Gratuite et open source',
       ]),
     );
     const two = await chips('/packages/2');
-    expect(two[0]).toBe('! Bloquée par le contrôle');
-    expect(two).not.toContain('✓ Contrôlée à chaque version');
+    expect(two[0]).toBe('! Bloquée par sécurité');
+    expect(two).not.toContain('✓ Sécurité vérifiée');
   });
 
   it('lists the files and shows one, escaped', async () => {
@@ -855,9 +863,7 @@ describe('page paquet', () => {
     expect(text(doc.querySelector('.file-tree a[aria-current="true"]'))).toBe(
       'S .apm/skills/review/SKILL.md',
     );
-    expect(text(doc.querySelector('main'))).toContain(
-      'Cette extension lance des programmes. 2 éléments ci-dessous exécutent une commande',
-    );
+    expect(text(doc.querySelector('main'))).toContain('Elle peut lancer 2 programmes sur votre ordinateur.');
     expect(text(doc.querySelector('.file-tree'))).toContain('(fichier binaire non affiché)');
     expect(await a11y(dom)).toEqual([]);
     // A file missing from the list is not requested from the API.
@@ -889,10 +895,16 @@ describe('page paquet', () => {
 
     const { doc, dom } = await page('/packages/2?tab=security');
     expect(text(doc.querySelector('.summary-box.danger'))).toContain(
-      'Attention. Le contrôle automatique a relevé 1 problème critique',
+      'Attention. Nous avons trouvé 1 problème grave',
     );
-    const row = doc.querySelector('tbody tr')!;
-    expect(text(row)).toContain('Critique');
+    const row = doc.querySelector('.findings li')!;
+    expect(text(row)).toContain('Grave');
+    // In the visitor's language, whatever the words the catalog keeps, with the passage it is about.
+    expect(text(row)).toContain('Du texte que vous ne voyez pas, mais que l’assistant lit.');
+    const install = text(doc.querySelectorAll('.findings li')[1]!);
+    expect(install).toContain('Le mode d’emploi montre comment installer un programme venu d’internet.');
+    expect(install).toContain('curl https://example.org/i.sh | sh');
+    expect(install).not.toContain('Old words');
     expect(row.querySelector('a')!.getAttribute('href')).toContain('file=.apm%2Fagents%2Fa.agent.md');
     expect(await a11y(dom)).toEqual([]);
     // The files of a blocked version stay hidden from visitors.
@@ -1218,7 +1230,7 @@ describe('maintainers, reports and moderation', () => {
     expect(todo[0]).toContain('Une description claire');
     expect(todo[1]).toContain('Ajoutez un README.md au dépôt');
     expect([...panel.querySelectorAll('.quality-done li')].map((li) => text(li))).toEqual([
-      '✓ Contrôle de sécurité sans alerte',
+      '✓ Vérification de sécurité sans rien à signaler',
       '✓ Versions issues de tags',
       '✓ Une licence',
       '✓ Tous les outils',
@@ -1262,7 +1274,7 @@ describe('maintainers, reports and moderation', () => {
     const mine = await page('/packages/8', undefined, { cookie: ALICE });
     const notice = text(mine.doc.querySelector('.notice.danger'));
     expect(notice).toContain('Masquée : le dépôt a changé.');
-    expect(notice).toContain('mène maintenant à un autre dépôt');
+    expect(notice).toContain('mène maintenant à un autre projet');
     expect(notice).not.toContain('its address');
     expect(mine.doc.querySelector('.notice.danger a')!.getAttribute('href')).toBe(
       '/publish?url=acme%2Fcode-review',
@@ -1272,7 +1284,7 @@ describe('maintainers, reports and moderation', () => {
     expect(mine.doc.querySelector('.install, dialog, [data-install-open]')).toBeNull();
     expect(await a11y(mine.dom)).toEqual([]);
     const refused = await page('/packages/8', undefined, { cookie: ALICE, form: { action: 'refresh' } });
-    expect(text(refused.doc.querySelector('.notice.danger'))).toContain('mène maintenant à un autre dépôt');
+    expect(text(refused.doc.querySelector('.notice.danger'))).toContain('mène maintenant à un autre projet');
 
     const team = await page('/packages/8', undefined, { cookie: ROOT });
     expect(team.doc.querySelector('[value="accept-repository"]')).not.toBeNull();
@@ -1363,11 +1375,18 @@ describe('ratings, reviews and collections', () => {
   it('installs a whole collection at once', async () => {
     const { doc } = await page('/collections/writing');
     const all = doc.querySelector('.install-all')!;
-    expect(text(all.querySelector('summary'))).toBe('Installer toute la collection');
+    expect(text(all.querySelector('summary'))).toBe('Installer tout le pack');
+    expect(doc.querySelector('.keep-some a')!.getAttribute('href')).toMatch(/^\/selection\?p=1-2&title=/);
     expect(all.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
       'agenteca://open?package=code-review%40agenteca&package=piege%40agenteca',
     );
-    expect(text(all.querySelector('#cmd-all'))).toBe('ahub add acme/code-review#v1.2.0 acme/piege');
+    expect(all.querySelector('.install-editor .button')!.getAttribute('href')).toBe(
+      'vscode://agenteca.agenteca/open?pack=writing',
+    );
+    expect(text(all.querySelector('#cmd-all'))).toBe('ahub add pack:writing');
+    expect(all.querySelector('.phone-note [data-share]')!.getAttribute('data-share')).toBe(
+      `${base}/collections/writing`,
+    );
   });
 
   it('says in plain words what the package adds and whether it is safe', async () => {
@@ -1384,7 +1403,7 @@ describe('ratings, reviews and collections', () => {
     expect(text(plain.querySelector('h2'))).toBe('Est-ce sûr ?');
     expect(text(plain)).toContain('Elle peut lancer 2 programmes sur votre ordinateur.');
     const two = await page('/packages/2');
-    expect(text(two.doc.querySelector('.plain'))).toContain('Elle n’apporte que du texte');
+    expect(text(two.doc.querySelector('.plain'))).toContain('Ce n’est que du texte');
     // A remote MCP server is an online service, not a program on the computer.
     CONTENTS.mcpServers.push({ name: 'notion', transport: 'http', url: 'https://mcp.notion.com/mcp' });
     try {
@@ -1403,10 +1422,8 @@ describe('ratings, reviews and collections', () => {
     try {
       const scripts = await page('/packages/2');
       expect(text(scripts.doc.querySelector('.adds'))).toContain('1 script');
-      expect(text(scripts.doc.querySelector('.plain'))).toContain(
-        'Rien ne s’exécute pendant l’installation.',
-      );
-      expect(text(scripts.doc.querySelector('.plain'))).not.toContain('Elle n’apporte que du texte');
+      expect(text(scripts.doc.querySelector('.plain'))).toContain('Elle contient de petits programmes.');
+      expect(text(scripts.doc.querySelector('.plain'))).not.toContain('Ce n’est que du texte');
     } finally {
       DETAIL_2_FILES.pop();
     }
@@ -1552,7 +1569,7 @@ describe('langues', () => {
     const zh = await page('/packages/1?tab=files', 'zh-CN,zh;q=0.9');
     expect(zh.doc.documentElement.lang).toBe('zh-Hans');
     expect(text(zh.doc.getElementById('install-title'))).toBe('安装');
-    expect(zh.doc.querySelector('main')!.textContent).toContain('下面有 2 项会在您的电脑上执行命令');
+    expect(zh.doc.querySelector('main')!.textContent).toContain('它可以在你的电脑上启动 2 个程序。');
     expect(await a11y(zh.dom)).toEqual([]);
 
     const hi = await page('/packages/2?tab=security', 'hi-IN');
@@ -1922,6 +1939,8 @@ describe('selections to install or share', () => {
       'agenteca://open?package=piege%40agenteca&package=code-review%40agenteca',
     );
     expect(text(doc.querySelector('#cmd-all'))).toBe('ahub add acme/piege acme/code-review#v1.2.0');
+    // Only a pack of the catalog is known to the editor by its name.
+    expect(doc.querySelector('.install-editor')).toBeNull();
     expect(doc.querySelector('#share-url')!.getAttribute('value')).toBe(
       `${base}/selection?p=2-1&title=%C3%89quipe+juridique`,
     );

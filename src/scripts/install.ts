@@ -155,6 +155,8 @@ export function setUpInstallDialog(): void {
     });
   }
   show(panels[0]?.dataset.panel ?? '');
+  // The first time: the app, or an editor on a Mac, where the app does not exist. Neither needs a terminal.
+  show(/Macintosh/.test(navigator.userAgent) ? 'editor' : 'app');
   if (saved) show(saved);
   for (const a of links)
     a.addEventListener('click', (event) => {
@@ -186,6 +188,27 @@ export function setUpInstallDialog(): void {
     });
   const asked = /^#install(?:-([a-z]+))?$/.exec(location.hash);
   if (asked) open(asked[1]);
+}
+
+/** `<button data-share="address">`: the share menu of the phone or the system; where there is none, copies. */
+export function setUpShare(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-share]')) {
+    const url = button.dataset.share ?? '';
+    const canShare = typeof navigator.share === 'function';
+    if (!canShare && !(navigator.clipboard && button.dataset.copied)) continue;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        if (canShare) return await navigator.share({ title: button.dataset.shareTitle ?? '', url });
+        await navigator.clipboard.writeText(url);
+        const label = button.textContent;
+        button.textContent = button.dataset.copied ?? label;
+        setTimeout(() => (button.textContent = label), 1500);
+      } catch {
+        // closed without sending
+      }
+    });
+  }
 }
 
 /** `<button data-copy="id">` copies the text of the element, or the value of the field, with that id. */

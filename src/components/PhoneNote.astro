@@ -1,0 +1,17 @@
+---
+/** On a phone only: installing is done on a computer, so this page can be sent there. */
+interface Props {
+  title: string;
+  /** Address of the page to send. */
+  pageUrl: string;
+}
+const { t } = Astro.locals.i18n;
+const { title, pageUrl } = Astro.props;
+---
+
+<div class="phone-note">
+  <p>{t('This is done on your computer. Send yourself this page to go on there.')}</p>
+  <button class="button" type="button" hidden data-share={pageUrl} data-share-title={title} data-copied={t('Link copied.')}>
+    {t('Send the link…')}
+  </button>
+</div>

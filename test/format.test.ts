@@ -70,7 +70,7 @@ describe('display helpers', () => {
 
   it('sums up the scan in one sentence', () => {
     const fr = createI18n('fr');
-    expect(scanSentence([], false, fr)).toContain('rien relevé');
+    expect(scanSentence([], false, fr)).toContain('rien trouvé de suspect');
     const critical = {
       ruleId: 'AHUB-U001',
       severity: 'critical' as const,
@@ -79,8 +79,8 @@ describe('display helpers', () => {
       column: 1,
       message: 'm',
     };
-    expect(scanSentence([critical], true, fr)).toContain('1 problème critique');
-    expect(scanSentence([critical, critical], true, createI18n('en'))).toContain('2 critical problems');
+    expect(scanSentence([critical], true, fr)).toContain('1 problème grave');
+    expect(scanSentence([critical, critical], true, createI18n('en'))).toContain('2 serious problems');
     expect(
       scanSentence(
         [
@@ -90,7 +90,7 @@ describe('display helpers', () => {
         false,
         fr,
       ),
-    ).toContain('2 points à vérifier');
+    ).toContain('2 éléments inhabituels');
   });
 
   it('computes the WCAG contrast', () => {

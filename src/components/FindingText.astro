@@ -1,0 +1,12 @@
+---
+import type { Finding } from '../lib/api';
+import { findingText } from '../lib/format';
+
+/** One finding of the security check, in the visitor's language, with the passage it is about. */
+interface Props {
+  finding: Finding;
+}
+const { text, excerpt } = findingText(Astro.props.finding, Astro.locals.i18n);
+---
+
+{text}{excerpt && <code class="excerpt">{excerpt}</code>}

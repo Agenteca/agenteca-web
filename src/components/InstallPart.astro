@@ -1,0 +1,42 @@
+---
+import type { InstallPart } from '../lib/install-ways';
+import CommandLine from './CommandLine.astro';
+
+/** A part of a step: a sentence, the commands to copy, the links. */
+interface Props {
+  part: InstallPart;
+  /** Start of the identifiers of its commands. */
+  id: string;
+}
+const { t } = Astro.locals.i18n;
+const { part, id } = Astro.props;
+---
+
+<div class="install-part" data-app-zone={part.missing ? '' : undefined}>
+  {part.text && <p>{part.text}</p>}
+  {part.commands?.map((command, c) => <CommandLine id={`${id}-${c}`} command={command} />)}
+  {
+    part.links?.map((link) => (
+      <a
+        class={link.action === 'way' ? 'way-link' : `button small${link.primary ? '' : ' secondary'}`}
+        href={link.href}
+        rel={link.href.startsWith('https:') && !link.action ? 'noopener noreferrer' : undefined}
+        data-app-open={link.action === 'open-app' ? '' : undefined}
+        data-app-download={link.action === 'download-app' ? '' : undefined}
+        data-way-link={link.action === 'way' ? link.href.replace('#install-', '') : undefined}
+      >
+        {link.label}
+      </a>
+    ))
+  }
+  {
+    part.missing && (
+      <p class="app-missing" data-app-missing hidden role="status">
+        {part.missing}{' '}
+        <span data-app-linux hidden>
+          {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
+        </span>
+      </p>
+    )
+  }
+</div>

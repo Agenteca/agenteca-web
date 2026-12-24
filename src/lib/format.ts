@@ -120,24 +120,81 @@ export function formatDate(iso: string, locale: Locale): string {
 }
 
 export function severityLabel(severity: Finding['severity'], { t }: I18n): string {
-  if (severity === 'critical') return t('Critical');
-  if (severity === 'warning') return t('Warning');
-  return t('Information');
+  if (severity === 'critical') return t('Serious');
+  if (severity === 'warning') return t('Have a look');
+  return t('For information');
+}
+
+/**
+ * A finding in plain words. The catalog keeps its findings in English, in the words of the day they
+ * were written: the rule gives the sentence, and the stored message the passage it is about.
+ */
+export function findingText(finding: Finding, { t }: I18n): { text: string; excerpt?: string } {
+  const sentence = (): string | undefined => {
+    switch (finding.ruleId) {
+      case 'AHUB-U001':
+        return t('Text that you cannot see but that the assistant reads.');
+      case 'AHUB-U002':
+        return t(
+          'What you see on the screen is not what the assistant reads: characters change the order of the text.',
+        );
+      case 'AHUB-U003':
+        return t('Invisible characters that can hide something.');
+      case 'AHUB-U004':
+        return t('Damaged text: nobody can tell what the assistant will read.');
+      case 'AHUB-U005':
+        return t('Invisible characters in the text.');
+      case 'AHUB-U006':
+        return t('Unusual spaces in the text. Usually harmless.');
+      case 'AHUB-U007':
+        return t(
+          'A word mixes letters of several alphabets that look the same: it may imitate another word.',
+        );
+      case 'AHUB-P001':
+        return finding.severity === 'critical'
+          ? t('Starts a program from the internet without checking it.')
+          : t(
+              'The instructions show how to install a program from the internet. If your assistant suggests it, accept only if you know this site.',
+            );
+      case 'AHUB-P002':
+        return t('Hides a command in coded text, then runs it.');
+      case 'AHUB-P003':
+        return t('Asks the assistant to ignore instructions or to hide something from you.');
+      case 'AHUB-P004':
+        return t(
+          'Mentions a place where passwords or access keys are kept. It is normal when the extension connects to a service with your account.',
+        );
+      case 'AHUB-P005':
+        return t('Instructions hidden in a comment that is not displayed.');
+      case 'AHUB-P006':
+        return t('Sends data to the internet, or contacts an address made only of numbers.');
+      default:
+        return undefined;
+    }
+  };
+  const text = sentence();
+  if (!text) return { text: finding.message };
+  const excerpt = finding.ruleId.startsWith('AHUB-P')
+    ? /"([\s\S]+)"\.?$/.exec(finding.message)?.[1]
+    : finding.ruleId === 'AHUB-U007'
+      ? /"([^"]+)"/.exec(finding.message)?.[1]
+      : undefined;
+  return { text, excerpt };
 }
 
 /** The scan summed up in one sentence, for a reader who is not a specialist. */
 export function scanSentence(findings: Finding[], blocked: boolean, { t, plural }: I18n): string {
-  if (findings.length === 0) return t('The automatic check found nothing in this version.');
+  if (findings.length === 0) return t('Our security check found nothing suspicious.');
   const critical = findings.filter((f) => f.severity === 'critical').length;
   if (blocked) {
     return plural(
       critical,
-      'The automatic check found {0} critical problem: ahub refuses to install this version without explicit agreement.|The automatic check found {0} critical problems: ahub refuses to install this version without explicit agreement.',
+      'We found {0} serious problem: Agenteca blocks its installation.|We found {0} serious problems: Agenteca blocks its installation.',
     );
   }
   return plural(
     findings.length,
-    'The automatic check found {0} point to check before installing.|The automatic check found {0} points to check before installing.',
+    'Our security check noticed {0} unusual thing: have a look before installing.|Our security check noticed {0} unusual things: have a look before installing.',
   );
 }
 
@@ -220,7 +277,7 @@ export function statusLabel(status: PackageStatus, { t }: I18n, repositoryChange
   if (status === 'blocked' && repositoryChanged) return t('Hidden: the repository changed');
   if (status === 'published') return t('Published');
   if (status === 'pending') return t('Awaiting validation');
-  if (status === 'blocked') return t('Blocked by the security check');
+  if (status === 'blocked') return t('Blocked for security');
   return t('Taken down');
 }
 
@@ -236,9 +293,7 @@ export function reportReasonLabel(reason: Report['reason'], { t }: I18n): string
 
 /** Why an extension whose repository was replaced by another one is hidden. */
 export const changedSentence = ({ t }: I18n): string =>
-  t(
-    'Its address on GitHub now leads to another repository than the one added to the catalog: the first one was renamed or deleted, and someone may have taken its place.',
-  );
+  t('Its GitHub address now leads to another project: someone may have taken its place.');
 
 /** What to tell the visitor when the catalog refused an action. */
 export function refusalSentence(error: unknown, i18n: I18n): string {

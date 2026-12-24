@@ -12,7 +12,7 @@ const { quality, name, badgeUrl, pageUrl } = Astro.props;
 type CheckId = Quality['checks'][number]['id'];
 const markdown = `[![${name} on Agenteca](${badgeUrl})](${pageUrl})`;
 const titles: Record<CheckId, string> = {
-  scan: t('Security scan without alerts'),
+  scan: t('Security check with nothing to report'),
   versions: t('Versions from tags'),
   description: t('A clear description'),
   license: t('A license'),

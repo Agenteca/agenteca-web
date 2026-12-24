@@ -1,4 +1,5 @@
 ---
+import FindingText from '../components/FindingText.astro';
 import Base from '../layouts/Base.astro';
 import { api, ApiError, type Preview, type Repository, type Tool, TOOLS } from '../lib/api';
 import { contentsLine, refusalSentence, timeAgo, TOOL_LABELS } from '../lib/format';
@@ -95,7 +96,7 @@ const verdict = !preview
     ? { tone: 'danger', mark: '✕', title: t('It cannot be published yet'), text: t('Fix these files, create a new version tag, then check again.') }
     : findings.length > 0
       ? { tone: 'warning', mark: '!', title: t('It can be published, with points to check'), text: t('They are shown on its page: read them before publishing.') }
-      : { tone: 'ok', mark: '✓', title: t('Everything is in order'), text: t('No hidden text, dangerous command or secret reading found.') };
+      : { tone: 'ok', mark: '✓', title: t('Everything is in order'), text: t('Our security check found nothing suspicious.') };
 const takenName = Boolean(preview && !preview.nameAvailable);
 const step = !user ? 0 : preview ? 2 : 1;
 const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
@@ -215,7 +216,7 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
               {findings.slice(0, 8).map((f) => (
                 <li>
                   <code>{f.path}</code>
-                  {t(', line {0}', [f.line])} — {f.message}
+                  {t(', line {0}', [f.line])} — <FindingText finding={f} />
                 </li>
               ))}
             </ul>
@@ -252,8 +253,8 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
                 <li>
                   <span class="state warning" aria-hidden="true">!</span>
                   <div>
-                    <b>{plural(executes, '{0} item runs programs|{0} items run programs')}</b>
-                    <p>{t('Hooks and MCP servers are shown to every user before they install.')}</p>
+                    <b>{plural(executes, 'It starts {0} program or online service|It starts {0} programs or online services')}</b>
+                    <p>{t('Everyone sees them before installing your extension.')}</p>
                   </div>
                 </li>
               )}

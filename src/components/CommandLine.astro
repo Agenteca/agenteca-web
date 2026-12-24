@@ -1,0 +1,15 @@
+---
+/** A command to copy. On a narrow screen it goes to the next line between two words, never inside a name. */
+interface Props {
+  id: string;
+  command: string;
+}
+const { t } = Astro.locals.i18n;
+const { id, command } = Astro.props;
+const words = command.split(' ');
+---
+
+<div class="command small">
+  <code id={id}>{words.map((word, i) => <>{i > 0 && ' '}<span>{word}</span></>)}</code>
+  <button class="copy" type="button" data-copy={id} hidden>{t('Copy')}</button>
+</div>

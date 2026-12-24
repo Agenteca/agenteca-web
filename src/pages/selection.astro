@@ -158,14 +158,6 @@ const names = packages.map((p) => p.name).join(', ');
 </Base>
 
 <script>
-  // The share menu of the phone or the system, where there is one.
-  const button = document.querySelector<HTMLButtonElement>('[data-share]');
-  if (button && typeof navigator.share === 'function') {
-    button.hidden = false;
-    button.addEventListener('click', () => {
-      navigator.share({ title: button.dataset.shareTitle, url: button.dataset.share }).catch(() => undefined);
-    });
-  }
   document
     .querySelector<HTMLInputElement>('#share-url')
     ?.addEventListener('focus', (e) => (e.target as HTMLInputElement).select());

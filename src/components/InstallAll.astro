@@ -1,19 +1,27 @@
 ---
 import type { PackageItem } from '../lib/api';
 import { appLink, installAllCommand } from '../lib/selection';
+import { siteUrl } from '../lib/session';
+import CommandLine from './CommandLine.astro';
+import PhoneNote from './PhoneNote.astro';
 
-/** Installs several extensions at once: in the app, or with one command. */
+/** Installs several extensions at once: in the app, in VS Code when they are a pack, or with one command. */
 interface Props {
   packages: PackageItem[];
+  /** A pack of the catalog, whole: the editor and `ahub` know it by its name. */
+  pack?: { slug: string; title: string };
 }
 const { t } = Astro.locals.i18n;
-const { packages } = Astro.props;
+const { packages, pack } = Astro.props;
 const link = appLink(packages);
+const command = pack ? `ahub add pack:${pack.slug}` : installAllCommand(packages);
+const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.search}`;
 ---
 
+<PhoneNote title={pack?.title ?? t('Your selection')} pageUrl={pageUrl} />
 <div class="install-app">
   <p class="hint app-intro">
-    {t('With the Agenteca app, on Windows and Linux: you untick what you do not want, you see the list of files, then you approve once.')}
+    {t('With the Agenteca app, on Windows and Linux: keep what you want, say yes once, and it is done.')}
   </p>
   <div class="app-actions" data-app-actions>
     <a class="button" href="/download" data-app-download>{t('Download the app')}</a>
@@ -41,15 +49,29 @@ const link = appLink(packages);
     )
   }
 </div>
+{
+  pack && (
+    <div class="install-terminal install-editor">
+      <h3>{t('Or in VS Code')}</h3>
+      <p class="hint">
+        <Fragment
+          set:html={t('The {0} has a Packs tab, with this one in it.', [
+            `<a href="https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca" rel="noopener noreferrer">${t('Agenteca extension')}</a>`,
+          ])}
+        />
+      </p>
+      <a class="button secondary" href={`vscode://agenteca.agenteca/open?pack=${pack.slug}`}>
+        {t('Open in VS Code')}
+      </a>
+    </div>
+  )
+}
 <div class="install-terminal">
   <h3>{t('Or in a terminal')}</h3>
-  <div class="command">
-    <code id="cmd-all">{installAllCommand(packages)}</code>
-    <button class="copy" type="button" data-copy="cmd-all" hidden>{t('Copy')}</button>
-  </div>
+  <CommandLine id="cmd-all" command={command} />
   <p class="hint">
     <Fragment
-      set:html={t('With the {0} command line, at the root of your project. Add {1} to see the plan without writing anything.', [
+      set:html={t('With the {0} command line, in the folder of your project. Add {1} to see what would change, without changing anything.', [
         '<code>ahub</code>',
         '<code>--dry-run</code>',
       ])}
@@ -59,7 +81,8 @@ const link = appLink(packages);
 <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')}></p>
 
 <script>
-  import { setUpAppLinks, setUpCopyButtons } from '../scripts/install';
+  import { setUpAppLinks, setUpCopyButtons, setUpShare } from '../scripts/install';
   setUpAppLinks();
   setUpCopyButtons();
+  setUpShare();
 </script>

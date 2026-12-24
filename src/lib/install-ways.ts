@@ -4,7 +4,7 @@ import type { I18n } from './i18n.js';
 
 /**
  * The ways to install one extension, as numbered steps: one way for each assistant it works with,
- * then the app, a terminal, an editor and the assistants that only take an MCP server.
+ * then the app, a terminal, an editor and the MCP server.
  */
 
 export interface InstallLink {
@@ -33,7 +33,11 @@ export interface InstallWay {
   /** An assistant: shown with its colour, in the first list. */
   tool?: Tool;
   sign?: string;
+  /** Its Agenteca extension waits for the approval of the assistant's directory: the other ways come first. */
+  soon?: InstallLink[];
   steps: InstallStep[];
+  /** Said under the steps. */
+  note?: InstallPart;
   /** The page of the Agenteca plugin of this assistant, with the details. */
   more?: string;
 }
@@ -51,6 +55,19 @@ export interface InstallTarget {
 
 export const MCP_URL = 'https://agenteca.org/mcp';
 const CLI = 'npm install -g @agenteca/cli';
+const MCP = 'npx -y @agenteca/mcp';
+
+/**
+ * Assistants whose directory is still looking at the Agenteca extension: shown as « Soon », with the
+ * ways that need nobody's approval. Take one off this list the day its directory says yes.
+ */
+export const AWAITING: ReadonlySet<Tool> = new Set<Tool>([
+  'claude',
+  'codex',
+  'antigravity',
+  'qoder',
+  'zcode',
+]);
 const repo = (name: string) => `https://github.com/Agenteca/agenteca-${name}`;
 
 /** Most used first; the others keep the order of the catalog. */
@@ -72,8 +89,8 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
     ...(ref ? {} : { links: [{ href: '#install-app', label: t('No Node.js? Use the app'), action: 'way' }] }),
   });
   const approve = (label: string): InstallStep => ({
-    title: t('Approve the list of files'),
-    parts: [{ text: t('{0} shows you what will be written. Say yes, and it is ready.', [label]) }],
+    title: t('Give your agreement'),
+    parts: [{ text: t('{0} shows you what will change. Say yes, and it is ready.', [label]) }],
   });
   const ask = (hub: string): InstallStep => ({
     title: t('Ask for the extension'),
@@ -281,10 +298,23 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
     }),
   };
 
+  /** What to do until then: the app writes for these assistants too, and the MCP server works in them. */
+  const instead: InstallLink[] = [
+    { href: '#install-app', label: t('With the Agenteca app'), action: 'way' },
+    { href: '#install-mcp', label: t('With the MCP server'), action: 'way' },
+  ];
+
   const order = [...FIRST, ...TOOLS.filter((tool) => !FIRST.includes(tool))];
   const ways: InstallWay[] = order
     .filter((tool) => target.tools.includes(tool))
-    .map((tool) => ({ id: tool, name: TOOL_LABELS[tool], tool, ...assistants[tool]() }));
+    .map((tool) => ({
+      id: tool,
+      name: TOOL_LABELS[tool],
+      tool,
+      ...assistants[tool](),
+      // Another version: neither the app nor the server is asked for it by name.
+      ...(AWAITING.has(tool) && !ref ? { soon: instead } : {}),
+    }));
 
   if (!ref)
     ways.push({
@@ -361,32 +391,36 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
     });
   ways.push({
     id: 'mcp',
-    name: t('ChatGPT and others'),
-    sign: '…',
+    name: t('An MCP server'),
+    sign: '⇄',
     steps: [
       {
-        title: t('Connect your assistant to the catalog'),
+        title: t('Add the Agenteca server to your assistant'),
         once: true,
         parts: [
-          {
-            text: t(
-              'An assistant that takes an MCP server can search and read the catalog, with this address:',
-            ),
-            commands: [MCP_URL],
-          },
+          { text: t('Claude Code, in a terminal:'), commands: [`claude mcp add agenteca -- ${MCP}`] },
+          { text: t('Codex, in a terminal:'), commands: [`codex mcp add agenteca -- ${MCP}`] },
+          { text: t('Another assistant: add this command to its MCP servers.'), commands: [MCP] },
+          needs(),
         ],
       },
       {
-        title: t('Install another way'),
+        title: t('Ask for the extension'),
         parts: [
           {
-            text: t(
-              'It cannot write the files on your computer by itself: to install, choose another way in the list.',
-            ),
+            text: t('In the conversation:'),
+            commands: [t('Install {0} with Agenteca', [ref ? spec : `${name}@agenteca`])],
           },
         ],
       },
+      approve(t('Your assistant')),
     ],
+    note: {
+      text: t(
+        'Claude and ChatGPT on the web take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
+      ),
+      commands: [MCP_URL],
+    },
   });
   return ways;
 }
