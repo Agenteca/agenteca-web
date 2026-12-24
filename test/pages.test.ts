@@ -1933,6 +1933,16 @@ describe('download page', () => {
     expect(await a11y(phone.dom)).toEqual([]);
   });
 
+  it('gives the hosted MCP server to use Agenteca without installing anything, with its Glama listing', async () => {
+    const { doc } = await page('/download', 'fr');
+    const answer = doc.querySelector('#without-installing')!;
+    expect(text(answer.querySelector('h3'))).toBe('Peut-on s’en servir sans rien installer ?');
+    expect(text(answer.querySelector('code'))).toBe('https://agenteca.org/mcp');
+    expect(
+      answer.querySelector('a[href="https://glama.ai/mcp/connectors/org.agenteca/agenteca"]'),
+    ).not.toBeNull();
+  });
+
   it('shows the app in the language of the page', async () => {
     for (const lang of ['en', 'fr', 'es', 'zh', 'hi']) {
       const { doc } = await page(`/download?lang=${lang}`);

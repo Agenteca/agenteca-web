@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { formatDate, formatSize } from '../lib/format';
 import { platformOf } from '../lib/platform';
+import { MCP_URL } from '../lib/install-ways';
 import { APP_RELEASES, latestRelease } from '../lib/release';
 
 const { t, locale } = Astro.locals.i18n;
@@ -9,6 +10,8 @@ const { t, locale } = Astro.locals.i18n;
 // (see .github/workflows/release.yml in agenteca-desktop).
 const latest = (file: string) => `${APP_RELEASES}/latest/download/${file}`;
 const REPOSITORY = 'https://github.com/Agenteca/agenteca-desktop';
+/** The hosted MCP server, as Glama lists and scores it. */
+const GLAMA_CONNECTOR = 'https://glama.ai/mcp/connectors/org.agenteca/agenteca';
 const EXE = 'Agenteca-Setup.exe';
 const DEB = 'agenteca_amd64.deb';
 const APPIMAGE = 'Agenteca-x86_64.AppImage';
@@ -275,6 +278,20 @@ const onMac = [
               {' '}
               <a href="https://git-scm.com/downloads" rel="noopener noreferrer">{t('Get Git')}</a>
             </p>
+          </div>
+        </details>
+        <details class="panel fold" id="without-installing">
+          <summary><h3>{t('Can I use it without installing anything?')}</h3></summary>
+          <div class="prose">
+            <p>
+              {
+                t(
+                  'Yes, in Claude or ChatGPT on the web: add this address to its connectors. Your assistant then searches the catalog and shows the packs in the conversation, but cannot install on your computer.',
+                )
+              }
+            </p>
+            <p><code>{MCP_URL}</code></p>
+            <p><a href={GLAMA_CONNECTOR} rel="noopener noreferrer">{t('Listing of the server on Glama')}</a></p>
           </div>
         </details>
         <details class="panel fold">
