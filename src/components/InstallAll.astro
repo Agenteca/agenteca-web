@@ -39,7 +39,7 @@ const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.searc
         <p class="hint app-missing" data-app-missing hidden role="status">
           {t('Nothing opened? The app is not installed yet, or is older than version 0.5.0: download it.')}{' '}
           <span data-app-linux hidden>
-            {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
+            {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
           </span>
         </p>
         <p class="hint app-then" data-app-then>

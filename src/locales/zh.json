@@ -522,7 +522,7 @@
   "Nothing to publish yet?": "还没有可发布的内容？",
   "Nothing to report.": "未发现问题。",
   "Offensive or abusive": "冒犯或辱骂",
-  "On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.": "在 Linux 上，此链接会打开通过 .deb 包安装的应用。如果使用 AppImage，请在其中按名称搜索该扩展。",
+  "On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.": "在 Linux 上，此链接会打开通过 .deb 包安装的应用，或已添加到应用列表的 AppImage（0.8.0 及更高版本）：它会在启动时询问是否添加。",
   "On this page": "在此页面上",
   "Once it is installed, ask your assistant in your own words, for example:": "安装后，用您自己的话向助手提出请求，例如：",
   "Once the app is installed, come back here to open them in it.": "安装应用后，回到此页面在应用中打开。",

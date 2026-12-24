@@ -89,7 +89,7 @@ export function setUpAppLinks(): void {
       document.querySelector('[data-app-then]')?.remove();
     }
   }
-  // Only the .deb package declares its links to the system: the AppImage is a file on its own.
+  // The .deb package declares its links to the system; the AppImage does so once the user agrees.
   if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent))
     for (const more of document.querySelectorAll<HTMLElement>('[data-app-linux]')) more.hidden = false;
   for (const link of document.querySelectorAll('[data-app-download]'))

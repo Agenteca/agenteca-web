@@ -522,7 +522,7 @@
   "Nothing to publish yet?": "अभी प्रकाशित करने को कुछ नहीं है?",
   "Nothing to report.": "कुछ उल्लेखनीय नहीं।",
   "Offensive or abusive": "अपमानजनक या दुर्व्यवहारपूर्ण",
-  "On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.": "Linux पर यह लिंक .deb पैकेज से इंस्टॉल किए गए ऐप को खोलता है। AppImage में एक्सटेंशन को उसके नाम से खोजें।",
+  "On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.": "Linux पर यह लिंक .deb पैकेज से इंस्टॉल किए गए ऐप को खोलता है, या AppImage (0.8.0 और बाद के संस्करण) को, जब वह आपके ऐप में जुड़ा हो: शुरू होने पर वह खुद यह पूछता है।",
   "On this page": "इसी पेज पर",
   "Once it is installed, ask your assistant in your own words, for example:": "इंस्टॉल करने के बाद, अपने असिस्टेंट से अपने शब्दों में पूछें, उदाहरण के लिए:",
   "Once the app is installed, come back here to open them in it.": "ऐप इंस्टॉल होने के बाद, इन्हें उसमें खोलने के लिए यहाँ लौटें।",

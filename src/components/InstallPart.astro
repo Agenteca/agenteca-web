@@ -34,7 +34,7 @@ const { part, id } = Astro.props;
       <p class="app-missing" data-app-missing hidden role="status">
         {part.missing}{' '}
         <span data-app-linux hidden>
-          {t('On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.')}
+          {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
         </span>
       </p>
     )

@@ -522,7 +522,7 @@
   "Nothing to publish yet?": "¿Aún no tienes nada que publicar?",
   "Nothing to report.": "Nada que señalar.",
   "Offensive or abusive": "Ofensivo o abusivo",
-  "On Linux, this link opens the app installed with the .deb package. In the AppImage, search for the extension by its name.": "En Linux, este enlace abre la aplicación instalada con el paquete .deb. En la AppImage, busca la extensión por su nombre.",
+  "On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.": "En Linux, este enlace abre la aplicación instalada con el paquete .deb, o la AppImage (versión 0.8.0 o posterior) una vez añadida a sus aplicaciones: lo propone al iniciarse.",
   "On this page": "En esta página",
   "Once it is installed, ask your assistant in your own words, for example:": "Una vez instalada, pídeselo a tu asistente con tus propias palabras, por ejemplo:",
   "Once the app is installed, come back here to open them in it.": "Cuando la aplicación esté instalada, vuelve aquí para abrirlas en ella.",
