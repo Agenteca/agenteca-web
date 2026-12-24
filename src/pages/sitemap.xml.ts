@@ -1,12 +1,19 @@
 import type { APIRoute } from 'astro';
-import { api, type PackageItem } from '../lib/api';
+import { api, type PackageItem, TOOLS } from '../lib/api';
 import { repositoryOwner } from '../lib/format';
+import { HTML_LANG, LOCALES } from '../lib/i18n';
 import { siteUrl } from '../lib/session';
 
-/** The public pages, every package and every collection, for search engines. Kept 10 minutes. */
+/**
+ * The public pages, every package and every collection, in each language, for search engines: nothing
+ * else leads them to the pages in another language than English. Kept 10 minutes.
+ */
 let cache: { at: number; site: string; body: string } | undefined;
 const TTL = 10 * 60 * 1000;
 const STATIC = ['/', '/download', '/guide', '/publish', '/privacy', '/legal', '/terms'];
+
+/** A use with one or two extensions says nothing more than their own pages. */
+const MIN_BY_USE = 3;
 
 const xml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -22,14 +29,19 @@ async function allPackages(): Promise<PackageItem[]> {
 }
 
 export async function sitemap(site: string): Promise<string> {
-  const [packages, collections] = await Promise.all([
+  const [packages, collections, uses] = await Promise.all([
     allPackages(),
     api.collections().catch(() => ({ items: [] })),
+    api.tags().catch(() => ({ items: [] })),
   ]);
   const urls: Array<{ loc: string; lastmod?: string }> = [
     ...STATIC.map((p) => ({ loc: `${site}${p}` })),
     ...(collections.items.length > 0 ? [{ loc: `${site}/collections` }] : []),
     ...collections.items.map((c) => ({ loc: `${site}/collections/${encodeURIComponent(c.slug)}` })),
+    ...TOOLS.map((tool) => ({ loc: `${site}/?tool=${tool}` })),
+    ...uses.items
+      .filter((u) => u.count >= MIN_BY_USE)
+      .map((u) => ({ loc: `${site}/?tag=${encodeURIComponent(u.tag)}` })),
     ...packages.map((p) => ({ loc: `${site}/packages/${p.id}`, lastmod: p.updatedAt?.slice(0, 10) })),
     ...[...new Set(packages.map((p) => repositoryOwner(p.repository)).filter((a): a is string => Boolean(a)))]
       .sort()
@@ -37,11 +49,19 @@ export async function sitemap(site: string): Promise<string> {
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...urls.map(
-      (u) =>
-        `  <url><loc>${xml(u.loc)}</loc>${u.lastmod ? `<lastmod>${xml(u.lastmod)}</lastmod>` : ''}</url>`,
-    ),
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...urls.flatMap((u) => {
+      // English is the page without `lang`, as in the canonical address of each page.
+      const inLanguage = LOCALES.map((code) => ({
+        code: HTML_LANG[code],
+        loc: code === 'en' ? u.loc : `${u.loc}${u.loc.includes('?') ? '&' : '?'}lang=${code}`,
+      }));
+      const others = [...inLanguage, { code: 'x-default', loc: u.loc }]
+        .map((l) => `<xhtml:link rel="alternate" hreflang="${l.code}" href="${xml(l.loc)}"/>`)
+        .join('');
+      const lastmod = u.lastmod ? `<lastmod>${xml(u.lastmod)}</lastmod>` : '';
+      return inLanguage.map((l) => `  <url><loc>${xml(l.loc)}</loc>${lastmod}${others}</url>`);
+    }),
     '</urlset>',
     '',
   ].join('\n');

@@ -14,6 +14,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- Search engines are kept on the real pages. They no longer follow the sign-in, the tabs and the files of an extension, nor index the next pages of a list or a use crossed with a tool: thousands of nearly empty addresses were read in place of the extensions. The list of each tool and of each use has its own title and description, and the sitemap gives every page in the five languages.
 - Security in plain words: « Nothing is installed without your agreement » instead of the list of files to approve, « Security checked », what our check looks for in everyday words, and « If in doubt, do not install ». What the check noticed is told in the language of the visitor, with the passage it is about. The exact commands and files stay in the technical information.
 - A whole pack installs from the app, from the Packs tab of the VS Code extension (0.6.0 and later, with a link that opens it), or with `ahub add pack:<name>` (ahub 0.8.0 and later). On a phone, its page offers to send the link to the computer.
 - « Pack » for the collections by profession, as in the app; « Install the whole pack » is the first button of their page.

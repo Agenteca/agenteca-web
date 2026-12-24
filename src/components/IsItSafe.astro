@@ -39,7 +39,7 @@ const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'i
             <>
               <strong>{plural(programs, 'It can start {0} program on your computer.|It can start {0} programs on your computer.')}</strong>
               <p>
-                <a href={securityHref}>{t('Have a look before installing.')}</a>
+                <a href={securityHref} rel="nofollow">{t('Have a look before installing.')}</a>
               </p>
             </>
           ) : services > 0 && scripts === 0 ? (
@@ -63,7 +63,7 @@ const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'i
             <strong>{plural(services, 'It connects your assistant to {0} online service.|It connects your assistant to {0} online services.')}</strong>
             <p>
               {t('What your assistant sends there follows the rules of each service.')}{' '}
-              <a href={securityHref}>{t('See which ones')}</a>
+              <a href={securityHref} rel="nofollow">{t('See which ones')}</a>
             </p>
           </div>
         </li>
@@ -78,6 +78,6 @@ const scanTone = scanBlocked ? 'danger' : findings.some((f) => f.severity !== 'i
     </li>
   </ul>
   <p class="block-more">
-    <a href={securityHref}>{t('See the details')}</a>
+    <a href={securityHref} rel="nofollow">{t('See the details')}</a>
   </p>
 </section>

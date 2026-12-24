@@ -262,6 +262,7 @@
   "Extensions are written by their authors and checked automatically. This does not catch everything: install only what you trust.": "एक्सटेंशन उनके लेखक लिखते हैं और उनकी जाँच अपने आप होती है। इससे सब कुछ पकड़ में नहीं आता: वही इंस्टॉल करें जिस पर आपको भरोसा हो।",
   "Extensions are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each extension page.": "एक्सटेंशन उनके लेखक लिखते हैं, Agenteca नहीं। वे सार्वजनिक रिपॉज़िटरी से आते हैं और अपना लाइसेंस बनाए रखते हैं, जो हर एक्सटेंशन के पेज पर दिखाया जाता है।",
   "Extensions by {0}": "{0} के एक्सटेंशन",
+  "Extensions for {0}": "{0} के लिए एक्सटेंशन",
   "Extensions from the GitHub account {0}": "GitHub खाते {0} के एक्सटेंशन",
   "Extensions of the selection": "चयन के एक्सटेंशन",
   "Extensions tagged \"{0}\"": "\"{0}\" टैग वाले एक्सटेंशन",
@@ -274,6 +275,7 @@
   "Finance": "वित्त",
   "Find the skill your {0}team is missing{1}": "{0}अपनी टीम{1} के लिए ज़रूरी स्किल खोजें",
   "Find, read and install skills and extensions for your AI assistant: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Every extension is checked before you install it.": "अपने AI सहायक के लिए स्किल और एक्सटेंशन खोजें, पढ़ें और इंस्टॉल करें: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE और अन्य। हर एक्सटेंशन को इंस्टॉल करने से पहले जाँचा जाता है।",
+  "Find, read and install skills and extensions for {0}: documents, code, marketing, data and more. Every extension is checked before you install it.": "{0} के लिए स्किल और एक्सटेंशन खोजें, पढ़ें और इंस्टॉल करें: दस्तावेज़, कोड, मार्केटिंग, डेटा और बहुत कुछ। इंस्टॉल करने से पहले हर एक्सटेंशन की जाँच होती है।",
   "Fingerprint of the repository": "रिपॉज़िटरी का फ़िंगरप्रिंट",
   "Finish with the next step. Polite and simple, five sentences at most.": "अगले कदम के साथ समाप्त करें। विनम्र और सरल, ज़्यादा से ज़्यादा पाँच वाक्य।",
   "Finish with the risks and the decisions to make.": "जोखिमों और लेने वाले फ़ैसलों के साथ समाप्त करें।",
@@ -707,6 +709,8 @@
   "Signed in as {0}.": "{0} के रूप में साइन इन।",
   "Size": "आकार",
   "Skills": "स्किल",
+  "Skills and extensions for your AI assistant, for this use: {0}. Read what each one does and install it in Claude Code, Codex, Cursor and others.": "आपके AI सहायक के लिए इस उपयोग के स्किल और एक्सटेंशन: {0}। पढ़ें कि हर एक क्या करता है और उसे Claude Code, Codex, Cursor और अन्य में इंस्टॉल करें।",
+  "Skills and extensions for {0}": "{0} के लिए स्किल और एक्सटेंशन",
   "Skills are instructions your assistant follows on its own when a task calls for them.": "स्किल ऐसे निर्देश हैं जिन्हें आपका सहायक ज़रूरत पड़ने पर खुद अपनाता है।",
   "Skip to content": "सामग्री पर जाएँ",
   "So that one computer is not counted many times, the catalog recognises it for one day by its address, in memory only: the address is never written down.": "एक ही कंप्यूटर कई बार न गिना जाए, इसलिए कैटलॉग उसे एक दिन तक उसके पते से पहचानता है, केवल मेमोरी में: पता कभी लिखकर नहीं रखा जाता।",
@@ -1072,5 +1076,6 @@
   "{0} version tag read.|{0} version tags read.": "{0} संस्करण टैग पढ़ा गया।|{0} संस्करण टैग पढ़े गए।",
   "{0} was read again: latest version {1}.": "{0} फिर से पढ़ा गया: नवीनतम संस्करण {1}।",
   "{0}: description": "{0}: विवरण",
+  "{0}: skills and extensions for AI assistants": "{0}: AI सहायकों के लिए स्किल और एक्सटेंशन",
   "{0}: title": "{0}: शीर्षक"
 }

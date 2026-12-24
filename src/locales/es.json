@@ -262,6 +262,7 @@
   "Extensions are written by their authors and checked automatically. This does not catch everything: install only what you trust.": "Las extensiones las escriben sus autores y se comprueban automáticamente. Eso no lo detecta todo: instala solo lo que te inspire confianza.",
   "Extensions are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each extension page.": "Las extensiones las escriben sus autores, no Agenteca. Proceden de repositorios públicos y conservan su propia licencia, indicada en la página de cada extensión.",
   "Extensions by {0}": "Extensiones de {0}",
+  "Extensions for {0}": "Extensiones para {0}",
   "Extensions from the GitHub account {0}": "Extensiones de la cuenta de GitHub {0}",
   "Extensions of the selection": "Extensiones de la selección",
   "Extensions tagged \"{0}\"": "Extensiones con la etiqueta «{0}»",
@@ -274,6 +275,7 @@
   "Finance": "Finanzas",
   "Find the skill your {0}team is missing{1}": "Encuentra la habilidad que le falta {0}a tu equipo{1}",
   "Find, read and install skills and extensions for your AI assistant: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Every extension is checked before you install it.": "Encuentra, lee e instala habilidades y extensiones para tu asistente de IA: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE y más. Cada extensión se revisa antes de que la instales.",
+  "Find, read and install skills and extensions for {0}: documents, code, marketing, data and more. Every extension is checked before you install it.": "Encuentra, lee e instala habilidades y extensiones para {0}: documentos, código, marketing, datos y más. Cada extensión se comprueba antes de que la instales.",
   "Fingerprint of the repository": "Huella del repositorio",
   "Finish with the next step. Polite and simple, five sentences at most.": "Termina con el siguiente paso. Amable y sencillo, cinco frases como máximo.",
   "Finish with the risks and the decisions to make.": "Termina con los riesgos y las decisiones por tomar.",
@@ -707,6 +709,8 @@
   "Signed in as {0}.": "Sesión iniciada como {0}.",
   "Size": "Tamaño",
   "Skills": "Habilidades",
+  "Skills and extensions for your AI assistant, for this use: {0}. Read what each one does and install it in Claude Code, Codex, Cursor and others.": "Habilidades y extensiones para tu asistente de IA, para este uso: {0}. Lee qué hace cada una e instálala en Claude Code, Codex, Cursor y otros.",
+  "Skills and extensions for {0}": "Habilidades y extensiones para {0}",
   "Skills are instructions your assistant follows on its own when a task calls for them.": "Las habilidades son instrucciones que tu asistente sigue por sí solo cuando una tarea las requiere.",
   "Skip to content": "Ir al contenido",
   "So that one computer is not counted many times, the catalog recognises it for one day by its address, in memory only: the address is never written down.": "Para que un mismo ordenador no se cuente varias veces, el catálogo lo reconoce durante un día por su dirección, solo en memoria: la dirección nunca se guarda.",
@@ -1072,5 +1076,6 @@
   "{0} version tag read.|{0} version tags read.": "{0} etiqueta de versión leída.|{0} etiquetas de versión leídas.",
   "{0} was read again: latest version {1}.": "{0} se volvió a leer: última versión {1}.",
   "{0}: description": "{0}: descripción",
+  "{0}: skills and extensions for AI assistants": "{0}: habilidades y extensiones para asistentes de IA",
   "{0}: title": "{0}: título"
 }

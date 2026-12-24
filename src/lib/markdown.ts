@@ -57,8 +57,10 @@ md.renderer.rules.link_open = (tokens, idx, options, env: { links: ReadmeLinks }
   } else if (!href.startsWith('#')) {
     const path = resolveRelative(href);
     const target = path ? env.links.fileHref(path) : undefined;
-    if (target) token.attrSet('href', target);
-    else token.attrSet('href', '#readme');
+    if (target) {
+      token.attrSet('href', target);
+      token.attrSet('rel', 'nofollow');
+    } else token.attrSet('href', '#readme');
   }
   return defaultLinkOpen(tokens, idx, options, env, self);
 };

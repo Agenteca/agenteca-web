@@ -135,7 +135,7 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
           <h2>{t('Sign in with GitHub')}</h2>
           <p class="guide-sub">{t('It proves that the repository is yours. Agenteca reads only your public profile, and asks for no access to your code.')}</p>
           <p class="guide-foot">
-            <a class="button dark large" href={signInHref(here)}>
+            <a class="button dark large" href={signInHref(here)} rel="nofollow">
               {t('Sign in with GitHub')}
             </a>
           </p>
@@ -150,7 +150,7 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
           {reposProblem === 'reauth' ? (
             <p>
               {t('To list your repositories, confirm your GitHub sign-in.')}{' '}
-              <a href={signInHref(here)}>{t('Sign in with GitHub again')}</a>
+              <a href={signInHref(here)} rel="nofollow">{t('Sign in with GitHub again')}</a>
             </p>
           ) : reposProblem ? (
             <p class="guide-sub">{reposProblem}</p>

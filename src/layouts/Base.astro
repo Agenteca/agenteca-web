@@ -80,8 +80,8 @@ const structuredData = home
       ],
     }
   : undefined;
-/** Pages of an account, or a search: not for search engines. */
-const noindex =
+/** Pages of an account, or a search: not for search engines, nor the links they hold. */
+const closed =
   /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) ||
   Astro.url.searchParams.has('q') ||
   Astro.url.searchParams.has('task') ||
@@ -90,11 +90,20 @@ const noindex =
   Astro.url.searchParams.has('file') ||
   // Made by a visitor, all in its address.
   Astro.url.pathname === '/selection';
+/**
+ * Pieces of a list already there: its next pages, and a use crossed with a tool. Sixteen tools, forty
+ * uses and five languages made thousands of nearly empty pages, read in place of the real ones.
+ */
+const partial = Number(Astro.url.searchParams.get('page') ?? 1) > 1 || canonicalParams.size > 1;
+const robots = closed ? 'noindex, nofollow' : partial ? 'noindex, follow' : undefined;
 const verificationToken = process.env.AGENTECA_GOOGLE_SITE_VERIFICATION?.trim() ?? '';
 /** Google Search Console: the token of the meta tag method, when it is set. */
 const verification = /^[A-Za-z0-9_-]{10,100}$/.test(verificationToken) ? verificationToken : undefined;
 
-/** The page being read, in another language. */
+/**
+ * The page being read, in another language. `lang=en` is for the visitor who had chosen another one:
+ * search engines already have that page at its address without `lang`.
+ */
 const inLanguage = (code: string): string => {
   const params = new URLSearchParams(Astro.url.searchParams);
   params.set('lang', code);
@@ -119,9 +128,9 @@ const nav = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
     {
-      noindex ? (
+      robots ? (
         // Not for search engines: no canonical page either, so that "noindex" cannot pass to it.
-        <meta name="robots" content="noindex, follow" />
+        <meta name="robots" content={robots} />
       ) : (
         <>
           <link rel="canonical" href={canonical} />
@@ -219,7 +228,7 @@ const nav = [
               </details>
             ) : (
               providers?.github && (
-                <a class="button dark" href={signInHref(here)} aria-label={t('Sign in with GitHub')}>
+                <a class="button dark" href={signInHref(here)} rel="nofollow" aria-label={t('Sign in with GitHub')}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z" />
                   </svg>
@@ -255,7 +264,7 @@ const nav = [
             {
               LOCALES.map((code) => (
                 <li>
-                  <a href={inLanguage(code)} lang={HTML_LANG[code]} hreflang={HTML_LANG[code]} aria-current={code === locale ? 'true' : undefined}>
+                  <a href={inLanguage(code)} rel={robots || code === 'en' ? 'nofollow' : undefined} lang={HTML_LANG[code]} hreflang={HTML_LANG[code]} aria-current={code === locale ? 'true' : undefined}>
                     {LOCALE_NAMES[code]}
                   </a>
                 </li>

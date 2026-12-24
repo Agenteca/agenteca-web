@@ -352,7 +352,7 @@ const ways =
               <ul class="trust" aria-label={t('At a glance')}>
                 {detail && (
                   <li>
-                    <a class={scanTone} href={tabLink('security')}>
+                    <a class={scanTone} href={tabLink('security')} rel="nofollow">
                       <span aria-hidden="true">{scanTone === 'ok' ? '✓' : '!'}</span>{' '}
                       {scanTone === 'ok' ? t('Security checked') : scanTone === 'warning' ? t('Points to check') : t('Blocked for security')}
                     </a>
@@ -360,7 +360,7 @@ const ways =
                 )}
                 {programs > 0 ? (
                   <li>
-                    <a class="warning" href={tabLink('security')}>
+                    <a class="warning" href={tabLink('security')} rel="nofollow">
                       <span aria-hidden="true">!</span> {plural(programs, 'Can start {0} program|Can start {0} programs')}
                     </a>
                   </li>
@@ -375,7 +375,7 @@ const ways =
                 )}
                 {services > 0 && (
                   <li>
-                    <a href={tabLink('security')}>{plural(services, 'Connects to {0} online service|Connects to {0} online services')}</a>
+                    <a href={tabLink('security')} rel="nofollow">{plural(services, 'Connects to {0} online service|Connects to {0} online services')}</a>
                   </li>
                 )}
                 {pkg.tools.length > 0 && (
@@ -611,7 +611,7 @@ const ways =
                   {reviews.items.length === 0 && <p class="block-hint">{t('No review yet. Be the first to say what it helped you do.')}</p>}
                   {!user ? (
                     <p class="block-action">
-                      <a class="button secondary small" href={signInHref(`/packages/${pkg.id}?tab=reviews#reviews`)}>
+                      <a class="button secondary small" href={signInHref(`/packages/${pkg.id}?tab=reviews#reviews`)} rel="nofollow">
                         {t('Sign in to give my review')}
                       </a>
                     </p>
@@ -675,7 +675,7 @@ const ways =
                           {r.body && <p class="body">{r.body}</p>}
                           <footer>
                             {r.id !== mine?.id && (
-                              <a href={user ? `/packages/${pkg.id}/report?review=${r.id}` : signInHref(`/packages/${pkg.id}/report?review=${r.id}`)}>
+                              <a rel="nofollow" href={user ? `/packages/${pkg.id}/report?review=${r.id}` : signInHref(`/packages/${pkg.id}/report?review=${r.id}`)}>
                                 {t('Report this review')}
                               </a>
                             )}
@@ -695,13 +695,13 @@ const ways =
                   {reviewPages > 1 && (
                     <nav class="pagination" aria-label={t('Review pages')}>
                       {reviews.page > 1 && (
-                        <a class="button secondary" href={reviewsLink(reviews.page - 1)} rel="prev">
+                        <a class="button secondary" href={reviewsLink(reviews.page - 1)} rel="prev nofollow">
                           {t('Previous page')}
                         </a>
                       )}
                       <span>{t('Page {0} of {1}', [reviews.page, reviewPages])}</span>
                       {reviews.page < reviewPages && (
-                        <a class="button secondary" href={reviewsLink(reviews.page + 1)} rel="next">
+                        <a class="button secondary" href={reviewsLink(reviews.page + 1)} rel="next nofollow">
                           {t('Next page')}
                         </a>
                       )}
@@ -730,22 +730,22 @@ const ways =
                 <nav id="tabs" aria-label={t('Technical information')}>
                   <ul class="tabs">
                     <li>
-                      <a href={tabLink('origin')} aria-current={tab === 'origin' ? 'page' : undefined}>
+                      <a href={tabLink('origin')} rel="nofollow" aria-current={tab === 'origin' ? 'page' : undefined}>
                         {t('Origin')}
                       </a>
                     </li>
                     <li>
-                      <a href={tabLink('files')} aria-current={tab === 'files' ? 'page' : undefined}>
+                      <a href={tabLink('files')} rel="nofollow" aria-current={tab === 'files' ? 'page' : undefined}>
                         {t('Contents')} <span class="count">{detail.files.length}</span>
                       </a>
                     </li>
                     <li>
-                      <a href={tabLink('versions')} aria-current={tab === 'versions' ? 'page' : undefined}>
+                      <a href={tabLink('versions')} rel="nofollow" aria-current={tab === 'versions' ? 'page' : undefined}>
                         {t('Versions')} <span class="count">{versions.length}</span>
                       </a>
                     </li>
                     <li>
-                      <a href={tabLink('security')} aria-current={tab === 'security' ? 'page' : undefined}>
+                      <a href={tabLink('security')} rel="nofollow" aria-current={tab === 'security' ? 'page' : undefined}>
                         {t('Security')}
                       </a>
                     </li>
@@ -826,7 +826,7 @@ const ways =
                       <div class="notice warning">
                         <p>
                           <strong>{plural(programs, 'It can start {0} program on your computer.|It can start {0} programs on your computer.')}</strong>{' '}
-                          <a href={tabLink('security')}>{t('See them in the Security part.')}</a>
+                          <a href={tabLink('security')} rel="nofollow">{t('See them in the Security part.')}</a>
                         </p>
                       </div>
                     )}
@@ -839,7 +839,7 @@ const ways =
                               {g.files.map((f) => (
                                 <li>
                                   {f.hasContent ? (
-                                    <a href={fileLink(f.path)} aria-current={file?.path === f.path ? 'true' : undefined}>
+                                    <a href={fileLink(f.path)} rel="nofollow" aria-current={file?.path === f.path ? 'true' : undefined}>
                                       <span class={`kind ${g.key}`} aria-hidden="true">
                                         {g.letter}
                                       </span>
@@ -895,7 +895,7 @@ const ways =
                           {versions.map((v) => (
                             <tr>
                               <td>
-                                <a href={`${pageLink({ version: v.version, tab: 'origin' })}#tabs`} aria-current={v.version === detail!.version ? 'true' : undefined}>
+                                <a href={`${pageLink({ version: v.version, tab: 'origin' })}#tabs`} rel="nofollow" aria-current={v.version === detail!.version ? 'true' : undefined}>
                                   <strong class="mono">{v.version}</strong>
                                 </a>{' '}
                                 {v.version === pkg!.latestVersion && <span class="badge">{t('latest')}</span>}
@@ -983,7 +983,7 @@ const ways =
                               <p class="finding-where">
                                 <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
                                 <span>
-                                  <a href={fileLink(f.path)}>{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>{t(', line {0}', [f.line])}
+                                  <a href={fileLink(f.path)} rel="nofollow">{f.path.split('/').map((part, i, all) => (i < all.length - 1 ? <>{part}/<wbr /></> : part))}</a>{t(', line {0}', [f.line])}
                                 </span>
                               </p>
                             </li>
@@ -1069,13 +1069,13 @@ const ways =
                       {t('Report')}
                     </a>
                   ) : (
-                    <a class="button secondary small" href={signInHref(`/packages/${pkg.id}/report`)}>
+                    <a class="button secondary small" href={signInHref(`/packages/${pkg.id}/report`)} rel="nofollow">
                       {t('Report')}
                     </a>
                   )}
                 </div>
                 <p class="block-more">
-                  <a href={tabLink('origin')} data-open-tech>
+                  <a href={tabLink('origin')} rel="nofollow" data-open-tech>
                     {t('Technical information')}
                   </a>
                 </p>
@@ -1089,7 +1089,7 @@ const ways =
                         {t('Claim this extension')}
                       </button>
                     ) : (
-                      <a href={signInHref(`/packages/${pkg.id}`)}>{t('Sign in with GitHub to claim this extension')}</a>
+                      <a href={signInHref(`/packages/${pkg.id}`)} rel="nofollow">{t('Sign in with GitHub to claim this extension')}</a>
                     )}
                   </form>
                 </section>

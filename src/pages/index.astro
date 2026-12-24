@@ -65,12 +65,34 @@ const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(nam
 const showcase = !filtered && page === 1;
 /** What nobody has made yet can be made with one's assistant: the guide starts from the request. */
 const create = `/guide?${new URLSearchParams({ with: 'assistant', task: q })}`;
-const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0}"', [usageLabel(tag, i18n)]) : t('All extensions');
+const heading = q
+  ? t('Results for "{0}"', [q])
+  : tag
+    ? t('Extensions tagged "{0}"', [usageLabel(tag, i18n)])
+    : tool
+      ? t('Extensions for {0}', [TOOL_LABELS[tool]])
+      : t('All extensions');
+/** Each list has its own title: with the same one, search engines take them for copies of one page. */
+const title = q
+  ? t('Search: {0}', [q])
+  : tag
+    ? t('{0}: skills and extensions for AI assistants', [usageLabel(tag, i18n)])
+    : tool
+      ? t('Skills and extensions for {0}', [TOOL_LABELS[tool]])
+      : t('Catalog of skills and extensions for AI assistants');
+const description =
+  tool && !tag && !q
+    ? t('Find, read and install skills and extensions for {0}: documents, code, marketing, data and more. Every extension is checked before you install it.', [TOOL_LABELS[tool]])
+    : tag && !q
+      ? t('Skills and extensions for your AI assistant, for this use: {0}. Read what each one does and install it in Claude Code, Codex, Cursor and others.', [usageLabel(tag, i18n)])
+      : t('Find, read and install skills and extensions for your AI assistant: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Every extension is checked before you install it.');
+/** A use crossed with a tool, or a search: see `partial` and `closed` in the layout. */
+const crossed = q || tag ? 'nofollow' : undefined;
 ---
 
 <Base
-  title={q ? t('Search: {0}', [q]) : t('Catalog of skills and extensions for AI assistants')}
-  description={t('Find, read and install skills and extensions for your AI assistant: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Every extension is checked before you install it.')}
+  title={title}
+  description={description}
   hero
   current="explore"
 >
@@ -107,7 +129,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
           {
             rowTools.map((name) => (
               <li>
-                <a href={toolLink(name)} aria-current={tool === name ? 'true' : undefined}>
+                <a href={toolLink(name)} rel={crossed} aria-current={tool === name ? 'true' : undefined}>
                   <span class={`dot ${name}`} aria-hidden="true" />
                   {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
                 </a>
@@ -122,7 +144,7 @@ const heading = q ? t('Results for "{0}"', [q]) : tag ? t('Extensions tagged "{0
               <ul>
                 {moreTools.map((name) => (
                   <li>
-                    <a href={toolLink(name)}>
+                    <a href={toolLink(name)} rel={crossed}>
                       <span class={`dot ${name}`} aria-hidden="true" />
                       {TOOL_LABELS[name]} <span class="count">{toolCounts[name] ?? 0}</span>
                     </a>

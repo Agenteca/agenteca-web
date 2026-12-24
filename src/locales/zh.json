@@ -262,6 +262,7 @@
   "Extensions are written by their authors and checked automatically. This does not catch everything: install only what you trust.": "扩展由其作者编写，并经过自动检查。检查无法发现所有问题：请只安装你信任的扩展。",
   "Extensions are written by their authors, not by Agenteca. They come from public repositories and keep their own licenses, shown on each extension page.": "扩展由其作者编写，而非 Agenteca。它们来自公开仓库，并保留各自的许可证，许可证显示在每个扩展的页面上。",
   "Extensions by {0}": "{0} 的扩展",
+  "Extensions for {0}": "适用于 {0} 的扩展",
   "Extensions from the GitHub account {0}": "来自 GitHub 账号 {0} 的扩展",
   "Extensions of the selection": "选择中的扩展",
   "Extensions tagged \"{0}\"": "带有标签“{0}”的扩展",
@@ -274,6 +275,7 @@
   "Finance": "金融",
   "Find the skill your {0}team is missing{1}": "为{0}你的团队{1}找到缺少的技能",
   "Find, read and install skills and extensions for your AI assistant: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Every extension is checked before you install it.": "为你的 AI 助手查找、阅读并安装技能与扩展：Claude Code、Codex、GitHub Copilot、Cursor、OpenCode、Qwen Code、Kimi Code、TRAE 等工具。每个扩展在你安装前都会经过检查。",
+  "Find, read and install skills and extensions for {0}: documents, code, marketing, data and more. Every extension is checked before you install it.": "查找、阅读并安装适用于 {0} 的技能和扩展：文档、代码、营销、数据等。每个扩展在你安装前都经过检查。",
   "Fingerprint of the repository": "仓库指纹",
   "Finish with the next step. Polite and simple, five sentences at most.": "以下一步结尾。礼貌、简洁，最多五句话。",
   "Finish with the risks and the decisions to make.": "以风险和待做的决定结尾。",
@@ -707,6 +709,8 @@
   "Signed in as {0}.": "已以 {0} 身份登录。",
   "Size": "大小",
   "Skills": "技能",
+  "Skills and extensions for your AI assistant, for this use: {0}. Read what each one does and install it in Claude Code, Codex, Cursor and others.": "适用于你的 AI 助手、面向此用途的技能和扩展：{0}。阅读每个扩展的功能，并安装到 Claude Code、Codex、Cursor 等工具中。",
+  "Skills and extensions for {0}": "适用于 {0} 的技能和扩展",
   "Skills are instructions your assistant follows on its own when a task calls for them.": "技能是一组说明，当任务需要时，你的助手会自行遵循。",
   "Skip to content": "跳到正文",
   "So that one computer is not counted many times, the catalog recognises it for one day by its address, in memory only: the address is never written down.": "为避免同一台计算机被多次计数，目录会在一天内通过其地址识别它，且仅保存在内存中：该地址从不写入存储。",
@@ -1072,5 +1076,6 @@
   "{0} version tag read.|{0} version tags read.": "已读取 {0} 个版本标签。",
   "{0} was read again: latest version {1}.": "已重新读取 {0}：最新版本 {1}。",
   "{0}: description": "{0}：描述",
+  "{0}: skills and extensions for AI assistants": "{0}：适用于 AI 助手的技能和扩展",
   "{0}: title": "{0}：标题"
 }

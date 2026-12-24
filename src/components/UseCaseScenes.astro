@@ -111,7 +111,7 @@ const first = scenes[0]!;
   </div>
   <div class="scene-foot">
     <small>{t('Example: the answer depends on your assistant and your documents.')}</small>
-    <a class="button scene-cta shown" href={`/?q=${first.skill}#results`} data-cta>{see(first.skill)}</a>
+    <a class="button scene-cta shown" href={`/?q=${first.skill}#results`} rel="nofollow" data-cta>{see(first.skill)}</a>
   </div>
   {
     scenes.map((s) => (

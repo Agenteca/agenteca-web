@@ -550,14 +550,35 @@ describe('search engines', () => {
     );
     expect(doc.querySelector('meta[name=robots]')).toBeNull();
     // A search and the pages of an account are not for search engines.
-    expect((await page('/?q=pdf')).doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe(
-      'noindex, follow',
-    );
+    const robots = async (path: string) =>
+      (await page(path)).doc.querySelector('meta[name=robots]')?.getAttribute('content');
+    expect(await robots('/?q=pdf')).toBe('noindex, nofollow');
+    // Nor are the next pages of a list, or a use crossed with a tool: thousands of nearly empty pages.
+    expect(await robots('/?page=2')).toBe('noindex, follow');
+    expect(await robots('/?tag=development&tool=claude')).toBe('noindex, follow');
+    expect(await robots('/?tool=claude')).toBeUndefined();
+  });
+
+  it('are not sent to the sign-in, the tabs, the files or the crossed lists, and tell the lists apart', async () => {
+    const rel = (doc: Document, selector: string) =>
+      [...doc.querySelectorAll(selector)].map((a) => a.getAttribute('rel'));
+    const pkg = (await page('/packages/1?lang=fr')).doc;
+    for (const links of ['a[href^="/auth/"]', 'a[href*="tab="]', 'a[href*="lang=en"]']) {
+      expect(rel(pkg, links).length).toBeGreaterThan(0);
+      expect(new Set(rel(pkg, links))).toEqual(new Set(['nofollow']));
+    }
+    expect(rel(pkg, 'a[href*="lang=es"]')).toEqual([null]);
+    const tool = (await page('/?tool=claude&lang=fr')).doc;
+    expect(tool.title).toBe('Compétences et extensions pour Claude Code — Agenteca');
+    expect(rel(tool, '.tool-picker a[href*="tool=codex"]')).toEqual([null]);
+    const tag = (await page('/?tag=development&lang=fr')).doc;
+    expect(tag.title).toMatch(/ : compétences et extensions pour assistants IA — Agenteca$/);
+    expect(rel(tag, '.tool-picker a[href*="tool=codex"]')).toEqual(['nofollow']);
   });
 
   it('keep the tabs and files of an extension out of search engines, with no canonical page', async () => {
     const { doc } = await page('/packages/1?tab=files&file=SKILL.md');
-    expect(doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe('noindex, follow');
+    expect(doc.querySelector('meta[name=robots]')!.getAttribute('content')).toBe('noindex, nofollow');
     expect(doc.querySelector('link[rel=canonical]')).toBeNull();
     expect(doc.querySelector('link[rel=alternate][hreflang]')).toBeNull();
     // The page of the extension itself is indexed, with what it does and its name in the title.
@@ -602,6 +623,14 @@ describe('search engines', () => {
     const xml = await map.text();
     expect(xml).toContain(`<loc>${base}/download</loc>`);
     for (const p of PACKAGES) expect(xml).toContain(`<loc>${base}/packages/${p.id}</loc>`);
+    // Every page in the five languages, which name one another.
+    expect(xml).toContain(`<loc>${base}/packages/1?lang=fr</loc>`);
+    expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="zh-Hans" href="${base}/download?lang=zh"/>`);
+    expect(xml).toContain(`<loc>${base}/?tool=claude&amp;lang=es</loc>`);
+    expect(xml).not.toContain('lang=en');
+    expect(new JSDOM(xml, { contentType: 'application/xml' }).window.document.documentElement.tagName).toBe(
+      'urlset',
+    );
   });
 });
 
@@ -1948,7 +1977,7 @@ describe('selections to install or share', () => {
     expect(doc.querySelector('.selection-remove')!.getAttribute('href')).toBe(
       '/selection?p=1&title=%C3%89quipe+juridique',
     );
-    expect(doc.querySelector('meta[name="robots"]')!.getAttribute('content')).toBe('noindex, follow');
+    expect(doc.querySelector('meta[name="robots"]')!.getAttribute('content')).toBe('noindex, nofollow');
     expect(html).not.toContain('rel="canonical"');
     expect(await a11y(dom)).toEqual([]);
   });
