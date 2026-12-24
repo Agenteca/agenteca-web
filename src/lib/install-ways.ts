@@ -61,13 +61,7 @@ const MCP = 'npx -y @agenteca/mcp';
  * Assistants whose directory is still looking at the Agenteca extension: shown as « Soon », with the
  * ways that need nobody's approval. Take one off this list the day its directory says yes.
  */
-export const AWAITING: ReadonlySet<Tool> = new Set<Tool>([
-  'claude',
-  'codex',
-  'antigravity',
-  'qoder',
-  'zcode',
-]);
+export const AWAITING: ReadonlySet<Tool> = new Set<Tool>(['claude', 'antigravity', 'qoder', 'zcode']);
 const repo = (name: string) => `https://github.com/Agenteca/agenteca-${name}`;
 
 /** Most used first; the others keep the order of the catalog. */
@@ -146,11 +140,16 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
     codex: () => ({
       steps: [
         once('Codex', [
-          { text: inTerminal, commands: ['codex plugin marketplace add agenteca/agenteca-codex'] },
-          { text: t('Then type {0} in the conversation and install agenteca.', ['/plugins']) },
+          {
+            text: inTerminal,
+            commands: [
+              'codex plugin marketplace add agenteca/agenteca-codex',
+              'codex plugin add agenteca@agenteca',
+            ],
+          },
           needs(),
         ]),
-        ask('$hub'),
+        ask('$agenteca:hub'),
         approve('Codex'),
       ],
     }),

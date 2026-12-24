@@ -54,7 +54,8 @@ describe('ways to install an extension', () => {
   it('names the command of each assistant, and the tool where the command line writes for it', () => {
     const list = ways();
     expect(commands(list, 'claude')).toContain('/agenteca:hub install pdf');
-    expect(commands(list, 'codex')).toContain('$hub install pdf');
+    expect(commands(list, 'codex')).toContain('codex plugin add agenteca@agenteca');
+    expect(commands(list, 'codex')).toContain('$agenteca:hub install pdf');
     expect(commands(list, 'gemini')).toContain('/hub install pdf');
     expect(commands(list, 'deepseek')).toContain('ahub add anthropics/skills/skills/pdf --tool deepseek');
     // The plugin of Claude Code runs the ahub of the computer: it is part of the preparation.
