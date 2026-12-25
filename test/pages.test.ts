@@ -812,7 +812,7 @@ describe('page paquet', () => {
     );
     expect(card.querySelectorAll('.command')).toHaveLength(0);
     const window = doc.querySelector('dialog#install')!;
-    expect(text(window.querySelector('h2'))).toBe('Installer code-review');
+    expect(text(window.querySelector('h2'))).toBe('Installer « Relire du code avant de le partager »');
     expect([...window.querySelectorAll('[data-way]')].map((a) => a.getAttribute('href'))).toEqual(
       [...window.querySelectorAll('[data-panel]')].map((p) => `#${p.id}`),
     );

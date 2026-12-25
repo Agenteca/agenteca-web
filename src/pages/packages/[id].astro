@@ -462,7 +462,11 @@ const ways =
 
         {ways.length > 0 && !pkg.repositoryChanged && (
           <InstallDialog
-            title={isLatest ? t('Install {0}', [pkg.name]) : t('Install {0}, version {1}', [pkg.name, detail.version])}
+            title={
+              isLatest
+                ? t('Install “{0}”', [displayName(pkg)])
+                : t('Install “{0}”, version {1}', [displayName(pkg), detail.version])
+            }
             ways={ways}
             pageUrl={`${pageUrl}#install`}
           />
