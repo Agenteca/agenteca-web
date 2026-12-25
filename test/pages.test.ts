@@ -1271,6 +1271,18 @@ describe('maintainers, reports and moderation', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
+  it('leads an address cut after /packages or /authors to the list, with its search', async () => {
+    for (const [from, to] of [
+      ['/packages', '/'],
+      ['/packages/', '/'],
+      ['/packages?q=pdf&lang=en', '/?q=pdf&lang=en'],
+      ['/authors', '/'],
+    ]) {
+      const cut = await page(from!);
+      expect([cut.status, cut.headers.get('location')], from).toEqual([301, to]);
+    }
+  });
+
   it('sends a report', async () => {
     expect((await page('/packages/1/report')).headers.get('location')).toBe(
       '/auth/github?next=%2Fpackages%2F1%2Freport',
