@@ -4,12 +4,14 @@ import Base from '../../layouts/Base.astro';
 import {
   api,
   type Collection,
+  COLLECTION_FAMILIES,
   COLLECTION_ICONS,
   COLLECTION_LOCALES,
+  type CollectionFamily,
   type CollectionIcon as Icon,
   type CollectionInput,
 } from '../../lib/api';
-import { collectionText, failureSentence, refusalSentence } from '../../lib/format';
+import { collectionText, failureSentence, familyLabel, refusalSentence } from '../../lib/format';
 import { LOCALE_NAMES } from '../../lib/i18n';
 import { signInHref } from '../../lib/session';
 
@@ -32,13 +34,23 @@ const ICON_LABELS: Record<Icon, string> = {
   support: t('Customer support'),
   search: t('Research'),
   sparkles: t('General'),
+  cart: t('Commerce'),
+  bank: t('Bank'),
+  video: t('Video'),
+  phone: t('Phone'),
+  cloud: t('Cloud'),
+  database: t('Database'),
+  people: t('People'),
+  flask: t('Science'),
+  checklist: t('Checklist'),
+  building: t('Company'),
 };
 
 interface Draft extends Omit<CollectionInput, 'packages'> {
   slug: string;
   names: string;
 }
-const empty: Draft = { slug: '', title: '', description: '', translations: {}, icon: 'sparkles', position: 0, names: '' };
+const empty: Draft = { slug: '', title: '', description: '', translations: {}, icon: 'sparkles', position: 0, family: null, names: '' };
 let draft: Draft | undefined;
 let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
 const editing = Astro.url.searchParams.get('edit');
@@ -59,6 +71,7 @@ if (admin && Astro.request.method === 'POST') {
         if (title) translations[l] = { title, description: field(`description-${l}`, 300) };
       }
       const icon = String(form.get('icon'));
+      const family = String(form.get('family'));
       draft = {
         slug,
         title: field('title', 80),
@@ -66,6 +79,7 @@ if (admin && Astro.request.method === 'POST') {
         translations,
         icon: (COLLECTION_ICONS as readonly string[]).includes(icon) ? (icon as Icon) : 'sparkles',
         position: Math.max(0, Math.min(1000, Math.trunc(Number(form.get('position')) || 0))),
+        family: (COLLECTION_FAMILIES as readonly string[]).includes(family) ? (family as CollectionFamily) : null,
         names: String(form.get('packages') ?? '').slice(0, 10_000),
       };
       if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) throw new Error('slug');
@@ -118,6 +132,7 @@ if (!admin) {
           translations: c.translations,
           icon: c.icon,
           position: c.position,
+          family: c.family,
           names: c.packages.map((p) => p.name).join('\n'),
         };
     }
@@ -155,7 +170,7 @@ const isNew = !collections.some((c) => c.slug === form.slug);
                     <div style="flex:1;min-width:0">
                       <strong>{collectionText(c, locale).title}</strong>
                       <p class="muted" style="margin:0">
-                        {plural(c.packageCount, '{0} extension|{0} extensions')} · <span class="mono">/collections/{c.slug}</span>
+                        {plural(c.choiceCount, '{0} extension|{0} extensions')} · <span class="mono">/collections/{c.slug}</span>
                       </p>
                     </div>
                     <a class="button secondary small" href={`/moderation/collections?edit=${c.slug}#editor`}>{t('Edit')}</a>
@@ -181,6 +196,13 @@ const isNew = !collections.some((c) => c.slug === form.slug);
                 </select>
               </div>
               <div class="field">
+                <label for="family">{t('Group of professions')}</label>
+                <select id="family" name="family" class="select">
+                  <option value="">{t('None')}</option>
+                  {COLLECTION_FAMILIES.map((f) => <option value={f} selected={form.family === f}>{familyLabel(f, i18n)}</option>)}
+                </select>
+              </div>
+              <div class="field">
                 <label for="position">{t('Position on the home page')}</label>
                 <input id="position" name="position" type="number" min="0" max="1000" value={form.position} />
               </div>
@@ -201,8 +223,9 @@ const isNew = !collections.some((c) => c.slug === form.slug);
                 </fieldset>
               ))}
               <div class="field">
-                <label for="packages">{t('Extensions, one name per line, in the order shown')}</label>
+                <label for="packages">{t('Extensions ticked in advance, one name per line, in the order shown')}</label>
                 <textarea id="packages" name="packages" rows="8" class="mono">{form.names}</textarea>
+                <p class="help">{t('The other extensions of the pack, and what the page says of each, stay as they are.')}</p>
               </div>
               <div class="row-actions" style="justify-content:flex-start">
                 <button class="button" type="submit" name="action" value="save">{t('Save the collection')}</button>

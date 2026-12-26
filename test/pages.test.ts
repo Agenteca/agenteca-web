@@ -155,7 +155,15 @@ const COLLECTION = {
   icon: 'pen',
   position: 0,
   packageCount: 1,
+  choiceCount: 2,
+  appCount: 1,
+  family: 'create',
   preview: [{ id: 1, name: 'code-review' }],
+};
+/** What the pack says of its extensions: a task ticked in advance, and a software it offers. */
+const CHOICES: Record<number, unknown> = {
+  1: { kind: 'task', label: 'Relire un texte', brand: null, selected: true, connections: false },
+  2: { kind: 'app', label: 'Notes partagées', brand: 'Piège', selected: false, connections: true },
 };
 const REVIEW = {
   id: 5,
@@ -167,6 +175,7 @@ const REVIEW = {
   createdAt: '2026-11-12T10:00:00.000Z',
   updatedAt: '2026-11-12T10:00:00.000Z',
 };
+let families: unknown[] = [COLLECTION];
 /** Requests received by the fake API that change something, to check what the site sent. */
 const writes: Array<{ method: string; path: string; body: unknown }> = [];
 /** Query strings of the account deletions received by the fake API. */
@@ -247,7 +256,7 @@ function mockApi(): Promise<Server> {
         ? send(200, { items: reports })
         : send(403, { error: { code: 'FORBIDDEN', message: 'no' } });
     if (p === '/api/v1/tags') return send(200, { items: [{ tag: 'qualité', count: 1 }] });
-    if (p === '/api/v1/collections') return send(200, { items: [COLLECTION] });
+    if (p === '/api/v1/collections') return send(200, { items: families });
     if (p === '/api/v1/collections/writing') {
       if (req.method === 'PUT')
         return user?.role === 'admin'
@@ -326,6 +335,17 @@ function mockApi(): Promise<Server> {
       if (q === 'beaucoup') return send(200, { items: [PACKAGES[0]], total: 60, page, pageSize });
       if (q === 'relire un poème')
         return send(200, { items: [PACKAGES[0]], total: 1, page, pageSize, partial: true });
+      const collection = url.searchParams.get('collection');
+      if (collection)
+        return send(200, {
+          items: PACKAGES.filter((x) => collection === COLLECTION.slug && CHOICES[x.id]).map((x) => ({
+            ...x,
+            choice: CHOICES[x.id],
+          })),
+          total: 2,
+          page,
+          pageSize,
+        });
       const items = PACKAGES.filter(
         (x) =>
           (!q || `${x.name} ${x.description ?? ''}`.toLowerCase().includes(q)) &&
@@ -1396,14 +1416,38 @@ describe('ratings, reviews and collections', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
-  it('shows a collection with its packages', async () => {
+  it('shows a profession: what to have done, and the software to connect, to tick', async () => {
     const { status, doc, dom } = await page('/collections/writing');
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('Écriture');
-    expect(doc.querySelectorAll('.grid .card').length).toBeGreaterThan(0);
+    const boxes = [...doc.querySelectorAll<HTMLInputElement>('.pick input')];
+    expect(boxes.map((b) => [b.name, b.value, b.dataset.kind, b.hasAttribute('checked')])).toEqual([
+      ['p', '1', 'task', true],
+      ['p', '2', 'app', false],
+    ]);
+    expect(text(doc.querySelector('.pick li'))).toContain('Relire un texte');
+    expect(text(doc.querySelector('.pick.apps li'))).toContain('Piège');
+    expect(text(doc.querySelector('.pick.apps li'))).toContain('Notes partagées');
+    expect(doc.querySelector('.pick li a')!.getAttribute('href')).toBe('/packages/1');
+    expect(text(doc.querySelector('[data-pack-count]'))).toBe('1 tâche');
+    // A plain form: it works without JavaScript.
+    const form = doc.querySelector('.pack-form')!;
+    expect([form.getAttribute('method'), form.getAttribute('action')]).toEqual(['get', '/selection']);
+    expect(form.querySelector('input[name="pack"]')!.getAttribute('value')).toBe('writing');
     expect(await a11y(dom)).toEqual([]);
+    // Back from the page that installs, with other choices.
+    const again = await page('/collections/writing?p=2');
+    expect(
+      [...again.doc.querySelectorAll('.pick input')]
+        .filter((b) => b.hasAttribute('checked'))
+        .map((b) => b.getAttribute('value')),
+    ).toEqual(['2']);
+    expect(text(again.doc.querySelector('[data-pack-count]'))).toBe('1 logiciel à relier');
     expect((await page('/collections/nothing')).status).toBe(404);
     expect((await page('/collections/BAD%20slug')).status).toBe(404);
+    // The old link of a pack that was split in two.
+    const moved = await fetch(`${base}/collections/sales-and-customers`, { redirect: 'manual' });
+    expect([moved.status, moved.headers.get('location')]).toEqual([301, '/collections/sales']);
   });
 
   it('lists the collections on a page of their own', async () => {
@@ -1413,21 +1457,67 @@ describe('ratings, reviews and collections', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
-  it('installs a whole collection at once', async () => {
-    const { doc } = await page('/collections/writing');
-    const all = doc.querySelector('.install-all')!;
-    expect(text(all.querySelector('summary'))).toBe('Installer tout le pack');
-    expect(doc.querySelector('.keep-some a')!.getAttribute('href')).toMatch(/^\/selection\?p=1-2&title=/);
-    expect(all.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
-      'agenteca://open?package=code-review%40agenteca&package=piege%40agenteca',
+  it('groups them by family of professions when there are several', async () => {
+    families = [
+      COLLECTION,
+      { ...COLLECTION, slug: 'legal', family: 'run' },
+      { ...COLLECTION, slug: 'x', family: null },
+    ];
+    try {
+      const { doc, dom } = await page('/collections');
+      expect([...doc.querySelectorAll('.family h2')].map(text)).toEqual([
+        'Gérer une entreprise',
+        'Créer, chercher, enseigner',
+        'Autres métiers',
+      ]);
+      expect(text(doc.querySelector('.collections .count'))).toBe('1 tâche · 1 logiciel');
+      expect(await a11y(dom)).toEqual([]);
+    } finally {
+      families = [COLLECTION];
+    }
+  });
+
+  it('installs what was ticked in a pack, without the connections it leaves out', async () => {
+    const { status, doc, dom } = await page('/selection?pack=writing&p=1&p=2');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Votre pack « Écriture »');
+    expect(text(doc.querySelector('.page-head p'))).toContain('de l’équipe Agenteca');
+    expect([...doc.querySelectorAll('.selection-item h2')].map(text)).toEqual(['Relire un texte', 'Piège']);
+    expect(text(doc.querySelector('.selection-item'))).not.toContain('serveur MCP');
+    expect(text(doc.querySelectorAll('.selection-item')[1]!)).toContain('avec votre propre compte');
+    expect(text(doc.querySelector('#cmd-all'))).toBe('ahub add pack:writing --only code-review,piege');
+    expect(doc.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
+      'agenteca://open?package=code-review%40agenteca&package=piege%40agenteca&pack=writing',
     );
-    expect(all.querySelector('.install-editor .button')!.getAttribute('href')).toBe(
+    expect(doc.querySelector('.install-editor .button')!.getAttribute('href')).toBe(
+      'vscode://agenteca.agenteca/open?pack=writing&only=code-review,piege',
+    );
+    expect(doc.querySelector('.selection-remove')!.getAttribute('href')).toBe('/selection?p=2&pack=writing');
+    expect(doc.querySelector('#share-url')!.getAttribute('value')).toBe(
+      `${base}/selection?p=1-2&pack=writing`,
+    );
+    expect(await a11y(dom)).toEqual([]);
+
+    // Just what the pack installs by itself: its name is enough.
+    const whole = await page('/selection?pack=writing&p=1');
+    expect(text(whole.doc.querySelector('#cmd-all'))).toBe('ahub add pack:writing');
+    expect(whole.doc.querySelector('.install-editor .button')!.getAttribute('href')).toBe(
       'vscode://agenteca.agenteca/open?pack=writing',
     );
-    expect(text(all.querySelector('#cmd-all'))).toBe('ahub add pack:writing');
-    expect(all.querySelector('.phone-note [data-share]')!.getAttribute('data-share')).toBe(
-      `${base}/collections/writing`,
-    );
+  });
+
+  it('does not pass a list off as a pack of the team when it holds something else', async () => {
+    for (const address of [
+      '/selection?pack=writing&p=1-8',
+      '/selection?pack=nothing&p=1',
+      '/selection?pack=BAD%20slug&p=1',
+    ]) {
+      const { status, doc } = await page(address);
+      expect(status).toBe(200);
+      expect(text(doc.querySelector('h1'))).not.toContain('pack');
+      expect(text(doc.querySelector('.page-head p'))).toContain('pas par Agenteca');
+      expect(text(doc.querySelector('#cmd-all'))).not.toContain('pack:');
+    }
   });
 
   it('says in plain words what the package adds and whether it is safe', async () => {
@@ -1539,6 +1629,7 @@ describe('ratings, reviews and collections', () => {
         action: 'save',
         slug: 'writing',
         icon: 'pen',
+        family: 'create',
         position: '0',
         title: 'Writing',
         description: 'Write better.',
@@ -1558,6 +1649,7 @@ describe('ratings, reviews and collections', () => {
           translations: { fr: { title: 'Écriture', description: 'Écrire mieux.' } },
           icon: 'pen',
           position: 0,
+          family: 'create',
           packages: [1],
         },
       },

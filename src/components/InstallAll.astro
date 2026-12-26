@@ -1,6 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
-import { appLink, installAllCommand } from '../lib/selection';
+import { appLink, installAllCommand, packCommand, packEditorLink, type PickedPack } from '../lib/selection';
 import { siteUrl } from '../lib/session';
 import CommandLine from './CommandLine.astro';
 import PhoneNote from './PhoneNote.astro';
@@ -8,13 +8,13 @@ import PhoneNote from './PhoneNote.astro';
 /** Installs several extensions at once: in the app, in VS Code when they are a pack, or with one command. */
 interface Props {
   packages: PackageItem[];
-  /** A pack of the catalog, whole: the editor and `ahub` know it by its name. */
-  pack?: { slug: string; title: string };
+  /** The pack of the catalog they come from: the editor and `ahub` know it by its name. */
+  pack?: PickedPack;
 }
 const { t } = Astro.locals.i18n;
 const { packages, pack } = Astro.props;
-const link = appLink(packages);
-const command = pack ? `ahub add pack:${pack.slug}` : installAllCommand(packages);
+const link = appLink(packages, pack?.slug);
+const command = pack ? packCommand(pack) : installAllCommand(packages);
 const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.search}`;
 ---
 
@@ -60,7 +60,7 @@ const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.searc
           ])}
         />
       </p>
-      <a class="button secondary" href={`vscode://agenteca.agenteca/open?pack=${pack.slug}`}>
+      <a class="button secondary" href={packEditorLink(pack)}>
         {t('Open in VS Code')}
       </a>
     </div>

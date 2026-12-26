@@ -5,8 +5,8 @@ import ScanBadge from '../components/ScanBadge.astro';
 import ToolList from '../components/ToolList.astro';
 import Base from '../layouts/Base.astro';
 import { api, ApiError, type PackageItem } from '../lib/api';
-import { authorship, contentsLine, displayName, failureSentence } from '../lib/format';
-import { parseSelection, SELECTION_TITLE_MAX, selectionHref, selectionTitle } from '../lib/selection';
+import { authorship, collectionText, contentsLine, displayName, failureSentence } from '../lib/format';
+import { parseSelection, type PickedPack, SELECTION_TITLE_MAX, selectionHref, selectionPack, selectionTitle } from '../lib/selection';
 import { siteUrl } from '../lib/session';
 
 /** Extensions chosen by a visitor, all in the address of the page: to install at once, or to share. */
@@ -15,10 +15,37 @@ const { t, plural, locale } = i18n;
 const ids = parseSelection(Astro.url.searchParams);
 const title = selectionTitle(Astro.url.searchParams);
 
+const slug = selectionPack(Astro.url.searchParams);
+
+/**
+ * The pack the link names, when every extension of the link is in it: the list then comes from the
+ * Agenteca team, whoever ticked it. Anything else in the link, and it is an ordinary selection.
+ */
+async function pickedIn(pack: string): Promise<{ pack: PickedPack; packages: PackageItem[] } | undefined> {
+  const [collection, list] = await Promise.all([
+    api.collection(pack),
+    api.search({ collection: pack, choices: 'all', pageSize: 100, lang: locale }),
+  ]).catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 404) return [];
+    throw e;
+  });
+  if (!collection || !list) return undefined;
+  const wanted = new Set(ids);
+  const packages = list.items.filter((p) => wanted.has(p.id));
+  if (packages.length !== ids.length) return undefined;
+  const whole = list.items.filter((p) => p.choice?.selected !== false);
+  const same = whole.length === packages.length && whole.every((p) => wanted.has(p.id));
+  const { title } = collectionText(collection, locale);
+  return { pack: { slug: pack, title, ...(same ? {} : { only: packages.map((p) => p.name) }) }, packages };
+}
+
 let packages: PackageItem[] = [];
+let pack: PickedPack | undefined;
 let failure: string | undefined;
 try {
-  const found = await Promise.all(
+  const picked = slug && ids.length > 0 ? await pickedIn(slug) : undefined;
+  pack = picked?.pack;
+  const found: Array<PackageItem | undefined> = picked?.packages ?? await Promise.all(
     ids.map((id) =>
       api.package(id, undefined, locale).catch((e: unknown) => {
         if (e instanceof ApiError && e.status === 404) return undefined;
@@ -37,14 +64,23 @@ const without = (id: number) =>
   selectionHref(
     kept.filter((n) => n !== id),
     title,
+    pack?.slug,
   );
-const shareUrl = `${siteUrl(Astro.request)}${selectionHref(kept, title)}`;
+const shareUrl = `${siteUrl(Astro.request)}${selectionHref(kept, title, pack?.slug)}`;
 const heading = title
   ? t('Selection “{0}”', [title])
-  : packages.length > 0
-    ? plural(packages.length, 'A selection of {0} extension|A selection of {0} extensions')
-    : t('Your selection');
+  : pack
+    ? t('Your “{0}” pack', [pack.title])
+    : packages.length > 0
+      ? plural(packages.length, 'A selection of {0} extension|A selection of {0} extensions')
+      : t('Your selection');
 const names = packages.map((p) => p.name).join(', ');
+/** In a pack: the task that was ticked, or the name of the software. */
+const forWhat = (p: PackageItem): string | null | undefined =>
+  pack && (p.choice?.kind === 'app' ? p.choice.brand : p.choice?.label);
+/** A pack leaves out the online services some extensions bring: the software is ticked apart. */
+const contentsOf = (p: PackageItem): PackageItem['contents'] =>
+  pack && p.choice?.connections === false ? { ...p.contents, mcpServers: 0 } : p.contents;
 ---
 
 <Base title={heading} description={names ? t('To install in one go: {0}', [names]) : undefined} current="explore">
@@ -53,7 +89,9 @@ const names = packages.map((p) => p.name).join(', ');
     {
       packages.length > 0 ? (
         <p>
-          {t('This list was put together by the person who shares its link, not by Agenteca. Open an extension to read what it does before installing it.')}
+          {pack
+            ? t('Chosen from the “{0}” pack of the Agenteca team. Open an extension to read what it does before installing it.', [pack.title])
+            : t('This list was put together by the person who shares its link, not by Agenteca. Open an extension to read what it does before installing it.')}
         </p>
       ) : (
         !failure && <p>{t('Choose several extensions, then install them in one go or send them to a colleague with a single link.')}</p>
@@ -97,16 +135,19 @@ const names = packages.map((p) => p.name).join(', ');
                   <PackageIcon name={p.name} />
                   <div>
                     <h2>
-                      <a href={`/packages/${p.id}`}>{displayName(p)}</a>
+                      <a href={`/packages/${p.id}`}>{forWhat(p) ?? displayName(p)}</a>
                     </h2>
                     <span class="by">
-                      {p.title && <span class="tech-name">{p.name}</span>}
+                      {(p.title || forWhat(p)) && <span class="tech-name">{p.name}</span>}
                       {authorship(p).author && <span>@{authorship(p).author}</span>}
                     </span>
                     <p>{p.description ?? t('No description.')}</p>
+                    {p.choice?.kind === 'app' && (
+                      <p>{t('Your assistant will ask you to sign in with your own account the first time.')}</p>
+                    )}
                     <div class="selection-facts">
                       <ScanBadge scan={p.scan} />
-                      <span>{contentsLine(p.contents, i18n)}</span>
+                      <span>{contentsLine(contentsOf(p), i18n)}</span>
                       <ToolList tools={p.tools} label={t('Works with')} max={4} />
                     </div>
                   </div>
@@ -117,15 +158,21 @@ const names = packages.map((p) => p.name).join(', ');
               ))}
             </ul>
             <p>
-              <a class="button secondary small" href="/" hidden data-selection-more={kept.join('-')}>
-                + {t('Add other extensions')}
-              </a>
+              {pack ? (
+                <a class="button secondary small" href={`/collections/${pack.slug}?p=${kept.join('-')}`}>
+                  {t('Change what is ticked')}
+                </a>
+              ) : (
+                <a class="button secondary small" href="/" hidden data-selection-more={kept.join('-')}>
+                  + {t('Add other extensions')}
+                </a>
+              )}
             </p>
           </section>
           <aside class="selection-side">
             <section class="panel install" aria-labelledby="install-title">
               <h2 id="install-title">{packages.length === 1 ? t('Install') : t('Install them all')}</h2>
-              <InstallAll packages={packages} />
+              <InstallAll packages={packages} pack={pack} />
             </section>
             <section class="panel install" aria-labelledby="share-title">
               <h2 id="share-title">{t('Share this selection')}</h2>
@@ -140,6 +187,7 @@ const names = packages.map((p) => p.name).join(', ');
               </button>
               <form class="share-title" method="get" action="/selection">
                 <input type="hidden" name="p" value={kept.join('-')} />
+                {pack && <input type="hidden" name="pack" value={pack.slug} />}
                 <label for="selection-title">{t('Name it (optional)')}</label>
                 <div>
                   <input id="selection-title" class="select" name="title" maxlength={SELECTION_TITLE_MAX} value={title} placeholder={t('Tools of the marketing team')} />

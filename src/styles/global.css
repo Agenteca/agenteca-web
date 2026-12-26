@@ -3654,34 +3654,102 @@ a.who:hover {
   flex: 1;
   min-width: 0;
 }
-.collection-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+/* Page of a profession: what to have done, and the software to connect, to tick. */
+.pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
-/* Open, it takes the line, with the link under it. */
-.collection-actions > .install-all[open] {
-  flex-basis: 100%;
+.pick.apps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.keep-some {
+.pick li {
   display: flex;
   align-items: center;
-  min-height: 40px;
-  margin: 0 6px;
-  font-size: 0.92rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
 }
-.install-all summary {
-  width: fit-content;
-  list-style: none;
+.pick li:hover {
+  border-color: var(--control-border);
 }
-.install-all summary::-webkit-details-marker {
-  display: none;
+.pick li:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
-.install-all .panel {
-  margin-top: 14px;
-  max-width: 520px;
+.pick label {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  align-self: stretch;
+  gap: 14px;
+  padding: 14px 6px 14px 16px;
+  cursor: pointer;
+}
+.pick input {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.pick .icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+}
+.pick .what {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pick .what b {
+  font-weight: 600;
+}
+.pick .what span,
+.pick a {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.pick a {
+  flex: none;
+  padding: 14px 16px 14px 8px;
+}
+.pack-form {
+  padding-bottom: 12px;
+}
+/* The bar never hides the end of the page. */
+body:has(.pack-form) {
+  padding-bottom: 84px;
+}
+.family {
+  margin-bottom: 34px;
+}
+.family h2 {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+/* What takes the focus is never under the bar. */
+html:has(.pack-form) {
+  scroll-padding-bottom: 96px;
+}
+@media (max-width: 980px) {
+  .pick.apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .pick,
+  .pick.apps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
 }
 @media (max-width: 980px) {
   .selection-body {
@@ -4139,18 +4207,6 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
   }
   .install-doc {
     margin-left: 0;
-  }
-  .collection-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .collection-actions .button {
-    width: 100%;
-    min-height: 46px;
-  }
-  .keep-some {
-    justify-content: center;
-    margin: 0;
   }
 }
 @media (max-width: 720px) and (pointer: coarse) {

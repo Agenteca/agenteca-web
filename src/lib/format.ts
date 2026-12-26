@@ -2,6 +2,8 @@ import {
   type Contents,
   ApiError,
   type Collection,
+  COLLECTION_FAMILIES,
+  type CollectionFamily,
   type ContentCounts,
   type Finding,
   type PackageStatus,
@@ -414,6 +416,33 @@ export function collectionText(
 ) {
   const tr = locale === 'en' ? undefined : c.translations[locale];
   return { title: tr?.title || c.title, description: tr?.description || c.description };
+}
+
+/** Name of a group of professions. */
+export function familyLabel(family: CollectionFamily, { t }: I18n): string {
+  const labels: Record<CollectionFamily, () => string> = {
+    run: () => t('Run a business'),
+    sell: () => t('Sell and communicate'),
+    steer: () => t('Plan and analyze'),
+    create: () => t('Create, research, teach'),
+    build: () => t('Build and protect software'),
+  };
+  return labels[family]();
+}
+
+/** The collections by group of professions, those without one last. */
+export function collectionFamilies(
+  collections: Collection[],
+  i18n: I18n,
+): Array<{ id: string; title: string; collections: Collection[] }> {
+  return [
+    ...COLLECTION_FAMILIES.map((f) => ({
+      id: f as string,
+      title: familyLabel(f, i18n),
+      collections: collections.filter((c) => c.family === f),
+    })),
+    { id: 'other', title: i18n.t('More professions'), collections: collections.filter((c) => !c.family) },
+  ].filter((f) => f.collections.length > 0);
 }
 
 /** What the visitor reads first: the clear name of an extension, or its technical name when it has none. */

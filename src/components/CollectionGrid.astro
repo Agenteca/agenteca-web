@@ -8,6 +8,15 @@ interface Props {
   collections: Collection[];
 }
 const { plural, locale } = Astro.locals.i18n;
+const count = (x: Collection): string => {
+  const tasks = x.choiceCount - x.appCount;
+  return [
+    tasks > 0 ? plural(tasks, '{0} task|{0} tasks') : '',
+    x.appCount > 0 ? plural(x.appCount, '{0} app|{0} apps') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
 const { collections } = Astro.props;
 ---
 
@@ -23,7 +32,7 @@ const { collections } = Astro.props;
             </span>
             <b>{text.title}</b>
             {text.description && <span class="desc">{text.description}</span>}
-            <span class="count">{plural(x.packageCount, '{0} extension|{0} extensions')}</span>
+            <span class="count">{count(x)}</span>
           </a>
         </li>
       );

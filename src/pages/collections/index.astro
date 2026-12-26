@@ -2,7 +2,7 @@
 import CollectionGrid from '../../components/CollectionGrid.astro';
 import Base from '../../layouts/Base.astro';
 import { api, type Collection } from '../../lib/api';
-import { failureSentence } from '../../lib/format';
+import { collectionFamilies, failureSentence } from '../../lib/format';
 
 /** Every collection: the way into the catalog for those who know their job, not the tools. */
 const i18n = Astro.locals.i18n;
@@ -10,17 +10,18 @@ const { t } = i18n;
 let collections: Collection[] = [];
 let failure: string | undefined;
 try {
-  collections = (await api.collections()).items.filter((x) => x.packageCount > 0);
+  collections = (await api.collections()).items.filter((x) => x.choiceCount > 0);
 } catch (e) {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
 }
+const families = collectionFamilies(collections, i18n);
 ---
 
 <Base title={t('For your job')} description={t('Ready-made selections of extensions by profession: human resources, legal, marketing, finance and more.')} current="explore">
   <div class="wrap page-head">
     <h1>{t('For your job')}</h1>
-    <p>{t('Ready-made selections, chosen by the Agenteca team')}</p>
+    <p>{t('Say what you want to do and which software you use: your assistant gets it all in one go.')}</p>
   </div>
   <div class="wrap">
     {
@@ -42,6 +43,15 @@ try {
         </div>
       )
     }
-    {collections.length > 0 && <CollectionGrid collections={collections} />}
+    {
+      families.length === 1
+        ? <CollectionGrid collections={collections} />
+        : families.map((f) => (
+            <section class="family" aria-labelledby={`family-${f.id}`}>
+              <h2 id={`family-${f.id}`}>{f.title}</h2>
+              <CollectionGrid collections={f.collections} />
+            </section>
+          ))
+    }
   </div>
 </Base>

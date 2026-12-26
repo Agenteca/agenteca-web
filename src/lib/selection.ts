@@ -36,9 +36,16 @@ export function selectionTitle(params: URLSearchParams): string {
   return [...title].slice(0, SELECTION_TITLE_MAX).join('').trim();
 }
 
-export function selectionHref(ids: readonly number[], title = ''): string {
-  if (ids.length === 0) return '/selection';
-  return `/selection?p=${ids.join('-')}${title ? `&${new URLSearchParams({ title })}` : ''}`;
+/** The pack of the catalog the extensions were ticked in (`pack=marketing`), when the link says so. */
+export function selectionPack(params: URLSearchParams): string | undefined {
+  const slug = params.get('pack') ?? '';
+  return /^[a-z0-9][a-z0-9-]{0,62}$/.test(slug) ? slug : undefined;
+}
+
+export function selectionHref(ids: readonly number[], title = '', pack = ''): string {
+  const more = new URLSearchParams({ ...(title ? { title } : {}), ...(pack ? { pack } : {}) });
+  if (ids.length === 0) return pack ? `/collections/${pack}` : '/selection';
+  return `/selection?p=${ids.join('-')}${more.size > 0 ? `&${more}` : ''}`;
 }
 
 /** Longest address Windows hands over to an application. */
@@ -47,16 +54,33 @@ const APP_LINK_MAX = 2000;
 /**
  * Link that opens extensions of the official catalog in the desktop app: one page, or several at
  * once (version 0.5.0 and later; an earlier one opens the first). Undefined when the app cannot
- * take them: another catalog, or a link too long.
+ * take them: another catalog, or a link too long. `pack`: the pack they were ticked in, which tells
+ * the app what to leave out of each; an app older than that ignores it.
  */
-export function appLink(packages: Array<Pick<PackageItem, 'catalog' | 'name'>>): string | undefined {
+export function appLink(
+  packages: Array<Pick<PackageItem, 'catalog' | 'name'>>,
+  pack?: string,
+): string | undefined {
   if (packages.length === 0 || packages.some((p) => p.catalog !== 'default')) return undefined;
   const link = `agenteca://open?${packages
     .map((p) => new URLSearchParams({ package: `${p.name}@agenteca` }).toString())
-    .join('&')}`;
+    .join('&')}${pack ? `&pack=${pack}` : ''}`;
   return link.length <= APP_LINK_MAX ? link : undefined;
 }
 
 /** One command that installs them all. */
 export const installAllCommand = (packages: Array<Pick<PackageItem, 'installCommand'>>): string =>
   `ahub add ${packages.map((p) => p.installCommand.replace(/^ahub add /, '')).join(' ')}`;
+
+/** Extensions ticked in a pack; `only` when they are not just those the pack installs by itself. */
+export interface PickedPack {
+  slug: string;
+  title: string;
+  only?: string[];
+}
+
+export const packCommand = ({ slug, only }: Pick<PickedPack, 'slug' | 'only'>): string =>
+  `ahub add pack:${slug}${only ? ` --only ${only.join(',')}` : ''}`;
+
+export const packEditorLink = ({ slug, only }: Pick<PickedPack, 'slug' | 'only'>): string =>
+  `vscode://agenteca.agenteca/open?pack=${slug}${only ? `&only=${only.map(encodeURIComponent).join(',')}` : ''}`;

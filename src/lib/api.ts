@@ -101,6 +101,21 @@ export interface PackageItem {
   quality?: Quality;
   /** Examples of requests it answers, in the language of the page (details of a package only). */
   examples?: string[];
+  /** Its place in the pack asked for (list of a collection only). */
+  choice?: Choice;
+}
+
+/** What an extension is for in a pack: something to have done, or a software to connect to. */
+export interface Choice {
+  kind: 'task' | 'app';
+  /** The task, or what the software is for, in the language of the page. */
+  label: string | null;
+  /** Name of the software. */
+  brand: string | null;
+  /** Installed with the pack; the others are offered. */
+  selected: boolean;
+  /** False: installed from the pack without the online services it would connect by itself. */
+  connections: boolean;
 }
 
 /** Quality checklist of a package, shown to its maintainer (not a ranking). */
@@ -239,8 +254,21 @@ export const COLLECTION_ICONS = [
   'support',
   'search',
   'sparkles',
+  'cart',
+  'bank',
+  'video',
+  'phone',
+  'cloud',
+  'database',
+  'people',
+  'flask',
+  'checklist',
+  'building',
 ] as const;
 export type CollectionIcon = (typeof COLLECTION_ICONS)[number];
+/** Groups of professions, in the order shown. */
+export const COLLECTION_FAMILIES = ['run', 'sell', 'steer', 'create', 'build'] as const;
+export type CollectionFamily = (typeof COLLECTION_FAMILIES)[number];
 export const COLLECTION_LOCALES = ['fr', 'es', 'zh', 'hi'] as const;
 
 export interface Collection {
@@ -251,7 +279,12 @@ export interface Collection {
   translations: Partial<Record<(typeof COLLECTION_LOCALES)[number], { title: string; description: string }>>;
   icon: CollectionIcon;
   position: number;
+  /** Extensions installed with the pack; `choiceCount` adds those it only offers. */
   packageCount: number;
+  choiceCount: number;
+  /** Among `choiceCount`, those that connect to a software. */
+  appCount: number;
+  family: CollectionFamily | null;
   preview: Array<{ id: number; name: string }>;
 }
 
@@ -265,6 +298,7 @@ export interface CollectionInput {
   translations: Collection['translations'];
   icon: CollectionIcon;
   position: number;
+  family: CollectionFamily | null;
   packages: number[];
 }
 
@@ -403,6 +437,8 @@ export interface SearchParams {
   tool?: Tool;
   tag?: string;
   collection?: string;
+  /** With `collection`: the extensions it only offers too, not just those it installs. */
+  choices?: 'all';
   /** Account or organisation that owns the GitHub repositories. */
   author?: string;
   sort?: Sort;
@@ -432,6 +468,7 @@ export const api = {
     if (p.tool) qs.set('tool', p.tool);
     if (p.tag) qs.set('tag', p.tag);
     if (p.collection) qs.set('collection', p.collection);
+    if (p.choices) qs.set('choices', p.choices);
     if (p.author) qs.set('author', p.author);
     if (p.sort) qs.set('sort', p.sort);
     if (p.featured) qs.set('featured', 'true');

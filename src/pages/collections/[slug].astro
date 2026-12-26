@@ -1,40 +1,54 @@
 ---
 import CollectionIcon from '../../components/CollectionIcon.astro';
-import InstallAll from '../../components/InstallAll.astro';
-import PackageCard from '../../components/PackageCard.astro';
 import Base from '../../layouts/Base.astro';
-import { api, ApiError, type CollectionDetail, type PackagePage, parseSort, SORTS } from '../../lib/api';
-import { SELECTION_MAX, SELECTION_TITLE_MAX, selectionHref } from '../../lib/selection';
-import { collectionText, failureSentence, iconGradient, parsePage, sortLabel } from '../../lib/format';
+import { api, ApiError, type CollectionDetail, type PackageItem } from '../../lib/api';
+import { authorship, collectionText, displayName, failureSentence, iconGradient, initials } from '../../lib/format';
+import { parseSelection } from '../../lib/selection';
 
+/**
+ * A profession: what to have done (the essentials are ticked) and the software to connect, sent
+ * together to the page that installs them. A plain form, which works without JavaScript.
+ */
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
 const slug = String(Astro.params.slug ?? '');
-const params = Astro.url.searchParams;
-const sort = parseSort(params.get('sort'));
-const page = parsePage(params.get('page'));
+/** Packs replaced by another one: their old links still lead somewhere. */
+const MOVED: Record<string, string> = { 'sales-and-customers': 'sales' };
+if (Object.hasOwn(MOVED, slug)) return Astro.redirect(`/collections/${MOVED[slug]}`, 301);
 
 let collection: CollectionDetail | undefined;
-let result: PackagePage | undefined;
+let packages: PackageItem[] = [];
 let failure: { status: number; message: string } | undefined;
 try {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) throw new ApiError(404, 'not_found');
-  [collection, result] = await Promise.all([
+  const [found, list] = await Promise.all([
     api.collection(slug, Astro.locals.token),
-    api.search({ collection: slug, sort, page, lang: locale }),
+    api.search({ collection: slug, choices: 'all', pageSize: 100, lang: locale }),
   ]);
+  collection = found;
+  packages = list.items;
 } catch (e) {
   failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
   Astro.response.status = failure.status === 404 ? 404 : 502;
 }
 const text = collection ? collectionText(collection, locale) : undefined;
-const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
-const link = (p: number) => {
-  const qs = new URLSearchParams();
-  if (sort !== 'relevance') qs.set('sort', sort);
-  if (p > 1) qs.set('page', String(p));
-  const s = qs.toString();
-  return `/collections/${slug}${s ? `?${s}` : ''}#results`;
+/** Back from the page that installs, to change what was ticked. */
+const chosen = Astro.url.searchParams.has('p') ? new Set(parseSelection(Astro.url.searchParams)) : undefined;
+const ticked = (p: PackageItem): boolean => (chosen ? chosen.has(p.id) : p.choice?.selected !== false);
+const apps = packages.filter((p) => p.choice?.kind === 'app');
+const tasks = packages.filter((p) => p.choice?.kind !== 'app');
+const preset = packages.some((p) => p.choice?.selected !== false);
+
+const taskCount = (n: number): string => plural(n, '{0} task|{0} tasks');
+const appCount = (n: number): string => plural(n, '{0} app to connect|{0} apps to connect');
+const nothing = t('Nothing ticked yet');
+const [taskTotal, appTotal] = [tasks.filter(ticked).length, apps.filter(ticked).length];
+const summary =
+  [taskTotal > 0 && taskCount(taskTotal), appTotal > 0 && appCount(appTotal)].filter(Boolean).join(' · ') || nothing;
+/** "@anthropics", or nothing when the repository does not say. */
+const by = (p: PackageItem): string => {
+  const { author } = authorship(p);
+  return author ? ` · @${author}` : '';
 };
 ---
 
@@ -53,7 +67,7 @@ const link = (p: number) => {
     )
   }
   {
-    collection && text && result && (
+    collection && text && (
       <>
         <section class="collection-hero" style={`--tint:${iconGradient(collection.slug)}`} aria-labelledby="collection-title">
           <div class="wrap">
@@ -79,85 +93,100 @@ const link = (p: number) => {
                 {text.description && <p class="lead">{text.description}</p>}
               </div>
             </div>
-            {pageCount === 1 && result.items.length > 1 && result.items.length <= SELECTION_MAX && (
-              <div class="collection-actions">
-                <details class="install-all">
-                  <summary class="button">{t('Install the whole pack')}</summary>
-                  <div class="panel install">
-                    <InstallAll packages={result.items} pack={{ slug, title: text.title }} />
-                  </div>
-                </details>
-                <p class="keep-some">
-                  <a href={selectionHref(result.items.map((p) => p.id), text.title.slice(0, SELECTION_TITLE_MAX))}>
-                    {t('Keep only some of these extensions')}
-                  </a>
-                </p>
-              </div>
-            )}
           </div>
         </section>
-        <div class="wrap">
-          <section class="section" id="results" aria-labelledby="results-title">
-            <div class="section-head">
-              <div>
-                <h2 id="results-title">{plural(result.total, '{0} extension|{0} extensions')}</h2>
-                <p>{t('Chosen by the Agenteca team')}</p>
-              </div>
-              <form class="end filters" method="get" action="#results">
-                <label class="visually-hidden" for="sort">
-                  {t('Sort by')}
-                </label>
-                <select id="sort" name="sort" data-autosubmit>
-                  {SORTS.map((s) => (
-                    <option value={s} selected={sort === s}>
-                      {s === 'relevance' ? t('Order of the pack') : sortLabel(s, i18n)}
-                    </option>
-                  ))}
-                </select>
-                <button class="button secondary small" type="submit" data-autosubmit-button>
-                  {t('Sort')}
-                </button>
-              </form>
-            </div>
-            {result.total === 0 ? (
+        {packages.length === 0 ? (
+          <div class="wrap">
+            <section class="section">
               <div class="empty">
                 <p>{t('This pack is empty for now.')}</p>
               </div>
-            ) : (
-              <ul class="grid">
-                {result.items.map((p) => (
-                  <li>
-                    <PackageCard pkg={p} />
-                  </li>
-                ))}
-              </ul>
+            </section>
+          </div>
+        ) : (
+          // The bar of the page takes the place of the one of the browser's selection.
+          <form class="wrap pack-form" method="get" action="/selection" data-pack-form data-selection-page autocomplete="off">
+            <input type="hidden" name="pack" value={slug} />
+            {tasks.length > 0 && (
+              <section class="section" aria-labelledby="tasks-title">
+                <div class="section-head">
+                  <div>
+                    <h2 id="tasks-title">{t('What do you want to do?')}</h2>
+                    <p>{preset ? t('The essentials are already ticked. Add or remove what you want.') : t('Tick what suits you.')}</p>
+                  </div>
+                </div>
+                <ul class="pick">
+                  {tasks.map((p) => (
+                    <li>
+                      <label>
+                        <input type="checkbox" name="p" value={p.id} checked={ticked(p)} data-kind="task" />
+                        <span class="what">
+                          <b>{p.choice?.label ?? displayName(p)}</b>
+                          <span>{`${p.name}${by(p)}`}</span>
+                        </span>
+                      </label>
+                      <a href={`/packages/${p.id}`} aria-label={t('Details of {0}', [displayName(p)])}>
+                        {t('Details')}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-            {pageCount > 1 && (
-              <nav class="pagination" aria-label={t('Result pages')}>
-                {page > 1 && (
-                  <a class="button secondary" href={link(page - 1)} rel="prev">
-                    {t('Previous page')}
-                  </a>
-                )}
-                <span>{t('Page {0} of {1}', [page, pageCount])}</span>
-                {page < pageCount && (
-                  <a class="button secondary" href={link(page + 1)} rel="next">
-                    {t('Next page')}
-                  </a>
-                )}
-              </nav>
+            {apps.length > 0 && (
+              <section class="section" aria-labelledby="apps-title">
+                <div class="section-head">
+                  <div>
+                    <h2 id="apps-title">{t('Which software do you use?')}</h2>
+                    <p>
+                      {t('Tick only what you already have. Your assistant will be able to look things up and work in it for you; you will sign in with your own account.')}
+                    </p>
+                  </div>
+                </div>
+                <ul class="pick apps">
+                  {apps.map((p) => (
+                    <li>
+                      <label>
+                        <input type="checkbox" name="p" value={p.id} checked={ticked(p)} data-kind="app" />
+                        <span class="icon" style={`background:${iconGradient(p.name)}`} aria-hidden="true">
+                          {initials(p.choice?.brand ?? p.name)}
+                        </span>
+                        <span class="what">
+                          <b>{p.choice?.brand ?? displayName(p)}</b>
+                          {p.choice?.label && <span>{p.choice.label}</span>}
+                        </span>
+                      </label>
+                      <a href={`/packages/${p.id}`} aria-label={t('Details of {0}', [p.choice?.brand ?? displayName(p)])}>
+                        {t('Details')}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </section>
-        </div>
+            <div class="selection-bar" role="group" aria-label={t('Your pack')}>
+              <span
+                aria-live="polite"
+                data-pack-count
+                data-none={nothing}
+                data-task-one={taskCount(1)}
+                data-task-many={taskCount(2)}
+                data-app-one={appCount(1)}
+                data-app-many={appCount(2)}
+              >
+                {summary}
+              </span>
+              <button class="button small" type="submit">
+                {t('Install my pack')}
+              </button>
+            </div>
+          </form>
+        )}
       </>
     )
   }
 </Base>
 
 <script>
-  // Progressive enhancement: the sort applies as soon as it is chosen.
-  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]')) {
-    select.form?.querySelector<HTMLElement>('[data-autosubmit-button]')?.setAttribute('hidden', '');
-    select.addEventListener('change', () => select.form?.requestSubmit());
-  }
+  import '../../scripts/pack';
 </script>

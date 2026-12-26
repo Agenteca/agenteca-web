@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   appLink,
   installAllCommand,
+  packCommand,
+  packEditorLink,
   parseSelection,
   SELECTION_MAX,
   selectionHref,
+  selectionPack,
   selectionTitle,
 } from '../src/lib/selection.js';
 
@@ -47,5 +50,21 @@ describe('selection in an address', () => {
     // Too long for Windows: the terminal remains.
     expect(appLink(Array.from({ length: 30 }, (_, i) => pkg(`${'n'.repeat(90)}${i}`)))).toBeUndefined();
     expect(installAllCommand([pkg('a'), pkg('b')])).toBe('ahub add acme/a acme/b');
+  });
+
+  it('keeps the pack the extensions were ticked in', () => {
+    expect(selectionPack(params('pack=human-resources'))).toBe('human-resources');
+    for (const bad of ['', 'pack=', 'pack=A%20b', 'pack=../x', `pack=${'a'.repeat(64)}`])
+      expect(selectionPack(params(bad))).toBeUndefined();
+    expect(selectionHref([3, 1], '', 'legal')).toBe('/selection?p=3-1&pack=legal');
+    expect(selectionHref([], '', 'legal')).toBe('/collections/legal');
+    expect(appLink([{ name: 'a', catalog: 'default' }], 'legal')).toBe(
+      'agenteca://open?package=a%40agenteca&pack=legal',
+    );
+    expect(packCommand({ slug: 'legal' })).toBe('ahub add pack:legal');
+    expect(packCommand({ slug: 'legal', only: ['a', 'b'] })).toBe('ahub add pack:legal --only a,b');
+    expect(packEditorLink({ slug: 'legal', only: ['a', 'b'] })).toBe(
+      'vscode://agenteca.agenteca/open?pack=legal&only=a,b',
+    );
   });
 });

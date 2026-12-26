@@ -43,12 +43,14 @@ try {
     ]);
     featured = top.items;
     tags = usage.items.slice(0, 6);
-    collections = sets.items.filter((x) => x.packageCount > 0);
+    collections = sets.items.filter((x) => x.choiceCount > 0);
   }
 } catch (e) {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
 }
+/** Two lines of professions: the others are on their own page. */
+const HOME_COLLECTIONS = 8;
 /** Those shown above, as good to start with, are not shown twice on the page. */
 const above = new Set(featured.map((p) => p.id));
 const listed = result?.items.filter((p) => !above.has(p.id)) ?? [];
@@ -177,10 +179,15 @@ const crossed = q || tag ? 'nofollow' : undefined;
           <div class="section-head">
             <div>
               <h2 id="collections-title">{t('For your job')}</h2>
-              <p>{t('Ready-made selections, chosen by the Agenteca team')}</p>
+              <p>{t('Say what you want to do and which software you use: your assistant gets it all in one go.')}</p>
             </div>
+            {collections.length > HOME_COLLECTIONS && (
+              <a class="end" href="/collections">
+                {t('See the {0} professions', [collections.length])} →
+              </a>
+            )}
           </div>
-          <CollectionGrid collections={collections} />
+          <CollectionGrid collections={collections.slice(0, HOME_COLLECTIONS)} />
         </section>
       )
     }

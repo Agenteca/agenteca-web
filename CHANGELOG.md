@@ -12,7 +12,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 - The image is built from the exact versions of `package-lock.json`.
 - An extension whose address on GitHub now leads to another repository is hidden from the visitors. Its page explains it to its maintainer, who can publish it again, and to the catalog team, who can accept the new repository; the moderation page lists it.
 
+### Added
+
+- Twenty packs by profession, in five families. The page of a pack asks what you want to do, then which software you use: what matters most is ticked, a bar counts your choices, and « Install my pack » leads to its page. The app, VS Code and `ahub` install exactly what was ticked, and connect only the software that was.
+
 ### Changed
+
 
 - « Nothing opened? » says that the AppImage (0.8.0 and later) opens the links of the site too, once it is in the applications of the computer.
 - Search engines are kept on the real pages. They no longer follow the sign-in, the tabs and the files of an extension, nor index the next pages of a list or a use crossed with a tool: thousands of nearly empty addresses were read in place of the extensions. The list of each tool and of each use has its own title and description, and the sitemap gives every page in the five languages.
