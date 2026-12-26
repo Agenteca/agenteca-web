@@ -1,0 +1,119 @@
+---
+import Base from '../layouts/Base.astro';
+import { ApiError, spacesApi } from '../lib/api';
+import { signInHref, siteUrl } from '../lib/session';
+import { invitationIn, spaceRefusal } from '../lib/spaces';
+
+/**
+ * Where an invitation link leads. The invitation is after the `#` of the link, which browsers keep to
+ * themselves: it is in no log. The script sends it in a form, and a cookie keeps it during the sign-in.
+ */
+const COOKIE = 'agenteca_invitation';
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const { user, token } = Astro.locals;
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+let problem: string | undefined;
+let invitation = invitationIn(Astro.cookies.get(COOKIE)?.value ?? '');
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'join') {
+    if (!token) return Astro.redirect(signInHref('/join'), 303);
+    try {
+      const space = await spacesApi.join(token, invitation ?? '');
+      Astro.cookies.delete(COOKIE, { path: '/join' });
+      return Astro.redirect(`/spaces/${space.slug}?done=joined`, 303);
+    } catch (e) {
+      problem = spaceRefusal(e, i18n);
+      Astro.response.status = e instanceof ApiError ? e.status : 500;
+    }
+  } else {
+    invitation = invitationIn(String(form.get('invitation') ?? ''));
+    if (invitation) {
+      Astro.cookies.set(COOKIE, invitation, {
+        path: '/join',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: siteUrl(Astro.request).startsWith('https:'),
+        maxAge: 60 * 60,
+      });
+      return Astro.redirect('/join', 303);
+    }
+    problem = t('This is not an invitation link. Copy it in full.');
+    Astro.response.status = 400;
+  }
+}
+const offer =
+  invitation && !problem
+    ? await spacesApi.lookAtInvitation(invitation).catch((e: unknown) => {
+        if (e instanceof ApiError && e.code === 'INVITATION_INVALID') Astro.cookies.delete(COOKIE, { path: '/join' });
+        problem = spaceRefusal(e, i18n);
+        Astro.response.status = e instanceof ApiError ? e.status : 500;
+        return undefined;
+      })
+    : undefined;
+---
+
+<Base title={t('Join a private space')}>
+  <div class="wrap space">
+    <h1>{offer ? t('Join the space “{0}”', [offer.space]) : t('Join a private space')}</h1>
+    {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+    {
+      offer ? (
+        <>
+          <p class="space-lead">
+            {offer.invitedBy ? t('{0} invites you to see the extensions of the company.', [offer.invitedBy]) : t('You are invited to see the extensions of the company.')}
+          </p>
+          <p>
+            {t('The people of the space see your GitHub name and picture.')} <a href="/privacy">{t('Privacy')}</a>
+          </p>
+          <form method="post" class="space-end">
+            {user ? (
+              <>
+                <button class="button" type="submit" name="action" value="join">{t('Join the space')}</button>
+                <span class="muted">{t('Signed in as {0}.', [user.login ?? user.name ?? user.email])}</span>
+              </>
+            ) : (
+              <>
+                <a class="button dark" href={signInHref('/join')} rel="nofollow">{t('Sign in with GitHub')}</a>
+                <span class="muted">{t('You come back here afterwards.')}</span>
+              </>
+            )}
+          </form>
+        </>
+      ) : (
+        <form method="post" data-invitation>
+          <div class="space-field">
+            <label for="invitation">{t('Invitation link')}</label>
+            <div>
+              <input type="text" id="invitation" name="invitation" required maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder={`${siteUrl(Astro.request)}/join#…`} />
+              <small>{t('The one sent to you by an administrator of the space.')}</small>
+            </div>
+          </div>
+          <div class="space-end">
+            <button class="button" type="submit">{t('Continue')}</button>
+          </div>
+        </form>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  // A link with an invitation: used even when an older one is on the page.
+  const invitation = location.hash.slice(1);
+  if (/^[A-Za-z0-9_-]{20,200}$/.test(invitation)) {
+    history.replaceState(null, '', location.pathname);
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = location.pathname;
+    form.hidden = true;
+    const field = document.createElement('input');
+    field.name = 'invitation';
+    field.value = invitation;
+    form.append(field);
+    document.body.append(form);
+    form.submit();
+  }
+</script>

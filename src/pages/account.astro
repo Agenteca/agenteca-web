@@ -60,6 +60,7 @@ const packages = await api
             <li>{t('Your account, your sessions and your API tokens are deleted, and so are your reviews.')}</li>
             <li>{t('Your reports stay, so that moderators can still deal with them, but without your name.')}</li>
             <li>{t('The extensions you added stay in the catalog without a maintainer, unless you delete them too.')}</li>
+            {user.spaces && <li>{t('You leave your private spaces. One where you are alone is deleted, with its reading keys.')}</li>}
             <li>{t('This cannot be undone. Signing in again later creates a new, empty account.')}</li>
           </ul>
           {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}

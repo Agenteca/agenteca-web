@@ -186,11 +186,15 @@ export interface User {
   login: string | null;
   name: string | null;
   avatarUrl: string | null;
+  /** In a private space, or allowed to create one. */
+  spaces?: boolean;
 }
 
 export interface Providers {
   github: { clientId: string; authorizeUrl: string } | null;
   password: boolean;
+  /** The server has private spaces for companies. */
+  spaces?: boolean;
 }
 
 export interface Repository {
@@ -370,8 +374,8 @@ async function call<T>(path: string, o: CallOptions = {}): Promise<T> {
   try {
     return JSON.parse(await request(path, o)) as T;
   } finally {
-    // Signing in or out changes nothing in the catalog.
-    if (!path.startsWith('/api/v1/auth/')) {
+    // Signing in or out, or working in a private space, changes nothing in the catalog.
+    if (!/^\/api\/v1\/(auth|spaces|space-invitations)(\/|$)/.test(path)) {
       answers.clear();
       for (const forget of onChange) forget();
     }
@@ -598,6 +602,152 @@ export const api = {
     call(`/api/v1/collections/${encodeURIComponent(slug)}`, { method: 'PUT', token, body }),
   deleteCollection: (token: string, slug: string): Promise<unknown> =>
     call(`/api/v1/collections/${encodeURIComponent(slug)}`, { method: 'DELETE', token }),
+};
+
+/** Where the repositories of a company are: a GitLab, bitbucket.org, or a Bitbucket of their own. */
+export type HostKind = 'gitlab' | 'bitbucket' | 'bitbucket-server';
+export const HOST_KINDS: HostKind[] = ['gitlab', 'bitbucket', 'bitbucket-server'];
+export type SpaceRole = 'admin' | 'member';
+
+export interface Space {
+  slug: string;
+  name: string;
+  /** Role of the person signed in. */
+  role: SpaceRole;
+  extensionCount: number;
+  memberCount: number;
+  createdAt: string;
+}
+
+export interface SpaceSource {
+  id: number;
+  kind: HostKind;
+  url: string;
+  path: string;
+  /** Null when the host does not say what the key allows. */
+  keyCanWrite: boolean | null;
+  keyExpiresAt: string | null;
+  showNew: boolean;
+  reading: boolean;
+  problem: string | null;
+  truncated: boolean;
+  readAt: string | null;
+  repositories: Array<{
+    path: string;
+    url: string;
+    extensionCount: number;
+    problem: string | null;
+    unread: Array<{ folder: string; reason: 'too-large' | 'unreadable' }>;
+    truncated: boolean;
+    readAt: string | null;
+  }>;
+}
+
+export interface SpaceExtension {
+  id: number;
+  name: string;
+  description: string | null;
+  version: string | null;
+  license: string | null;
+  tools: Tool[];
+  nativePlugin: boolean;
+  contents: ContentCounts;
+  scan: 'clean' | 'warnings' | 'blocked';
+  shown: boolean;
+  repository: { path: string; url: string };
+  folder: string;
+  url: string;
+  foundAt: string;
+  changedAt: string;
+}
+
+export interface SpaceExtensionDetail extends Omit<SpaceExtension, 'contents'> {
+  contents: Contents;
+  scripts: string[];
+  files: Array<{ path: string; size: number }>;
+  findings: Finding[];
+  commit: string | null;
+}
+
+export interface SpaceMember extends Owner {
+  userId: number;
+  role: SpaceRole;
+  joinedAt: string;
+}
+
+export interface SpaceInvitation {
+  id: number;
+  role: SpaceRole;
+  note: string | null;
+  invitedBy: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+const inSpace = (slug: string, rest = ''): string => `/api/v1/spaces/${encodeURIComponent(slug)}${rest}`;
+
+/** Private spaces of companies: always with the session of the visitor, so never kept by the site. */
+export const spacesApi = {
+  list: (token: string): Promise<{ items: Space[]; canCreate: boolean }> => call('/api/v1/spaces', { token }),
+  create: (token: string, name: string): Promise<Space> =>
+    call('/api/v1/spaces', { method: 'POST', token, body: { name } }),
+  get: (token: string, slug: string): Promise<Space> => call(inSpace(slug), { token }),
+  rename: (token: string, slug: string, name: string): Promise<Space> =>
+    call(inSpace(slug), { method: 'PATCH', token, body: { name } }),
+  remove: (token: string, slug: string): Promise<unknown> => call(inSpace(slug), { method: 'DELETE', token }),
+
+  extensions: (token: string, slug: string): Promise<{ items: SpaceExtension[] }> =>
+    call(inSpace(slug, '/extensions'), { token }),
+  extension: (token: string, slug: string, id: number): Promise<SpaceExtensionDetail> =>
+    call(inSpace(slug, `/extensions/${id}`), { token }),
+  show: (token: string, slug: string, ids: number[], shown: boolean): Promise<{ changed: number }> =>
+    call(inSpace(slug, '/extensions'), { method: 'PATCH', token, body: { ids, shown } }),
+
+  sources: (token: string, slug: string): Promise<{ items: SpaceSource[] }> =>
+    call(inSpace(slug, '/sources'), { token }),
+  /** The key is tried on its host before it is kept. */
+  link: (
+    token: string,
+    slug: string,
+    body: { kind: HostKind; address: string; key: string; showNew: boolean },
+  ): Promise<SpaceSource> =>
+    call(inSpace(slug, '/sources'), { method: 'POST', token, body, timeoutMs: 120_000 }),
+  changeSource: (
+    token: string,
+    slug: string,
+    id: number,
+    body: { key?: string; showNew?: boolean },
+  ): Promise<SpaceSource> =>
+    call(inSpace(slug, `/sources/${id}`), { method: 'PATCH', token, body, timeoutMs: 120_000 }),
+  readSource: (token: string, slug: string, id: number): Promise<SpaceSource> =>
+    call(inSpace(slug, `/sources/${id}/read`), { method: 'POST', token }),
+  unlink: (token: string, slug: string, id: number): Promise<unknown> =>
+    call(inSpace(slug, `/sources/${id}`), { method: 'DELETE', token }),
+
+  members: (token: string, slug: string): Promise<{ items: SpaceMember[] }> =>
+    call(inSpace(slug, '/members'), { token }),
+  setRole: (token: string, slug: string, userId: number, role: SpaceRole): Promise<unknown> =>
+    call(inSpace(slug, `/members/${userId}`), { method: 'PATCH', token, body: { role } }),
+  removeMember: (token: string, slug: string, userId: number): Promise<unknown> =>
+    call(inSpace(slug, `/members/${userId}`), { method: 'DELETE', token }),
+
+  invitations: (token: string, slug: string): Promise<{ items: SpaceInvitation[] }> =>
+    call(inSpace(slug, '/invitations'), { token }),
+  invite: (
+    token: string,
+    slug: string,
+    body: { role: SpaceRole; note?: string },
+  ): Promise<SpaceInvitation & { token: string }> =>
+    call(inSpace(slug, '/invitations'), { method: 'POST', token, body }),
+  withdraw: (token: string, slug: string, id: number): Promise<unknown> =>
+    call(inSpace(slug, `/invitations/${id}`), { method: 'DELETE', token }),
+  /** What an invitation is for: no need to be signed in to see it. */
+  lookAtInvitation: (
+    invitation: string,
+  ): Promise<Pick<SpaceInvitation, 'invitedBy' | 'role' | 'expiresAt'> & { space: string }> =>
+    call('/api/v1/space-invitations/look', { method: 'POST', body: { token: invitation } }),
+  join: (token: string, invitation: string): Promise<Space> =>
+    call('/api/v1/space-invitations/accept', { method: 'POST', token, body: { token: invitation } }),
 };
 
 let providersCache: { value: Providers; at: number } | undefined;

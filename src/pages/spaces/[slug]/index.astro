@@ -1,0 +1,191 @@
+---
+import Layout from '../../../layouts/Space.astro';
+import { ApiError, type SpaceExtension, spacesApi } from '../../../lib/api';
+import { failureSentence, timeAgo } from '../../../lib/format';
+import { openSpace, spaceRefusal } from '../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+const admin = space.role === 'admin';
+const here = `/spaces/${space.slug}`;
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim().slice(0, 200);
+
+let problem: string | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const ids = form.getAll('ids').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  const action = form.get('action');
+  if (action === 'show' || action === 'hide') {
+    if (ids.length === 0) problem = t('Tick at least one extension.');
+    else
+      try {
+        await spacesApi.show(token, space.slug, ids.slice(0, 5000), action === 'show');
+        return Astro.redirect(`${here}?${new URLSearchParams({ ...(q ? { q } : {}), done: action })}`, 303);
+      } catch (e) {
+        problem = spaceRefusal(e, i18n);
+        Astro.response.status = e instanceof ApiError ? e.status : 500;
+      }
+  }
+}
+const done = params.get('done');
+const notice =
+  done === 'show'
+    ? t('Everyone in the space can now see them.')
+    : done === 'hide'
+      ? t('Only the administrators of the space see them now.')
+      : done === 'joined'
+        ? t('Welcome! You are now in this space.')
+        : undefined;
+
+let all: SpaceExtension[] = [];
+let linked = 0;
+let failure: string | undefined;
+try {
+  all = (await spacesApi.extensions(token, space.slug)).items;
+  if (admin && all.length === 0) linked = (await spacesApi.sources(token, space.slug)).items.length;
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(locale);
+const words = plain(q).split(/\s+/).filter(Boolean);
+const items = all.filter((e) => {
+  const text = plain(`${e.name} ${e.description ?? ''} ${e.repository.path} ${e.folder}`);
+  return words.every((w) => text.includes(w));
+});
+const waiting = all.filter((e) => !e.shown && e.scan !== 'blocked').length;
+---
+
+<Layout space={space} title={t('Catalog')} lead={t('These extensions come from the git repositories of the company. Only the people of the space see them.')} current="catalog">
+  {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+  {
+    !failure && all.length === 0 && (
+      <div class="empty">
+        {!admin ? (
+          <p>{t('Nothing is shown here yet. The administrators of the space choose what appears.')}</p>
+        ) : linked === 0 ? (
+          <>
+            <p>{t('No repository is linked yet.')}</p>
+            <p>
+              <a class="button" href={`${here}/repositories`}>{t('Link a repository')}</a>
+            </p>
+          </>
+        ) : (
+          <>
+            <p>{t('No extension was found yet in the linked repositories.')}</p>
+            <p>
+              <a href={`${here}/repositories`}>{t('See where the reading stands')}</a>
+            </p>
+          </>
+        )}
+      </div>
+    )
+  }
+  {
+    admin && waiting > 0 && (
+      <p class="notice">{plural(waiting, '{0} extension is only visible to the administrators. Tick it to show it to everyone in the space.|{0} extensions are only visible to the administrators. Tick those to show to everyone in the space.')}</p>
+    )
+  }
+  {
+    (all.length > 8 || q) && (
+      <form class="space-search" method="get" role="search">
+        <input type="search" name="q" value={q} maxlength="200" placeholder={t('Search in this space')} aria-label={t('Search in this space')} />
+        <button class="button secondary" type="submit">{t('Search')}</button>
+      </form>
+    )
+  }
+  {q && items.length === 0 && all.length > 0 && <p>{t('No extension of this space matches “{0}”.', [q])} <a href={here}>{t('See them all')}</a></p>}
+  {
+    items.length > 0 && (
+      <form method="post">
+        <div class="table-scroll">
+          <table class="space-table">
+            <thead>
+              <tr>
+                {admin && (
+                  <th scope="col" class="tick">
+                    <label data-label={t('Tick them all')}>
+                      <input type="checkbox" data-tick-all hidden aria-label={t('Tick them all')} />
+                    </label>
+                    <span class="visually-hidden">{t('Choose')}</span>
+                  </th>
+                )}
+                <th scope="col">{t('What it does')}</th>
+                <th scope="col">{t('Repository')}</th>
+                <th scope="col">{t('Last change')}</th>
+                {admin && <th scope="col">{t('Who sees it')}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((e) => (
+                <tr>
+                  {admin && (
+                    <td class="tick">
+                      <input type="checkbox" name="ids" value={e.id} aria-label={t('Choose {0}', [e.name])} />
+                    </td>
+                  )}
+                  <td>
+                    <a class="space-title" href={`${here}/extensions/${e.id}`}>{e.name}</a>
+                    {e.description && <small>{e.description}</small>}
+                  </td>
+                  <td class="where" data-label={t('Repository')}>
+                    {e.repository.path}
+                    {e.folder && <small>{e.folder}</small>}
+                  </td>
+                  <td class="when" data-label={t('Last change')}>{timeAgo(e.changedAt, locale)}</td>
+                  {admin && (
+                    <td class="who" data-label={t('Who sees it')}>
+                      {e.scan === 'blocked' ? (
+                        <>
+                          <span class="space-bad">{t('Nobody')}</span>
+                          <small>{t('Blocked by the security check')}</small>
+                        </>
+                      ) : (
+                        <>
+                          {e.shown ? t('Everyone in the space') : t('Only the administrators')}
+                          {e.scan === 'warnings' && <small>{t('Points to check')}</small>}
+                        </>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {admin && (
+          <div class="space-end">
+            <button class="button" type="submit" name="action" value="show">{t('Show to everyone')}</button>
+            <button class="button secondary" type="submit" name="action" value="hide">{t('Hide')}</button>
+            <span class="muted">{t('Applies to the ticked extensions.')}</span>
+          </div>
+        )}
+      </form>
+    )
+  }
+  {all.length > 0 && <p class="space-note">{t('They cannot be installed from here yet. Until then, open an extension to find its folder in your repository.')}</p>}
+</Layout>
+
+<script>
+  const all = document.querySelector<HTMLInputElement>('[data-tick-all]');
+  const boxes = [...document.querySelectorAll<HTMLInputElement>('input[name="ids"]')];
+  if (all) {
+    all.hidden = false;
+    const count = () => {
+      const ticked = boxes.filter((b) => b.checked).length;
+      all.checked = ticked === boxes.length;
+      all.indeterminate = ticked > 0 && ticked < boxes.length;
+    };
+    all.addEventListener('change', () => {
+      for (const box of boxes) box.checked = all.checked;
+    });
+    for (const box of boxes) box.addEventListener('change', count);
+    count();
+  }
+</script>

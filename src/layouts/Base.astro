@@ -11,7 +11,7 @@ interface Props {
   description?: string;
   /** The header sits on the coloured band of the home page, without the small search field. */
   hero?: boolean;
-  current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'moderation' | 'privacy' | 'legal' | 'terms';
+  current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms';
 }
 const { t, plural, locale } = Astro.locals.i18n;
 const { user, theme } = Astro.locals;
@@ -82,7 +82,7 @@ const structuredData = home
   : undefined;
 /** Pages of an account, or a search: not for search engines, nor the links they hold. */
 const closed =
-  /^\/(auth|account|mine|moderation)(\/|$)/.test(Astro.url.pathname) ||
+  /^\/(auth|account|join|mine|moderation|spaces)(\/|$)/.test(Astro.url.pathname) ||
   Astro.url.searchParams.has('q') ||
   Astro.url.searchParams.has('task') ||
   // A tab or a file of an extension: copies of its repository, not pages of their own.
@@ -208,6 +208,11 @@ const nav = [
                   <li>
                     <a href="/mine">{t('My extensions')}</a>
                   </li>
+                  {user.spaces && (
+                    <li>
+                      <a href="/spaces">{t('Private spaces')}</a>
+                    </li>
+                  )}
                   <li>
                     <a href="/account">{t('My account')}</a>
                   </li>

@@ -1,0 +1,62 @@
+---
+import Layout from '../../../layouts/Space.astro';
+import { ApiError, spacesApi } from '../../../lib/api';
+import { openSpace, spaceRefusal } from '../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+if (space.role !== 'admin') return Astro.redirect(`/spaces/${space.slug}`, 303);
+
+let problem: string | undefined;
+let name = space.name;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  try {
+    if (form.get('action') === 'rename') {
+      name = String(form.get('name') ?? '').trim();
+      await spacesApi.rename(token, space.slug, name);
+      return Astro.redirect(`/spaces/${space.slug}/settings?done=renamed`, 303);
+    }
+    if (form.get('action') === 'delete') {
+      if (form.get('confirm') === 'yes') {
+        await spacesApi.remove(token, space.slug);
+        return Astro.redirect('/spaces?done=deleted', 303);
+      }
+      problem = t('Tick the box to confirm that you want to delete the space.');
+    }
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const renamed = Astro.url.searchParams.get('done') === 'renamed' && !problem;
+---
+
+<Layout space={space} title={t('Settings of the space')} current="settings">
+  {renamed && <div class="notice ok" role="status"><p>{t('The new name is saved.')}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  <form method="post" class="space-field">
+    <label for="name">{t('Name of the company or the team')}</label>
+    <div>
+      <span class="space-inline">
+        <input type="text" id="name" name="name" value={name} minlength="2" maxlength="80" required />
+        <button class="button secondary" type="submit" name="action" value="rename">{t('Save')}</button>
+      </span>
+      <small>{t('The address of the space stays the same.')}</small>
+    </div>
+  </form>
+  <form method="post" class="space-field">
+    <span>{t('Delete the space')}</span>
+    <div>
+      <p>{t('The catalog, the reading keys, the people and the invitations are erased. Your git repositories do not change. This cannot be undone.')}</p>
+      <label class="space-option">
+        <input type="checkbox" name="confirm" value="yes" required />
+        <span>{t('I understand that everyone loses access to this space.')}</span>
+      </label>
+      <button class="button danger" type="submit" name="action" value="delete">{t('Delete the space')}</button>
+    </div>
+  </form>
+</Layout>

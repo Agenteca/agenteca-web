@@ -1,0 +1,134 @@
+---
+import FindingText from '../../../../components/FindingText.astro';
+import IsItSafe from '../../../../components/IsItSafe.astro';
+import WhatItAdds from '../../../../components/WhatItAdds.astro';
+import Layout from '../../../../layouts/Space.astro';
+import { ApiError, type SpaceExtensionDetail, spacesApi, TOOLS } from '../../../../lib/api';
+import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
+import { openSpace, spaceRefusal } from '../../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+const admin = space.role === 'admin';
+const id = Number(Astro.params.id);
+const back = `/spaces/${space.slug}`;
+
+let extension: SpaceExtensionDetail;
+let problem: string | undefined;
+try {
+  if (!Number.isSafeInteger(id) || id < 1) return Astro.rewrite('/404');
+  if (Astro.request.method === 'POST' && admin) {
+    const action = (await Astro.request.formData()).get('action');
+    if (action === 'show' || action === 'hide')
+      try {
+        await spacesApi.show(token, space.slug, [id], action === 'show');
+        return Astro.redirect(Astro.url.pathname, 303);
+      } catch (e) {
+        problem = spaceRefusal(e, i18n);
+      }
+  }
+  extension = await spacesApi.extension(token, space.slug, id);
+} catch (e) {
+  if (e instanceof ApiError && e.status < 500) return Astro.rewrite('/404');
+  return Astro.redirect(back, 303);
+}
+const e = extension;
+const blocked = e.scan === 'blocked';
+const { programs, services } = whatRuns(e.contents);
+const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
+---
+
+<Layout space={space} title={e.name} lead={e.description ?? undefined} current="catalog" inside>
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  <dl class="space-facts">
+    <div>
+      <dt>{t('Repository')}</dt>
+      <dd>
+        <a href={e.url} rel="noopener noreferrer" target="_blank">{e.repository.path}{e.folder && `/${e.folder}`}</a>
+        <small>{t('It cannot be installed from here yet: take it from this folder.')}</small>
+      </dd>
+    </div>
+    {e.version && <div><dt>{t('Version')}</dt><dd>{e.version}</dd></div>}
+    {e.license && <div><dt>{t('License')}</dt><dd>{e.license}</dd></div>}
+    <div><dt>{t('Last change')}</dt><dd>{formatDate(e.changedAt, locale)}</dd></div>
+    <div>
+      <dt>{t('Compatible tools')}</dt>
+      <dd>{everyTool ? t('All {0} tools', [TOOLS.length]) : e.tools.map((tool) => TOOL_LABELS[tool]).join(', ') || '—'}</dd>
+    </div>
+    {
+      admin && (
+        <div>
+          <dt>{t('Who sees it')}</dt>
+          <dd>
+            {blocked ? (
+              <span class="space-bad">{t('Nobody: the security check blocks it.')}</span>
+            ) : (
+              <form method="post" class="space-inline">
+                <span>{e.shown ? t('Everyone in the space') : t('Only the administrators')}</span>
+                <button class="button secondary small" type="submit" name="action" value={e.shown ? 'hide' : 'show'}>
+                  {e.shown ? t('Hide') : t('Show to everyone')}
+                </button>
+              </form>
+            )}
+          </dd>
+        </div>
+      )
+    }
+  </dl>
+
+  <div class="space-blocks">
+    <WhatItAdds contents={e.contents} scripts={e.scripts.length} />
+    <IsItSafe findings={e.findings} scanBlocked={blocked} programs={programs} services={services} scripts={e.scripts.length} securityHref="#details" />
+  </div>
+
+  <section id="details" aria-labelledby="details-title">
+    <h2 id="details-title">{t('Details')}</h2>
+    {
+      e.findings.length > 0 && (
+        <>
+          <h3>{t('What our check noticed')}</h3>
+          <ul class="findings">
+            {e.findings.map((f) => (
+              <li>
+                <FindingText finding={f} />
+                <p class="finding-where">
+                  <span class={`badge ${f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warning' : ''}`}>{severityLabel(f.severity, i18n)}</span>
+                  <span>{f.path}{t(', line {0}', [f.line])}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+    {
+      programs + services > 0 && (
+        <>
+          <h3>{t('Programs and online services')}</h3>
+          <ul class="space-plain">
+            {e.contents.hooks.map((h) => (
+              <li>
+                <b>{t('Automation "{0}"', [h.name])}</b> <small>{t('Starts by itself at these moments: {0}', [h.events.join(', ')])}</small>
+              </li>
+            ))}
+            {e.contents.mcpServers.map((m) => (
+              <li>
+                <b>{t('MCP server "{0}"', [m.name])}</b> <code>{m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? '')}</code>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+    <details>
+      <summary>{plural(e.files.length, '{0} file|{0} files')}</summary>
+      <ul class="space-plain space-files">
+        {e.files.map((f) => <li><span class="mono">{f.path}</span> <small>{formatSize(f.size, locale)}</small></li>)}
+      </ul>
+    </details>
+  </section>
+  <p class="space-note"><a href={back}>{t('Back to the catalog of the space')}</a></p>
+</Layout>

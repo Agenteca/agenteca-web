@@ -338,6 +338,10 @@ export function refusalSentence(error: unknown, i18n: I18n): string {
       return t(
         'You are the only administrator: make someone else an administrator before deleting your account.',
       );
+    case 'SPACE_NEEDS_ADMIN':
+      return t(
+        'You are the only administrator of a private space with other people: name another administrator, or delete the space, before deleting your account.',
+      );
     case 'SESSION_REQUIRED':
       return t('Sign in again, then delete your account from this page.');
     case 'PUBLICATION_REJECTED':

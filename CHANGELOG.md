@@ -14,10 +14,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- Private spaces for companies, when the server has them: create a space, link the GitLab or Bitbucket repositories of the company with a key that can only read, choose which of the extensions found are shown, and invite people with a link that works once. The catalog, the repositories, the people and the settings each have their page, in the five languages, on a phone too.
 - Twenty packs by profession, in five families. The page of a pack asks what you want to do, then which software you use: what matters most is ticked, a bar counts your choices, and « Install my pack » leads to its page. The app, VS Code and `ahub` install exactly what was ticked, and connect only the software that was.
 
 ### Changed
-
 
 - « Nothing opened? » says that the AppImage (0.8.0 and later) opens the links of the site too, once it is in the applications of the computer.
 - Search engines are kept on the real pages. They no longer follow the sign-in, the tabs and the files of an extension, nor index the next pages of a list or a use crossed with a tool: thousands of nearly empty addresses were read in place of the extensions. The list of each tool and of each use has its own title and description, and the sitemap gives every page in the five languages.

@@ -1,8 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import { cachedProviders } from '../lib/api';
 import { PUBLISHER } from '../lib/publisher';
 
 const { t } = Astro.locals.i18n;
+const providers = await cachedProviders();
 const CONTACT = 'agenteca@proton.me';
 ---
 
@@ -99,6 +101,21 @@ const CONTACT = 'agenteca@proton.me';
           </li>
         </ul>
       </section>
+
+      {
+        providers?.spaces && (
+          <section aria-labelledby="spaces">
+            <h2 id="spaces">{t('Private spaces')}</h2>
+            <p>{t('A private space shows a company the extensions of its own git repositories. Only the people invited to it can see it: it is not in the public catalog, and no page of Agenteca shows it to anyone else.')}</p>
+            <ul>
+              <li>{t('From the repositories, Agenteca keeps the names, the descriptions, the list of files and the result of the security check. The text of the files is read, then erased.')}</li>
+              <li>{t('The reading key given by the company is kept encrypted, and only used to read these repositories.')}</li>
+              <li>{t('The people of a space see each other with their GitHub name and picture.')}</li>
+              <li>{t('Unlinking a repository or deleting the space erases what was read from it, and its key.')}</li>
+            </ul>
+          </section>
+        )
+      }
 
       <section aria-labelledby="hosting">
         <h2 id="hosting">{t('Where the data is')}</h2>

@@ -4,7 +4,7 @@ import { platformOf } from './platform';
 import { siteUrl } from './session';
 
 /** Pages of one visitor, and those that lead to an account: never kept. */
-const PERSONAL = /^\/(account|auth|mine|moderation)(\/|$)|^\/packages\/[^/]+\/(edit|report)\/?$/;
+const PERSONAL = /^\/(account|auth|join|mine|moderation|spaces)(\/|$)|^\/packages\/[^/]+\/(edit|report)\/?$/;
 
 /** What a page can depend on besides its address, for a visitor who is not signed in. */
 export function pageKey(context: APIContext): string | undefined {

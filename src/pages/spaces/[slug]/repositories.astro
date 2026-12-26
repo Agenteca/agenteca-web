@@ -1,0 +1,280 @@
+---
+import Layout from '../../../layouts/Space.astro';
+import { ApiError, HOST_KINDS, type HostKind, spacesApi, type SpaceSource } from '../../../lib/api';
+import { failureSentence, formatDate, timeAgo } from '../../../lib/format';
+import { hostName, isKeyProblem, openSpace, problemSentence, spaceRefusal } from '../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+if (space.role !== 'admin') return Astro.redirect(`/spaces/${space.slug}`, 303);
+const here = `/spaces/${space.slug}/repositories`;
+
+let problem: string | undefined;
+/** What was typed to link repositories, given back after a refusal. Never the key. */
+let typed: { kind: HostKind; address: string; showNew: boolean } | undefined;
+/** The linked repositories whose new key was refused. */
+let refusedKey: number | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const text = (name: string) => String(form.get(name) ?? '').trim();
+  const id = Number(form.get('id'));
+  const action = text('action');
+  const showNew = form.get('showNew') === 'yes';
+  try {
+    if (action === 'link') {
+      const kind = HOST_KINDS.find((k) => k === form.get('kind')) ?? 'gitlab';
+      typed = { kind, address: text('address'), showNew };
+      await spacesApi.link(token, space.slug, { ...typed, key: text('key') });
+    } else if (action === 'read') await spacesApi.readSource(token, space.slug, id);
+    else if (action === 'key') {
+      refusedKey = id;
+      await spacesApi.changeSource(token, space.slug, id, { key: text('key') });
+    } else if (action === 'share') await spacesApi.changeSource(token, space.slug, id, { showNew });
+    else if (action === 'unlink') await spacesApi.unlink(token, space.slug, id);
+    // Back to the top: the browser would otherwise keep the `#link` of the form.
+    return Astro.redirect(`${here}?done=${encodeURIComponent(action)}#content`, 303);
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const notices: Record<string, string> = {
+  created: t('The space is ready. Now link its first repository.'),
+  link: t('Linked. The repositories are being read: the extensions appear in the catalog as they are found.'),
+  key: t('The key was replaced. The repositories are being read again.'),
+  share: t('Your choice is saved.'),
+  unlink: t('Unlinked. The key and what was read from these repositories were erased here.'),
+};
+const notice = problem ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
+
+let items: SpaceSource[] = [];
+let failure: string | undefined;
+try {
+  items = (await spacesApi.sources(token, space.slug)).items;
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const reading = items.some((s) => s.reading);
+const hosts: Record<HostKind, string> = {
+  gitlab: t('GitLab, on gitlab.com or on your own server'),
+  bitbucket: t('Bitbucket, on bitbucket.org'),
+  'bitbucket-server': t('Bitbucket, on your own server'),
+};
+const kind = typed?.kind ?? 'gitlab';
+const total = (s: SpaceSource) => s.repositories.reduce((n, r) => n + r.extensionCount, 0);
+const DAY = 24 * 60 * 60 * 1000;
+/** Days before the key stops working, when the host says so. */
+const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.keyExpiresAt) - Date.now()) / DAY) : undefined);
+---
+
+<Layout space={space} title={t('Git repositories of the company')} lead={t('Agenteca reads your repositories and shows what they contain. Your teams keep working in them as before.')} current="repositories">
+  {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {problem && !typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+
+  <div id="linked" data-reading={reading ? '' : undefined}>
+    {
+      items.length > 0 && (
+        <div class="table-scroll">
+          <table class="space-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('Linked address')}</th>
+                <th scope="col">{t('Extensions found')}</th>
+                <th scope="col">{t('Last reading')}</th>
+                <th scope="col"><span class="visually-hidden">{t('Actions')}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((s) => {
+                const left = daysLeft(s);
+                return (
+                  <>
+                    <tr class="with-more">
+                      <td>
+                        <a class="space-title" href={s.url} rel="noopener noreferrer" target="_blank">{s.path}</a>
+                        <small>{hostName(s.kind)} · {new URL(s.url).host}</small>
+                      </td>
+                      <td data-label={t('Extensions found')}>
+                        {total(s)}
+                        {s.problem && <small class="space-bad">{problemSentence(s.problem, i18n)}</small>}
+                        {!s.problem && left !== undefined && left < 15 && (
+                          <small class="space-bad">{t('The key stops working on {0}. Replace it before then.', [formatDate(s.keyExpiresAt!, locale)])}</small>
+                        )}
+                      </td>
+                      <td class="when" data-label={t('Last reading')}>{s.reading ? t('Reading…') : s.readAt ? timeAgo(s.readAt, locale) : '—'}</td>
+                      <td class="act">
+                        {!s.reading && !isKeyProblem(s.problem) && (
+                          <form method="post" action={here}>
+                            <input type="hidden" name="id" value={s.id} />
+                            <button class="button secondary small" type="submit" name="action" value="read">{t('Read again now')}</button>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                    <tr class="more">
+                      <td colspan="4">
+                        <details id={`source-${s.id}`} open={isKeyProblem(s.problem) || refusedKey === s.id ? true : undefined}>
+                          <summary>{t('Repositories read, key and sharing')}</summary>
+                          {s.repositories.length > 0 && (
+                            <ul class="space-repositories">
+                              {s.repositories.map((r) => (
+                                <li>
+                                  <a href={r.url} rel="noopener noreferrer" target="_blank">{r.path}</a>{' '}
+                                  <span class="muted">{r.problem ? problemSentence(r.problem, i18n) : plural(r.extensionCount, '{0} extension|{0} extensions')}</span>
+                                  {r.truncated && <small>{t('It contains more extensions than Agenteca reads.')}</small>}
+                                  {r.unread.map((u) => (
+                                    <small>
+                                      {u.reason === 'too-large' ? t('{0}: too large to be read.', [u.folder || '/']) : t('{0}: could not be understood.', [u.folder || '/'])}
+                                    </small>
+                                  ))}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {s.truncated && <p>{t('There are more repositories than Agenteca reads: link smaller groups.')}</p>}
+                          <form method="post" action={here} class="space-field">
+                            <label for={`key-${s.id}`}>{t('Reading key')}</label>
+                            <div>
+                              <input type="hidden" name="id" value={s.id} />
+                              <span class="space-inline">
+                                <input type="password" id={`key-${s.id}`} name="key" required minlength="8" maxlength="4096" autocomplete="off" />
+                                <button class="button secondary" type="submit" name="action" value="key">{t('Replace the key')}</button>
+                              </span>
+                              <small>
+                                {s.keyExpiresAt ? t('The current one works until {0}.', [formatDate(s.keyExpiresAt, locale)]) : t('The git server does not say when the current one stops working.')}{' '}
+                                {s.keyCanWrite === null && t('It does not say either what the key allows: check yourself that it can only read.')}
+                              </small>
+                            </div>
+                          </form>
+                          <form method="post" action={here} class="space-field">
+                            <label for={`share-${s.id}`}>{t('Who sees the next extensions found?')}</label>
+                            <div>
+                              <input type="hidden" name="id" value={s.id} />
+                              <span class="space-inline">
+                                <select id={`share-${s.id}`} name="showNew">
+                                  <option value="no" selected={!s.showNew}>{t('Nobody for now, I will choose afterwards')}</option>
+                                  <option value="yes" selected={s.showNew}>{t('Everyone in the space')}</option>
+                                </select>
+                                <button class="button secondary" type="submit" name="action" value="share">{t('Save')}</button>
+                              </span>
+                            </div>
+                          </form>
+                          <form method="post" action={here} class="space-field">
+                            <span>{t('Unlink')}</span>
+                            <div>
+                              <input type="hidden" name="id" value={s.id} />
+                              <button class="button danger small" type="submit" name="action" value="unlink">{t('Unlink {0}', [s.path])}</button>
+                              <small>{t('Its extensions disappear from the space, and its key is erased here. Your repositories do not change.')}</small>
+                            </div>
+                          </form>
+                        </details>
+                      </td>
+                    </tr>
+                  </>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    {reading && <p class="muted" role="status">{t('Reading in progress. This page follows it by itself.')} <a class="no-js" href={here}>{t('Refresh')}</a></p>}
+  </div>
+
+  <h2 id="link">{items.length > 0 ? t('Link another repository') : t('Link a repository')}</h2>
+  {problem && typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  <form method="post" action={`${here}#link`}>
+    <fieldset class="space-field">
+      <legend>{t('Where is your code?')}</legend>
+      <div>
+        {
+          HOST_KINDS.map((k) => (
+            <label class="space-option">
+              <input type="radio" name="kind" value={k} checked={k === kind} />
+              <span>{hosts[k]}</span>
+            </label>
+          ))
+        }
+        <small>{t('Your server must be reachable from the internet. The other git servers are not read yet.')}</small>
+      </div>
+    </fieldset>
+    <div class="space-field">
+      <label for="address">{t('Address')}</label>
+      <div>
+        <input type="text" id="address" name="address" value={typed?.address} required maxlength="1000" placeholder="https://gitlab.com/acme" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <small>{t('One repository, or a whole group: all its repositories are then read.')}</small>
+      </div>
+    </div>
+    <div class="space-field">
+      <label for="key">{t('Reading key')}</label>
+      <div>
+        <input type="password" id="key" name="key" required minlength="8" maxlength="4096" autocomplete="off" />
+        <small>{t('Create it with the right to read, and nothing else. When the git server says that a key could change your repositories, Agenteca refuses it.')}</small>
+        <details class="space-help">
+          <summary>{t('How to create this key')}</summary>
+          <p><b>GitLab</b> {t('In your group, open Settings, then Access tokens. Choose the role Reporter, and tick only read_api and read_repository. On gitlab.com, groups need a paid plan for this: without one, create the key in your own profile, under Access, with the same two boxes.')}</p>
+          <p><b>Bitbucket</b> {t('In the settings of the repository, under Security, open Access tokens. For Repositories, tick only Read. A key for a whole workspace is created in the same place of the workspace settings, with a Premium plan.')}</p>
+          <p><b>{t('Bitbucket, on your own server')}</b> {t('In the settings of the project, open HTTP access tokens. Choose the permissions to read: Project read and Repository read.')}</p>
+        </details>
+      </div>
+    </div>
+    <div class="space-field">
+      <label for="showNew">{t('Who can see these extensions?')}</label>
+      <div>
+        <select id="showNew" name="showNew">
+          <option value="no" selected={!typed?.showNew}>{t('Nobody for now, I will choose afterwards')}</option>
+          <option value="yes" selected={typed?.showNew}>{t('Everyone in the space')}</option>
+        </select>
+      </div>
+    </div>
+    <div class="space-end">
+      <button class="button" type="submit" name="action" value="link">{t('Read these repositories')}</button>
+      <span class="muted">{t('Agenteca copies them only for the time of the reading. It keeps the names, the descriptions and the result of the security check, never the text of your files. The key is kept encrypted.')}</span>
+    </div>
+  </form>
+</Layout>
+
+<script>
+  /** While repositories are read, the table follows, without touching the form below it. */
+  const linked = document.querySelector<HTMLElement>('#linked');
+  const follow = async () => {
+    if (!linked || !linked.hasAttribute('data-reading')) return;
+    // Someone is typing a new key there: not under their fingers.
+    const busy = linked.contains(document.activeElement) && document.activeElement?.matches('input, select');
+    if (!busy && !document.hidden)
+      try {
+        const answer = await fetch(location.pathname);
+        const next = answer.ok
+          ? new DOMParser().parseFromString(await answer.text(), 'text/html').querySelector<HTMLElement>('#linked')
+          : null;
+        if (next) {
+          for (const open of linked.querySelectorAll('details[open]')) next.querySelector(`#${open.id}`)?.setAttribute('open', '');
+          linked.replaceChildren(...next.childNodes);
+          linked.toggleAttribute('data-reading', next.hasAttribute('data-reading'));
+        }
+      } catch {
+        // The network came and went: tried again below.
+      }
+    setTimeout(follow, 3000);
+  };
+  setTimeout(follow, 2000);
+
+  /** An example of address for the host that is chosen. */
+  const address = document.querySelector<HTMLInputElement>('#address');
+  const examples: Record<string, string> = {
+    gitlab: 'https://gitlab.com/acme',
+    bitbucket: 'https://bitbucket.org/acme',
+    'bitbucket-server': 'https://git.acme.com/projects/TOOLS',
+  };
+  const example = () => {
+    const chosen = document.querySelector<HTMLInputElement>('input[name="kind"]:checked');
+    if (address && chosen) address.placeholder = examples[chosen.value] ?? '';
+  };
+  for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', example);
+  example();
+</script>

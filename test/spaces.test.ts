@@ -1,0 +1,475 @@
+import axe from 'axe-core';
+import { JSDOM } from 'jsdom';
+import { type ChildProcess, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Space, SpaceExtension, SpaceExtensionDetail, SpaceSource } from '../src/lib/api.js';
+import { invitationIn } from '../src/lib/spaces.js';
+
+/** Runs the built site (dist/) against a fake API that has a private space, in English. */
+const ENTRY = fileURLToPath(new URL('../dist/server/entry.mjs', import.meta.url));
+const KEY = 'glpat-a-reading-key-never-shown';
+const INVITATION = 'invitation-token-0123456789abcdef';
+
+const person = (id: number, login: string, name: string) => ({ id, login, name, avatarUrl: null });
+const NADIA = person(1, 'nadia', 'Nadia B.');
+const HUGO = person(2, 'hugo', 'Hugo M.');
+const USERS: Record<string, ReturnType<typeof person>> = {
+  'session-nadia': NADIA,
+  'session-hugo': HUGO,
+  'session-stranger': person(3, 'stranger', 'A stranger'),
+};
+const SPACE: Omit<Space, 'role'> = {
+  slug: 'acme-1234',
+  name: 'Acme',
+  extensionCount: 2,
+  memberCount: 2,
+  createdAt: '2026-12-01T10:00:00.000Z',
+};
+const extension = (id: number, name: string, more: Partial<SpaceExtension> = {}): SpaceExtension => ({
+  id,
+  name,
+  description: `What ${name} does.`,
+  version: null,
+  license: null,
+  tools: ['claude', 'cursor'],
+  nativePlugin: false,
+  contents: { skills: 1, agents: 0, commands: 0, instructions: 0, hooks: 0, mcpServers: 0 },
+  scan: 'clean',
+  shown: true,
+  repository: { path: 'acme/tools', url: 'https://gitlab.example/acme/tools' },
+  folder: `skills/${name}`,
+  url: `https://gitlab.example/acme/tools/-/tree/HEAD/skills/${name}`,
+  foundAt: '2026-12-02T10:00:00.000Z',
+  changedAt: '2026-12-02T10:00:00.000Z',
+  ...more,
+});
+const EXTENSIONS = [
+  extension(1, 'answer-claims'),
+  extension(2, 'export-crm', { shown: false, scan: 'warnings' }),
+  extension(3, 'trap', { shown: false, scan: 'blocked' }),
+];
+const source = (more: Partial<SpaceSource> = {}): SpaceSource => ({
+  id: 7,
+  kind: 'gitlab',
+  url: 'https://gitlab.example/acme',
+  path: 'acme',
+  keyCanWrite: false,
+  keyExpiresAt: null,
+  showNew: false,
+  reading: false,
+  problem: null,
+  truncated: false,
+  readAt: '2026-12-02T10:00:00.000Z',
+  repositories: [
+    {
+      path: 'acme/tools',
+      url: 'https://gitlab.example/acme/tools',
+      extensionCount: 3,
+      problem: null,
+      unread: [],
+      truncated: false,
+      readAt: '2026-12-02T10:00:00.000Z',
+    },
+  ],
+  ...more,
+});
+
+let sources: SpaceSource[] = [];
+let spacesOn = true;
+/** Requests received by the fake API that change something. */
+const writes: Array<{ method: string; path: string; body: unknown }> = [];
+let api: Server;
+let web: ChildProcess;
+let base = '';
+
+function mockApi(): Promise<Server> {
+  const server = createServer(async (req, res) => {
+    const p = new URL(req.url ?? '/', 'http://x').pathname;
+    const send = (status: number, body: unknown): void => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    const refuse = (status: number, code: string): void => send(status, { error: { code, message: 'no' } });
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const body = raw ? JSON.parse(raw) : undefined;
+    const user = USERS[(req.headers.authorization ?? '').replace(/^Bearer /, '')];
+    if (req.method !== 'GET' && !p.endsWith('/look')) writes.push({ method: req.method!, path: p, body });
+    if (p === '/api/v1/auth/providers')
+      return send(200, {
+        github: { clientId: 'x', authorizeUrl: 'https://github.example/authorize' },
+        password: true,
+        spaces: spacesOn,
+      });
+    if (p === '/api/v1/me')
+      return user
+        ? send(200, {
+            ...user,
+            email: 'x',
+            role: 'reader',
+            spaces: spacesOn && user !== USERS['session-stranger'],
+          })
+        : refuse(401, 'UNAUTHENTICATED');
+    if (p === '/api/v1/space-invitations/look')
+      return body.token === INVITATION
+        ? send(200, {
+            space: 'Acme',
+            invitedBy: 'Nadia B.',
+            role: 'member',
+            expiresAt: '2027-01-02T10:00:00.000Z',
+          })
+        : refuse(404, 'INVITATION_INVALID');
+    if (!p.startsWith('/api/v1/space')) return refuse(404, 'NOT_FOUND');
+    if (!user) return refuse(401, 'UNAUTHENTICATED');
+    if (!spacesOn) return refuse(404, 'SPACES_OFF');
+    if (p === '/api/v1/space-invitations/accept')
+      return body.token === INVITATION
+        ? send(200, { ...SPACE, role: 'member' })
+        : refuse(404, 'INVITATION_INVALID');
+
+    const role = user === NADIA ? 'admin' : user === HUGO ? 'member' : undefined;
+    if (p === '/api/v1/spaces') {
+      if (req.method === 'POST') return send(201, { ...SPACE, role: 'admin' });
+      return send(200, { items: role ? [{ ...SPACE, role }] : [], canCreate: role === 'admin' });
+    }
+    const rest = /^\/api\/v1\/spaces\/acme-1234(\/.*)?$/.exec(p);
+    if (!rest || !role) return refuse(404, 'NOT_FOUND');
+    const at = rest[1] ?? '';
+    // The server refuses by itself: the site must not count on hiding a button.
+    if (role !== 'admin' && /^\/(sources|invitations)/.test(at)) return refuse(403, 'FORBIDDEN');
+    if (at === '') return send(200, { ...SPACE, role });
+    const seen = EXTENSIONS.filter((e) => role === 'admin' || e.shown);
+    if (at === '/extensions')
+      return req.method === 'PATCH' ? send(200, { changed: 1 }) : send(200, { items: seen });
+    const one = seen.find((e) => at === `/extensions/${e.id}`);
+    if (one) {
+      const detail: SpaceExtensionDetail = {
+        ...one,
+        contents: {
+          skills: [{ name: one.name, description: '', files: ['SKILL.md'] }],
+          agents: [],
+          commands: [],
+          instructions: [],
+          hooks: [],
+          mcpServers: [],
+        },
+        scripts: [],
+        files: [{ path: 'SKILL.md', size: 120 }],
+        findings: [],
+        commit: null,
+      };
+      return send(200, detail);
+    }
+    if (at === '/sources') {
+      if (req.method !== 'POST') return send(200, { items: sources });
+      return body.key.includes('writing')
+        ? refuse(422, 'KEY_CAN_WRITE')
+        : send(201, source({ reading: true }));
+    }
+    if (at.startsWith('/sources/7')) return send(200, source());
+    if (at === '/members')
+      return send(200, {
+        items: [
+          { ...NADIA, userId: 1, role: 'admin', joinedAt: '2026-12-01T10:00:00.000Z' },
+          { ...HUGO, userId: 2, role: 'member', joinedAt: '2026-12-02T10:00:00.000Z' },
+        ],
+      });
+    if (at.startsWith('/members/')) return send(200, { ok: true });
+    if (at === '/invitations') {
+      const made = {
+        id: 4,
+        role: body?.role ?? 'member',
+        note: body?.note ?? 'Lea Martin',
+        invitedBy: 'Nadia B.',
+        createdAt: '2026-12-26T10:00:00.000Z',
+        expiresAt: '2027-01-02T10:00:00.000Z',
+      };
+      return req.method === 'POST' ? send(201, { ...made, token: INVITATION }) : send(200, { items: [made] });
+    }
+    return refuse(404, 'NOT_FOUND');
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+interface Page {
+  status: number;
+  html: string;
+  doc: Document;
+  dom: JSDOM;
+  headers: Headers;
+}
+async function page(
+  path: string,
+  who?: string,
+  form?: Record<string, string | string[]>,
+  cookie = '',
+): Promise<Page> {
+  const headers: Record<string, string> = { 'accept-language': 'en' };
+  headers.cookie = [who ? `agenteca_session=session-${who}` : '', cookie].filter(Boolean).join('; ');
+  let body: string | undefined;
+  if (form) {
+    const fields = new URLSearchParams();
+    for (const [k, v] of Object.entries(form)) for (const one of [v].flat()) fields.append(k, one);
+    body = fields.toString();
+    headers['content-type'] = 'application/x-www-form-urlencoded';
+    headers.origin = base;
+  }
+  const res = await fetch(`${base}${path}`, {
+    method: form ? 'POST' : 'GET',
+    headers,
+    body,
+    redirect: 'manual',
+  });
+  const html = await res.text();
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: `${base}${path}` });
+  return { status: res.status, html, doc: dom.window.document, dom, headers: res.headers };
+}
+const text = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const tabs = (doc: Document) => [...doc.querySelectorAll('.space-head .tabs a')].map(text);
+const buttons = (doc: Document) =>
+  [...doc.querySelectorAll('main button[name=action]')].map((b) => b.getAttribute('value'));
+
+async function a11y(dom: JSDOM): Promise<string[]> {
+  dom.window.eval(axe.source);
+  const results = await (dom.window as unknown as { axe: typeof axe }).axe.run(dom.window.document, {
+    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+    rules: { 'color-contrast': { enabled: false } },
+  });
+  return results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes[0]?.html.slice(0, 120)})`);
+}
+
+beforeAll(async () => {
+  if (!existsSync(ENTRY))
+    throw new Error('dist/ missing: run "npm run build" (or "npm test", which does it).');
+  api = await mockApi();
+  const probe = createServer();
+  await new Promise<void>((r) => probe.listen(0, '127.0.0.1', r));
+  const port = (probe.address() as AddressInfo).port;
+  await new Promise((r) => probe.close(r));
+  base = `http://127.0.0.1:${port}`;
+  web = spawn(process.execPath, [ENTRY], {
+    env: {
+      PATH: process.env.PATH,
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      AGENTECA_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
+      AGENTECA_SITE_URL: base,
+      AGENTECA_CACHE_SECONDS: '0',
+    },
+    stdio: 'ignore',
+  });
+  for (let i = 0; i < 100; i++) {
+    try {
+      await fetch(`${base}/robots.txt`);
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  throw new Error('the site does not start');
+});
+afterAll(async () => {
+  web?.kill();
+  await new Promise((r) => api?.close(r));
+});
+beforeEach(() => {
+  writes.length = 0;
+  sources = [source()];
+  spacesOn = true;
+});
+
+const PAGES = ['', '/repositories', '/people', '/settings', '/extensions/1'].map(
+  (p) => `/spaces/acme-1234${p}`,
+);
+
+describe('who sees a private space', () => {
+  it('ask a visitor to sign in, and come back to the page', async () => {
+    for (const path of ['/spaces', ...PAGES]) {
+      const { status, headers, html } = await page(path);
+      expect(status, path).toBe(303);
+      expect(headers.get('location'), path).toContain(encodeURIComponent(path));
+      expect(html, path).not.toContain('Acme');
+    }
+  });
+
+  it('answer the same thing to a stranger as for a space that does not exist', async () => {
+    const missing = await page('/spaces/nothing-here', 'stranger');
+    expect(missing.status).toBe(404);
+    for (const path of PAGES) {
+      const { status, html, doc } = await page(path, 'stranger');
+      expect(status, path).toBe(404);
+      expect(html, path).not.toContain('Acme');
+      expect(text(doc.querySelector('h1')), path).toBe(text(missing.doc.querySelector('h1')));
+    }
+  });
+
+  it('show a member the catalog, without what administrators do', async () => {
+    const { doc, html } = await page('/spaces/acme-1234', 'hugo');
+    expect(tabs(doc)).toEqual(['Catalog', 'People']);
+    expect(html).toContain('answer-claims');
+    expect(html).not.toContain('export-crm');
+    expect(html).not.toContain('trap');
+    expect(buttons(doc)).toEqual([]);
+    for (const p of ['repositories', 'settings']) {
+      const { status, headers } = await page(`/spaces/acme-1234/${p}`, 'hugo');
+      expect([status, headers.get('location')]).toEqual([303, '/spaces/acme-1234']);
+    }
+    expect((await page('/spaces/acme-1234/extensions/2', 'hugo')).status).toBe(404);
+    const people = await page('/spaces/acme-1234/people', 'hugo');
+    expect(buttons(people.doc)).toEqual(['leave']);
+    expect(people.html).not.toContain('Lea Martin');
+  });
+
+  it('keep these pages out of search engines and of shared caches', async () => {
+    for (const path of ['/spaces', '/join', ...PAGES]) {
+      const { doc, headers } = await page(path, 'nadia');
+      expect(headers.get('cache-control'), path).toMatch(/private|no-store/);
+      expect(doc.querySelector('meta[name=robots]')?.getAttribute('content'), path).toContain('noindex');
+    }
+    const robots = await (await fetch(`${base}/robots.txt`)).text();
+    expect(robots).toContain('Disallow: /spaces');
+    expect(robots).toContain('Disallow: /join');
+  });
+
+  it('do not speak of spaces when the server has none', async () => {
+    spacesOn = false;
+    expect((await page('/spaces', 'nadia')).status).toBe(404);
+    expect((await page('/', 'nadia')).html).not.toContain('href="/spaces"');
+  });
+});
+
+describe('the administrator of a space', () => {
+  it('create one, then link its repositories', async () => {
+    const { status, headers } = await page('/spaces', 'nadia', { name: ' Acme ' });
+    expect([status, headers.get('location')]).toEqual([303, '/spaces/acme-1234/repositories?done=created']);
+    expect(writes).toEqual([{ method: 'POST', path: '/api/v1/spaces', body: { name: 'Acme' } }]);
+  });
+
+  it('see who sees each extension, and choose', async () => {
+    const { doc } = await page('/spaces/acme-1234', 'nadia');
+    expect(tabs(doc)).toEqual(['Catalog', 'Git repositories', 'People', 'Settings']);
+    expect([...doc.querySelectorAll('td.who')].map(text)).toEqual([
+      'Everyone in the space',
+      'Only the administrators Points to check',
+      'Nobody Blocked by the security check',
+    ]);
+    await page('/spaces/acme-1234', 'nadia', { ids: ['2', '3'], action: 'show' });
+    expect(writes).toEqual([
+      { method: 'PATCH', path: '/api/v1/spaces/acme-1234/extensions', body: { ids: [2, 3], shown: true } },
+    ]);
+  });
+
+  it('link repositories, without the key ever coming back', async () => {
+    const form = { action: 'link', kind: 'gitlab', address: 'https://gitlab.example/acme', showNew: 'yes' };
+    const { status, headers } = await page('/spaces/acme-1234/repositories', 'nadia', { ...form, key: KEY });
+    expect([status, headers.get('location')]).toEqual([
+      303,
+      '/spaces/acme-1234/repositories?done=link#content',
+    ]);
+    expect(writes[0]!.body).toEqual({ kind: 'gitlab', address: form.address, key: KEY, showNew: true });
+
+    const refused = await page('/spaces/acme-1234/repositories', 'nadia', { ...form, key: `${KEY}-writing` });
+    expect(refused.status).toBe(422);
+    expect(refused.html).not.toContain(KEY);
+    expect(refused.doc.querySelector<HTMLInputElement>('input[name=address]')!.value).toBe(form.address);
+    // The reason is next to the form it is about.
+    expect(text(refused.doc.querySelector('#link [role=alert], #link + [role=alert]'))).toContain(
+      'could change your repositories',
+    );
+  });
+
+  it('is told what is wrong with a linked address', async () => {
+    sources = [source({ problem: 'KEY_REFUSED' })];
+    const refused = await page('/spaces/acme-1234/repositories', 'nadia');
+    expect(text(refused.doc.querySelector('.space-bad'))).toContain('refuses this key');
+    expect(refused.doc.querySelector('#source-7')!.hasAttribute('open')).toBe(true);
+    expect(buttons(refused.doc)).not.toContain('read');
+
+    sources = [source({ keyExpiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString() })];
+    const soon = await page('/spaces/acme-1234/repositories', 'nadia');
+    expect(text(soon.doc.querySelector('.space-bad'))).toContain('stops working on');
+
+    sources = [source({ keyCanWrite: null })];
+    expect((await page('/spaces/acme-1234/repositories', 'nadia')).html).toContain(
+      'check yourself that it can only read',
+    );
+  });
+
+  it('invite a person with a link shown once', async () => {
+    const made = await page('/spaces/acme-1234/people', 'nadia', {
+      action: 'invite',
+      note: 'Lea Martin',
+      role: 'member',
+    });
+    expect(text(made.doc.querySelector('#invitation-link'))).toBe(`${base}/join#${INVITATION}`);
+    expect(writes[0]!.body).toEqual({ role: 'member', note: 'Lea Martin' });
+    const again = await page('/spaces/acme-1234/people', 'nadia');
+    expect(again.html).not.toContain(INVITATION);
+    // The only administrator cannot leave: the page says so instead of offering it.
+    expect(buttons(again.doc)).not.toContain('leave');
+    expect(text(again.doc.querySelector('main'))).toContain('You are its only administrator');
+  });
+
+  it('delete the space only after ticking that they understand', async () => {
+    await page('/spaces/acme-1234/settings', 'nadia', { action: 'delete' });
+    expect(writes).toEqual([]);
+  });
+});
+
+describe('an invitation', () => {
+  it('is found in the whole link or in its end only', () => {
+    expect(invitationIn(` https://agenteca.example/join#${INVITATION} `)).toBe(INVITATION);
+    expect(invitationIn(INVITATION)).toBe(INVITATION);
+    expect(invitationIn('https://agenteca.example/join')).toBeUndefined();
+    expect(invitationIn('')).toBeUndefined();
+  });
+
+  it('waits in a cookie during the sign-in, then lets the person in', async () => {
+    const pasted = await page('/join', undefined, { invitation: `${base}/join#${INVITATION}` });
+    expect([pasted.status, pasted.headers.get('location')]).toEqual([303, '/join']);
+    const cookie = pasted.headers.get('set-cookie')!;
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/Path=\/join/i);
+    const kept = cookie.split(';')[0]!;
+
+    const visitor = await page('/join', undefined, undefined, kept);
+    expect(text(visitor.doc.querySelector('h1'))).toBe('Join the space “Acme”');
+    expect(visitor.html).not.toContain(INVITATION);
+    expect(visitor.doc.querySelector('main form a')!.getAttribute('href')).toContain(
+      encodeURIComponent('/join'),
+    );
+    expect(buttons(visitor.doc)).toEqual([]);
+
+    const signedIn = await page('/join', 'hugo', undefined, kept);
+    expect(buttons(signedIn.doc)).toEqual(['join']);
+    expect(writes).toEqual([]);
+    const joined = await page('/join', 'hugo', { action: 'join' }, kept);
+    expect([joined.status, joined.headers.get('location')]).toEqual([303, '/spaces/acme-1234?done=joined']);
+  });
+
+  it('that no longer works is explained and forgotten', async () => {
+    const { status, doc, headers } = await page(
+      '/join',
+      'hugo',
+      undefined,
+      'agenteca_invitation=an-old-invitation-0123456789',
+    );
+    expect(status).toBe(404);
+    expect(text(doc.querySelector('[role=alert]'))).toContain('Ask for a new one');
+    expect(headers.get('set-cookie')).toMatch(/agenteca_invitation=.*(Max-Age=0|1970)/i);
+  });
+});
+
+it('the pages of a space follow the accessibility rules', async () => {
+  for (const path of ['/spaces', '/join', ...PAGES]) {
+    const { dom, status } = await page(path, 'nadia');
+    expect(status, path).toBe(200);
+    expect(await a11y(dom), path).toEqual([]);
+  }
+  const { dom } = await page('/spaces/acme-1234', 'hugo');
+  expect(await a11y(dom)).toEqual([]);
+});

@@ -1,0 +1,216 @@
+---
+import CommandLine from '../../../components/CommandLine.astro';
+import Layout from '../../../layouts/Space.astro';
+import { ApiError, type SpaceInvitation, type SpaceMember, spacesApi } from '../../../lib/api';
+import { failureSentence, formatDate } from '../../../lib/format';
+import { siteUrl } from '../../../lib/session';
+import { openSpace, spaceRefusal } from '../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t, locale } = i18n;
+const { user } = Astro.locals;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+const admin = space.role === 'admin';
+const here = `/spaces/${space.slug}/people`;
+
+let problem: string | undefined;
+/** Shown once: the server keeps only a fingerprint of it. */
+let link: { address: string; until: string; note: string | null } | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  const id = Number(form.get('id'));
+  try {
+    if (action === 'invite') {
+      const note = String(form.get('note') ?? '').trim().slice(0, 80);
+      const made = await spacesApi.invite(token, space.slug, {
+        role: form.get('role') === 'admin' ? 'admin' : 'member',
+        ...(note ? { note } : {}),
+      });
+      link = { address: `${siteUrl(Astro.request)}/join#${made.token}`, until: made.expiresAt, note: made.note };
+    } else {
+      if (action === 'promote') await spacesApi.setRole(token, space.slug, id, 'admin');
+      else if (action === 'demote') await spacesApi.setRole(token, space.slug, id, 'member');
+      else if (action === 'remove') await spacesApi.removeMember(token, space.slug, id);
+      else if (action === 'withdraw') await spacesApi.withdraw(token, space.slug, id);
+      else if (action === 'leave' && user) {
+        await spacesApi.removeMember(token, space.slug, user.id);
+        return Astro.redirect('/spaces?done=left', 303);
+      }
+      return Astro.redirect(`${here}?done=${encodeURIComponent(action)}`, 303);
+    }
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const notices: Record<string, string> = {
+  promote: t('This person is now an administrator of the space.'),
+  demote: t('This person is no longer an administrator of the space.'),
+  remove: t('This person no longer has access to the space.'),
+  withdraw: t('The invitation was withdrawn: its link no longer works.'),
+};
+const notice = problem || link ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
+
+let members: SpaceMember[] = [];
+let invitations: SpaceInvitation[] = [];
+let failure: string | undefined;
+try {
+  members = (await spacesApi.members(token, space.slug)).items;
+  if (admin) invitations = (await spacesApi.invitations(token, space.slug)).items;
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const roleName = (role: 'admin' | 'member') => (role === 'admin' ? t('Administrator') : t('Member'));
+/** The space must keep an administrator: this one cannot leave it. */
+const lastAdmin = admin && members.filter((m) => m.role === 'admin').length === 1;
+const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
+---
+
+<Layout space={space} title={t('People')} lead={t('These people see the catalog of the space. The administrators also link the repositories, choose what is shown and invite people.')} current="people">
+  {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+  {
+    link && (
+      <div class="notice ok space-link" role="status">
+        <p><strong>{link.note ? t('The invitation for {0} is ready.', [link.note]) : t('The invitation is ready.')}</strong></p>
+        <p>{t('Send this link yourself: Agenteca sends no email. It works for one person, until {0}, and is not shown again.', [formatDate(link.until, locale)])}</p>
+        <CommandLine id="invitation-link" command={link.address} />
+      </div>
+    )
+  }
+  <div class="table-scroll">
+    <table class="space-table">
+      <thead>
+        <tr>
+          <th scope="col">{t('Person')}</th>
+          <th scope="col">{t('Role')}</th>
+          <th scope="col">{t('In the space since')}</th>
+          {admin && <th scope="col"><span class="visually-hidden">{t('Actions')}</span></th>}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          members.map((m) => (
+            <tr>
+              <td>
+                <b>{nameOf(m)}</b>
+                {m.login && m.login !== m.name && <small>{m.login}</small>}
+              </td>
+              <td data-label={t('Role')}>{roleName(m.role)}</td>
+              <td class="when" data-label={t('In the space since')}>{formatDate(m.joinedAt, locale)}</td>
+              {admin && (
+                <td class="act">
+                  {m.userId !== user?.id && (
+                    <form method="post" class="row-actions">
+                      <input type="hidden" name="id" value={m.userId} />
+                      <button class="button secondary small" type="submit" name="action" value={m.role === 'admin' ? 'demote' : 'promote'}>
+                        {m.role === 'admin' ? t('Make a member') : t('Make an administrator')}
+                      </button>
+                      <button class="button secondary small" type="submit" name="action" value="remove" aria-label={t('Remove {0} from the space', [nameOf(m)])}>
+                        {t('Remove')}
+                      </button>
+                    </form>
+                  )}
+                </td>
+              )}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  {
+    invitations.length > 0 && (
+      <>
+        <h2>{t('Invitations not used yet')}</h2>
+        <div class="table-scroll">
+          <table class="space-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('For')}</th>
+                <th scope="col">{t('Role')}</th>
+                <th scope="col">{t('Works until')}</th>
+                <th scope="col"><span class="visually-hidden">{t('Actions')}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {invitations.map((i) => (
+                <tr>
+                  <td>
+                    {i.note ?? '—'}
+                    {i.invitedBy && <small>{t('invited by {0}', [i.invitedBy])}</small>}
+                  </td>
+                  <td data-label={t('Role')}>{roleName(i.role)}</td>
+                  <td class="when" data-label={t('Works until')}>{formatDate(i.expiresAt, locale)}</td>
+                  <td class="act">
+                    <form method="post">
+                      <input type="hidden" name="id" value={i.id} />
+                      <button class="button secondary small" type="submit" name="action" value="withdraw">{t('Withdraw')}</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )
+  }
+
+  {
+    admin && (
+      <>
+        <h2>{t('Invite a person')}</h2>
+        <form method="post">
+          <div class="space-field">
+            <label for="note">{t('Who is it for?')} <span class="optional">{t('(optional)')}</span></label>
+            <div>
+              <input type="text" id="note" name="note" maxlength="80" autocomplete="off" />
+              <small>{t('For you to recognise the invitation in the list. The person signs in with a GitHub account.')}</small>
+            </div>
+          </div>
+          <fieldset class="space-field">
+            <legend>{t('Role')}</legend>
+            <div>
+              <label class="space-option">
+                <input type="radio" name="role" value="member" checked />
+                <span>{t('Member: sees what is shown in the catalog of the space')}</span>
+              </label>
+              <label class="space-option">
+                <input type="radio" name="role" value="admin" />
+                <span>{t('Administrator: also links the repositories, chooses what is shown and invites people')}</span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="space-end">
+            <button class="button" type="submit" name="action" value="invite">{t('Create an invitation link')}</button>
+          </div>
+        </form>
+      </>
+    )
+  }
+
+  <h2>{t('Leave this space')}</h2>
+  {
+    lastAdmin ? (
+      <p class="muted">{t('You are its only administrator: to leave it, first make someone else an administrator. If nobody needs it any more, delete it in its settings.')}</p>
+    ) : (
+      <form method="post" class="space-leave">
+        <p class="muted">{t('You no longer see its catalog. To come back, you need a new invitation.')}</p>
+        <button class="button secondary small" type="submit" name="action" value="leave">{t('Leave the space')}</button>
+      </form>
+    )
+  }
+  <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Link copied.')} data-failed={t('Could not copy: select the text by hand.')}></p>
+</Layout>
+
+<script>
+  import { setUpCopyButtons } from '../../../scripts/install';
+  setUpCopyButtons();
+</script>

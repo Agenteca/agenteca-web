@@ -5033,3 +5033,388 @@ ol.guide-steps {
     margin-left: 0;
   }
 }
+
+/* --- Private spaces ---------------------------------------------------------------- */
+.space-head {
+  padding-top: 22px;
+  background: var(--hero);
+}
+.space-head .tabs {
+  gap: 22px;
+}
+.space-head .tabs a {
+  padding: 12px 0;
+}
+.space-head .tabs a[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+.space-name {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.space-name small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+.space {
+  padding-top: 30px;
+  padding-bottom: 72px;
+}
+.space h1 {
+  margin: 0 0 6px;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+.space h2 {
+  margin: 40px 0 6px;
+  font-size: 1.2rem;
+}
+.space h3 {
+  margin: 22px 0 8px;
+  font-size: 1rem;
+}
+.space-lead {
+  max-width: 820px;
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+.space .notice {
+  margin: 0 0 20px;
+}
+.space h1 + .notice,
+.space h2 + .notice {
+  margin-top: 14px;
+}
+.space-note {
+  margin: 26px 0 0;
+  color: var(--muted);
+}
+.space small {
+  font-size: 0.86rem;
+}
+.space-bad,
+.space-table td small.space-bad {
+  color: var(--danger);
+}
+.space-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+.space-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.space-list a {
+  font-size: 1.08rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.space-list span {
+  color: var(--muted);
+}
+.space-search {
+  display: flex;
+  gap: 10px;
+  max-width: 520px;
+  margin: 0 0 16px;
+}
+.space-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.space-table th {
+  padding: 10px 18px 10px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.space-table td {
+  padding: 14px 18px 14px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.space-table td small {
+  display: block;
+  max-width: 74ch;
+  color: var(--muted);
+}
+.space-table .where {
+  overflow-wrap: anywhere;
+}
+.space-table .when,
+.space-table .who {
+  white-space: nowrap;
+}
+.space-table .tick {
+  width: 34px;
+  padding-right: 8px;
+}
+.space-table td.tick input {
+  margin-top: 4px;
+}
+.space-table .act {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.space-table .act .row-actions {
+  flex-wrap: nowrap;
+}
+.space-table .with-more td {
+  padding-bottom: 6px;
+  border-bottom: 0;
+}
+.space-table .more > td {
+  padding: 0 0 14px;
+}
+.space-title {
+  font-weight: 650;
+}
+.space input[type='checkbox'],
+.space input[type='radio'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.space summary {
+  width: fit-content;
+  color: var(--accent);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.space-repositories,
+.space-plain {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.space-repositories li,
+.space-plain li {
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+}
+.space-repositories small,
+.space-plain small {
+  color: var(--muted);
+}
+.space-repositories small {
+  display: block;
+}
+.space-files {
+  max-height: 420px;
+  overflow-y: auto;
+}
+.space-field {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 6px 28px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.space-field > :first-child {
+  padding-top: 9px;
+  font-weight: 600;
+}
+/* A legend does not follow the grid of its fieldset: it is taken out of its usual place. */
+fieldset.space-field > legend {
+  float: left;
+  margin: 0;
+  font-size: inherit;
+}
+.space-field small {
+  display: block;
+  max-width: 80ch;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.space-field p {
+  max-width: 80ch;
+  margin: 8px 0 10px;
+}
+.space .optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+.space input[type='text'],
+.space input[type='search'],
+.space input[type='password'],
+.space select {
+  width: 100%;
+  max-width: 520px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.95rem;
+}
+.space .button {
+  border-radius: 8px;
+}
+.space-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.space-inline input[type='text'],
+.space-inline input[type='password'],
+.space-inline select {
+  flex: 1 1 240px;
+}
+.space-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: fit-content;
+  padding: 8px 0;
+}
+.space-option input {
+  flex: none;
+}
+.space-help {
+  margin-top: 8px;
+}
+.space-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  margin-top: 22px;
+}
+.space-end .muted {
+  flex: 1 1 320px;
+  max-width: 80ch;
+  font-size: 0.92rem;
+}
+.space-leave p {
+  margin: 0 0 12px;
+}
+.space-facts {
+  margin: 0 0 26px;
+}
+.space-facts > div {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 4px 28px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.space-facts dt {
+  font-weight: 600;
+}
+.space-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.space-facts small {
+  display: block;
+  color: var(--muted);
+}
+.space-blocks {
+  display: grid;
+  gap: 20px;
+}
+.space-blocks h2 {
+  margin: 0 0 14px;
+}
+@media (max-width: 760px) {
+  .space-field,
+  .space-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .space-field > :first-child {
+    padding-top: 0;
+  }
+  /* No room for columns: each row becomes a block, each value says what it is. */
+  .space-table,
+  .space-table thead,
+  .space-table tbody,
+  .space-table tr,
+  .space-table th.tick,
+  .space-table td {
+    display: block;
+  }
+  .space-table th {
+    display: none;
+  }
+  .space-table th.tick {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .space-table th.tick label {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .space-table th.tick label:has(input:not([hidden])) {
+    padding: 10px 0;
+  }
+  .space-table th.tick label:has(input:not([hidden]))::after {
+    content: attr(data-label);
+  }
+  .space-table tr {
+    position: relative;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .space-table thead tr:not(:has(.tick)) {
+    display: none;
+  }
+  .space-table thead tr {
+    padding: 0;
+  }
+  .space-table tr:has(> td.tick) {
+    padding-left: 29px;
+  }
+  .space-table td {
+    padding: 2px 0;
+    border: 0;
+  }
+  .space-table td.tick {
+    position: absolute;
+    top: 14px;
+    left: 0;
+  }
+  .space-table td[data-label]::before {
+    content: attr(data-label);
+    margin-right: 8px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .space-table .act {
+    text-align: left;
+    white-space: normal;
+  }
+  .space-table .act form {
+    margin-top: 8px;
+  }
+  .space-table .act .row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .space-table .with-more {
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+  .space-table .more {
+    padding-top: 0;
+  }
+}
