@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { PUBLISHER } from '../lib/publisher';
 
 const { t } = Astro.locals.i18n;
 const CONTACT = 'agenteca@proton.me';
@@ -25,7 +26,8 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'Agenteca is a free catalog of extensions for AI assistants: skills, agents, commands, hooks and MCP servers. It is run by a private individual, on a non-professional basis and with no commercial purpose. You can search and read the catalog without an account.',
+              'Agenteca is a free catalog of extensions for AI assistants: skills, agents, commands, hooks and MCP servers. It is run by {0}, a private individual, on a non-professional basis and with no commercial purpose. You can search and read the catalog without an account.',
+              [PUBLISHER.name],
             )
           }
         </p>

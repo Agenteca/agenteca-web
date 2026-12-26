@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { PUBLISHER } from '../lib/publisher';
 
 const { t } = Astro.locals.i18n;
 const CONTACT = 'agenteca@proton.me';
@@ -18,7 +19,8 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'Your data is handled by the publisher of Agenteca, a private individual. For any question or request about your data, write to the contact address.',
+              'Your data is handled by the publisher of Agenteca, {0}, a private individual. For any question or request about your data, write to the contact address.',
+              [PUBLISHER.name],
             )
           }
           <a href={`mailto:${CONTACT}`}>{CONTACT}</a>

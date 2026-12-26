@@ -1699,6 +1699,7 @@ describe('privacy', () => {
     const body = text(doc.querySelector('main'));
     expect(body).toContain('le catalogue reçoit le nom de l’extension, sa version et l’outil visé');
     expect(body).toContain('ahub config set install-count off');
+    expect(body).toContain('par l’éditeur d’Agenteca, Cédric Vibey, un particulier');
     expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/privacy');
     expect(await a11y(dom)).toEqual([]);
   });
@@ -1712,7 +1713,12 @@ describe('legal notice', () => {
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('Mentions légales');
     const body = text(doc.querySelector('main'));
-    expect(body).toContain('édité par un particulier, à titre non professionnel');
+    expect(body).toContain('Ce site est édité par Cédric Vibey, un particulier, à titre non professionnel.');
+    expect(text(doc.querySelector('#publisher ~ address'))).toContain(
+      '43 rue Bernard Palissy, 33160 Saint-Médard-en-Jalles, France',
+    );
+    expect(body).toContain('Téléphone : +33 6 22 21 47 90');
+    expect(body).not.toContain('son identité n’est pas indiquée');
     expect(body).toContain('OVH Hosting Limited');
     expect(body).toContain('468585');
     expect(doc.querySelector('main a[href="mailto:agenteca@proton.me"]')).not.toBeNull();
@@ -1731,6 +1737,7 @@ describe('legal notice', () => {
     const body = text(doc.querySelector('main'));
     expect(body).toContain('Installer une extension est votre décision et votre responsabilité.');
     expect(body).toContain('soumises au droit français');
+    expect(body).toContain('Il est tenu par Cédric Vibey, un particulier');
     expect(doc.querySelector('main a[href="mailto:agenteca@proton.me"]')).not.toBeNull();
     expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/terms');
     expect(await a11y(dom)).toEqual([]);
