@@ -54,6 +54,8 @@ export interface InstallTarget {
 }
 
 export const MCP_URL = 'https://agenteca.org/mcp';
+/** The hosted server in the connector directory of Claude (community connector, published on 26 December 2026). */
+export const CLAUDE_CONNECTOR = 'https://claude.ai/directory/agenteca';
 const CLI = 'npm install -g @agenteca/cli';
 const MCP = 'npx -y @agenteca/mcp';
 
@@ -419,6 +421,7 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
         'Claude and ChatGPT on the web take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
       ),
       commands: [MCP_URL],
+      links: [{ href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') }],
     },
   });
   return ways;

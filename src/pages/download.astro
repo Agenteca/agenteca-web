@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { formatDate, formatSize } from '../lib/format';
 import { platformOf } from '../lib/platform';
-import { MCP_URL } from '../lib/install-ways';
+import { CLAUDE_CONNECTOR, MCP_URL } from '../lib/install-ways';
 import { APP_RELEASES, latestRelease } from '../lib/release';
 
 const { t, locale } = Astro.locals.i18n;
@@ -286,10 +286,11 @@ const onMac = [
             <p>
               {
                 t(
-                  'Yes, in Claude or ChatGPT on the web: add this address to its connectors. Your assistant then searches the catalog and shows the packs in the conversation, but cannot install on your computer.',
+                  'Yes, in Claude or ChatGPT on the web. In Claude, add Agenteca from the connector directory; in ChatGPT, add this address to its connectors. Your assistant then searches the catalog and shows the packs in the conversation, but cannot install on your computer.',
                 )
               }
             </p>
+            <p><a href={CLAUDE_CONNECTOR} rel="noopener noreferrer">{t('Agenteca in the Claude connector directory')}</a></p>
             <p><code>{MCP_URL}</code></p>
             <p><a href={GLAMA_CONNECTOR} rel="noopener noreferrer">{t('Listing of the server on Glama')}</a></p>
           </div>

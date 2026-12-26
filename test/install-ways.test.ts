@@ -49,6 +49,12 @@ describe('ways to install an extension', () => {
       'npx -y @agenteca/mcp',
       'Install pdf@agenteca with Agenteca',
     ]);
+    // Without installing: the hosted address, and the listing in Claude's connector directory.
+    const note = ways().find((w) => w.id === 'mcp')!.note!;
+    expect(note.commands).toEqual(['https://agenteca.org/mcp']);
+    expect(note.links).toEqual([
+      { href: 'https://claude.ai/directory/agenteca', label: 'Agenteca in the Claude connector directory' },
+    ]);
   });
 
   it('names the command of each assistant, and the tool where the command line writes for it', () => {
