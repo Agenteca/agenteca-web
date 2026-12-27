@@ -144,7 +144,9 @@ function mockApi(): Promise<Server> {
     if (at === '') return send(200, { ...SPACE, role });
     const seen = EXTENSIONS.filter((e) => role === 'admin' || e.shown);
     if (at === '/extensions')
-      return req.method === 'PATCH' ? send(200, { changed: 1 }) : send(200, { items: seen });
+      return req.method === 'PATCH'
+        ? send(200, { changed: 1, blocked: body.shown && body.ids.includes(3) ? 1 : 0 })
+        : send(200, { items: seen });
     const one = seen.find((e) => at === `/extensions/${e.id}`);
     if (one) {
       const detail: SpaceExtensionDetail = {
@@ -357,10 +359,15 @@ describe('the administrator of a space', () => {
       'Only the administrators Points to check',
       'Nobody Blocked by the security check',
     ]);
-    await page('/spaces/acme-1234', 'nadia', { ids: ['2', '3'], action: 'show' });
+    const some = await page('/spaces/acme-1234', 'nadia', { ids: ['2', '3'], action: 'show' });
     expect(writes).toEqual([
       { method: 'PATCH', path: '/api/v1/spaces/acme-1234/extensions', body: { ids: [2, 3], shown: true } },
     ]);
+    // Never told that everyone sees what the security check blocks.
+    expect(some.headers.get('location')).toBe('/spaces/acme-1234?done=show-some');
+    const none = await page('/spaces/acme-1234', 'nadia', { ids: ['3'], action: 'show' });
+    const told = await page(none.headers.get('location')!, 'nadia');
+    expect(text(told.doc.querySelector('[role=alert]'))).toContain('nobody sees it');
   });
 
   it('link repositories, without the key ever coming back', async () => {

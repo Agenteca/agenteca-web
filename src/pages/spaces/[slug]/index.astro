@@ -23,23 +23,24 @@ if (Astro.request.method === 'POST') {
     if (ids.length === 0) problem = t('Tick at least one extension.');
     else
       try {
-        await spacesApi.show(token, space.slug, ids.slice(0, 5000), action === 'show');
-        return Astro.redirect(`${here}?${new URLSearchParams({ ...(q ? { q } : {}), done: action })}`, 303);
+        const { blocked } = await spacesApi.show(token, space.slug, ids.slice(0, 5000), action === 'show');
+        const done = blocked === 0 ? action : blocked < ids.length ? 'show-some' : 'blocked';
+        return Astro.redirect(`${here}?${new URLSearchParams({ ...(q ? { q } : {}), done })}`, 303);
       } catch (e) {
         problem = spaceRefusal(e, i18n);
         Astro.response.status = e instanceof ApiError ? e.status : 500;
       }
   }
 }
-const done = params.get('done');
-const notice =
-  done === 'show'
-    ? t('Everyone in the space can now see them.')
-    : done === 'hide'
-      ? t('Only the administrators of the space see them now.')
-      : done === 'joined'
-        ? t('Welcome! You are now in this space.')
-        : undefined;
+const notices: Record<string, string> = {
+  show: t('Everyone in the space can now see them.'),
+  'show-some': t('Everyone in the space can now see them, except those that the security check blocks.'),
+  hide: t('Only the administrators of the space see them now.'),
+  joined: t('Welcome! You are now in this space.'),
+};
+const notice = notices[params.get('done') ?? ''];
+if (params.get('done') === 'blocked')
+  problem ??= t('The security check blocks what you ticked: nobody sees it. Correct it in your repository, then show it.');
 
 let all: SpaceExtension[] = [];
 let linked = 0;

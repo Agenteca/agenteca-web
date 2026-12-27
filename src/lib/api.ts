@@ -700,7 +700,13 @@ export const spacesApi = {
     call(inSpace(slug, '/extensions'), { token }),
   extension: (token: string, slug: string, id: number): Promise<SpaceExtensionDetail> =>
     call(inSpace(slug, `/extensions/${id}`), { token }),
-  show: (token: string, slug: string, ids: number[], shown: boolean): Promise<{ changed: number }> =>
+  /** `blocked`: among them, those that stay hidden because the security check blocks them. */
+  show: (
+    token: string,
+    slug: string,
+    ids: number[],
+    shown: boolean,
+  ): Promise<{ changed: number; blocked: number }> =>
     call(inSpace(slug, '/extensions'), { method: 'PATCH', token, body: { ids, shown } }),
 
   sources: (token: string, slug: string): Promise<{ items: SpaceSource[] }> =>
