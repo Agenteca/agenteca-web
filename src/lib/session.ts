@@ -82,5 +82,41 @@ export function takeOAuthState(cookies: AstroCookies): { state: string; next: st
   }
 }
 
+const SPACE_STATE_COOKIE = 'agenteca_space_github';
+/** What is remembered while GitHub says who links repositories to a space. */
+export interface SpaceGitHubState {
+  state: string;
+  /** Secret half of the proof that the code comes back to the browser that asked for it (PKCE). */
+  verifier: string;
+  slug: string;
+  /** The linked repositories to take over, if that is what it is for. */
+  source?: number;
+}
+export function setSpaceGitHubState(cookies: AstroCookies, value: SpaceGitHubState, request: Request): void {
+  cookies.set(SPACE_STATE_COOKIE, JSON.stringify(value), {
+    path: '/spaces',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: secure(request),
+    maxAge: 600,
+  });
+}
+/** Reads and forgets it. */
+export function takeSpaceGitHubState(cookies: AstroCookies): SpaceGitHubState | undefined {
+  const raw = cookies.get(SPACE_STATE_COOKIE)?.value;
+  if (!raw) return undefined;
+  cookies.delete(SPACE_STATE_COOKIE, { path: '/spaces' });
+  try {
+    const { state, verifier, slug, source } = JSON.parse(raw) as Partial<SpaceGitHubState>;
+    if (typeof state !== 'string' || typeof verifier !== 'string' || !isSlug(slug)) return undefined;
+    return { state, verifier, slug, ...(Number.isSafeInteger(source) ? { source: source! } : {}) };
+  } catch {
+    return undefined;
+  }
+}
+/** The address of a space, as the server makes them. */
+export const isSlug = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,62}$/.test(value);
+
 /** Address that starts a sign-in with GitHub and comes back to `next`. */
 export const signInHref = (next: string): string => `/auth/github?${new URLSearchParams({ next })}`;

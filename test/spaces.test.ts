@@ -1,6 +1,7 @@
 import axe from 'axe-core';
 import { JSDOM } from 'jsdom';
 import { type ChildProcess, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -11,6 +12,7 @@ import type {
   SpaceAudience,
   SpaceExtension,
   SpaceExtensionDetail,
+  SpaceGitHub,
   SpaceSource,
 } from '../src/lib/api.js';
 import { invitationIn } from '../src/lib/spaces.js';
@@ -69,6 +71,7 @@ const source = (more: Partial<SpaceSource> = {}): SpaceSource => ({
   path: 'acme',
   keyCanWrite: false,
   keyExpiresAt: null,
+  githubLogin: null,
   newAudience: ADMINS,
   reading: false,
   problem: null,
@@ -88,7 +91,36 @@ const source = (more: Partial<SpaceSource> = {}): SpaceSource => ({
   ...more,
 });
 
+/** What Nadia administers on GitHub. */
+const GITHUB: SpaceGitHub = {
+  clientId: 'Iv23test',
+  authorizeUrl: 'https://github.example/login/oauth/authorize',
+  login: 'nadia',
+  installUrl: 'https://github.example/apps/agenteca/installations/new',
+  accounts: [
+    {
+      installation: 501,
+      login: 'acme',
+      linked: false,
+      suspended: false,
+      truncated: false,
+      repositories: [
+        { id: 91, path: 'acme/sales', linked: false },
+        { id: 92, path: 'acme/tools', linked: true },
+      ],
+    },
+  ],
+};
+const ON_GITHUB = {
+  kind: 'github',
+  url: 'https://github.example/acme/tools',
+  path: 'acme/tools',
+  githubLogin: 'hugo',
+} as const;
+
 let sources: SpaceSource[] = [];
+/** Undefined when the server has no GitHub App. */
+let github: SpaceGitHub | undefined;
 let teams: Array<typeof SALES & { memberCount: number; extensionCount: number }> = [];
 let reserved = false;
 let spacesOn = true;
@@ -155,7 +187,7 @@ function mockApi(): Promise<Server> {
     if (!rest || !role) return refuse(404, 'NOT_FOUND');
     const at = rest[1] ?? '';
     // The server refuses by itself: the site must not count on hiding a button.
-    if (role !== 'admin' && /^\/(sources|invitations|teams)/.test(at)) return refuse(403, 'FORBIDDEN');
+    if (role !== 'admin' && /^\/(sources|invitations|teams|github)/.test(at)) return refuse(403, 'FORBIDDEN');
     if (at === '') return send(200, { ...SPACE, role, teams: role === 'member' ? teams.slice(0, 1) : [] });
     const as = searchParams.get('as');
     if (as !== null && role !== 'admin') return refuse(403, 'FORBIDDEN');
@@ -196,12 +228,21 @@ function mockApi(): Promise<Server> {
           : send(201, { id: 12, name: body.name, memberCount: 0, extensionCount: 0 });
     if (at === '/teams/11') return send(200, teams[0]);
     if (at === '/sources') {
-      if (req.method !== 'POST') return send(200, { items: sources });
+      if (req.method !== 'POST') return send(200, { items: sources, github: github !== undefined });
       return body.key.includes('writing')
         ? refuse(422, 'KEY_CAN_WRITE')
         : send(201, source({ reading: true }));
     }
     if (at.startsWith('/sources/7')) return send(200, source());
+    if (at.startsWith('/github') && !github) return refuse(404, 'GITHUB_OFF');
+    if (at === '/github/sign-in')
+      return body.code === 'good' ? send(200, { login: 'nadia' }) : refuse(403, 'GITHUB_OTHER_ACCOUNT');
+    if (at === '/github')
+      return req.method !== 'POST'
+        ? send(200, github)
+        : body.repositories?.includes(93)
+          ? refuse(422, 'NOT_YOURS')
+          : send(201, { items: [source(ON_GITHUB)] });
     if (at === '/members')
       return send(200, {
         items: [
@@ -324,6 +365,7 @@ afterAll(async () => {
 });
 beforeEach(() => {
   writes.length = 0;
+  github = undefined;
   sources = [source()];
   teams = [
     { ...SALES, memberCount: 1, extensionCount: 1 },
@@ -564,6 +606,165 @@ describe('the administrator of a space', () => {
     sources = [source({ keyCanWrite: null })];
     expect((await page('/spaces/acme-1234/repositories', 'nadia')).html).toContain(
       'check yourself that it can only read',
+    );
+  });
+
+  it('go to GitHub with a proof, and only their own browser brings it back', async () => {
+    const at = '/spaces/acme-1234/github';
+    // Off, the pages do not exist and nothing leads there.
+    expect((await page(at, 'nadia')).status).toBe(404);
+    expect((await page('/spaces/acme-1234/repositories', 'nadia')).html).not.toContain('value="github"');
+
+    github = { ...GITHUB, login: null, installUrl: null, accounts: [] };
+    const list = await page('/spaces/acme-1234/repositories', 'nadia');
+    expect(list.doc.querySelector('.by-github a')!.getAttribute('href')).toBe(at);
+    const first = await page(at, 'nadia');
+    expect(first.doc.querySelector('main .button')!.getAttribute('href')).toBe(`${at}/start`);
+
+    const { status, headers } = await page(`${at}/start`, 'nadia');
+    expect(status).toBe(302);
+    const to = new URL(headers.get('location')!);
+    expect(to.origin + to.pathname).toBe(GITHUB.authorizeUrl);
+    const asked = Object.fromEntries(to.searchParams);
+    expect(asked).toMatchObject({
+      client_id: 'Iv23test',
+      redirect_uri: `${base}/spaces/github`,
+      code_challenge_method: 'S256',
+      login: 'nadia',
+    });
+    const cookie = headers.get('set-cookie')!;
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    expect(cookie).toMatch(/Path=\/spaces/);
+    const kept = cookie.split(';')[0]!;
+    const { verifier } = JSON.parse(decodeURIComponent(kept.split('=')[1]!)) as { verifier: string };
+    expect(createHash('sha256').update(verifier).digest('base64url')).toBe(asked.code_challenge);
+
+    const back = async (query: string, with_ = kept, who = 'nadia') =>
+      (await page(`/spaces/github?${query}`, who, undefined, with_)).headers.get('location');
+    expect(await back(`code=good&state=${asked.state}`)).toBe(at);
+    expect(writes).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v1/spaces/acme-1234/github/sign-in',
+        body: { code: 'good', verifier, redirectUri: `${base}/spaces/github` },
+      },
+    ]);
+    writes.length = 0;
+    // The code of someone else, brought by a link; another state; a refusal.
+    expect(await back(`code=good&state=${asked.state}`, '')).toBe('/spaces');
+    expect(await back('code=good&state=other')).toBe(`${at}?problem=GITHUB_REFUSED`);
+    expect(await back(`error=access_denied&state=${asked.state}`)).toBe(`${at}?problem=denied`);
+    expect(writes).toEqual([]);
+    expect(await back(`code=other&state=${asked.state}`)).toBe(`${at}?problem=GITHUB_OTHER_ACCOUNT`);
+    const told = await page(`${at}?problem=GITHUB_OTHER_ACCOUNT`, 'nadia');
+    expect(text(told.doc.querySelector('[role=alert]'))).toContain('another account');
+
+    // Back from an installation: it says nothing by itself, and leads only to a space.
+    expect(await back('installation_id=666&setup_action=install&state=acme-1234', '')).toBe(at);
+    expect(await back('setup_action=request&state=acme-1234', '')).toBe(`${at}?done=requested`);
+    expect(await back('setup_action=install&state=//evil.example', '')).toBe('/spaces');
+    expect(writes.map((w) => w.path)).toEqual(['/api/v1/spaces/acme-1234/github/sign-in']);
+  });
+
+  it('link the GitHub repositories they choose, and nothing by default', async () => {
+    github = GITHUB;
+    const at = '/spaces/acme-1234/github';
+    const { doc, dom, html } = await page(at, 'nadia');
+    expect(await a11y(dom)).toEqual([]);
+    expect(html).not.toContain('undefined');
+    expect(doc.querySelectorAll('input[name=which]:checked, input[name=repositories]:checked')).toHaveLength(
+      0,
+    );
+    expect(doc.querySelector<HTMLInputElement>('input[value="92"]')!.disabled).toBe(true);
+    expect([...doc.querySelectorAll('main a.button')].at(-1)!.getAttribute('href')).toBe(
+      `${GITHUB.installUrl}?state=acme-1234`,
+    );
+    const form = { installation: '501', which: 'some', who: 'admins' };
+    const sent = await page(at, 'nadia', { ...form, repositories: ['91'] });
+    expect(sent.headers.get('location')).toBe('/spaces/acme-1234/repositories?done=link#content');
+    // Ticked first, then changed for all of them: the ticks do not count.
+    await page(at, 'nadia', { ...form, which: 'all', repositories: ['91'] });
+    expect(writes.map((w) => w.body)).toEqual([
+      { installation: 501, repositories: [91], newAudience: ADMINS },
+      { installation: 501, newAudience: ADMINS },
+    ]);
+    writes.length = 0;
+    for (const unfinished of [
+      form,
+      { ...form, which: '' },
+      { ...form, repositories: ['91'], who: 'teams' },
+    ]) {
+      const refused = await page(at, 'nadia', unfinished);
+      expect(refused.status).toBe(400);
+      expect(refused.doc.querySelector('[role=alert]')).not.toBeNull();
+    }
+    expect(writes).toEqual([]);
+    const refused = await page(at, 'nadia', { ...form, repositories: ['91', '93'] });
+    expect(refused.status).toBe(422);
+    expect(text(refused.doc.querySelector('[role=alert]'))).toContain('Nothing was linked');
+    expect(refused.doc.querySelector<HTMLInputElement>('input[value="91"]')!.checked).toBe(true);
+
+    // Nothing of it for a member, nor for someone else.
+    for (const p of [at, `${at}/start`]) {
+      expect((await page(p, 'hugo')).headers.get('location')).toMatch(/^\/spaces\/acme-1234/);
+      expect((await page(p)).headers.get('location')).toMatch(/^\/auth\/github\?/);
+    }
+    expect((await page(at, 'stranger')).status).toBe(404);
+  });
+
+  it('say what to do when GitHub shows them nothing', async () => {
+    const at = '/spaces/acme-1234/github';
+    const [acme] = GITHUB.accounts;
+    const said = async (accounts: SpaceGitHub['accounts']) => {
+      github = { ...GITHUB, accounts };
+      return text((await page(at, 'nadia')).doc.querySelector('main'));
+    };
+    expect(await said([])).toContain('not installed yet');
+    expect(await said([{ ...acme!, repositories: [] }])).toContain('invite this person as an administrator');
+    expect(await said([{ ...acme!, repositories: [], suspended: true }])).toContain(
+      'acme has put Agenteca on hold',
+    );
+    const linked = acme!.repositories.map((r) => ({ ...r, linked: true }));
+    expect(await said([{ ...acme!, linked: true, repositories: linked }])).toContain('are already linked');
+    // Linked as a whole by someone else: what this person alone administers can still be, one by one.
+    await said([{ ...acme!, linked: true }]);
+    const rest = (await page(at, 'nadia')).doc;
+    expect([...rest.querySelectorAll('input[name=which]')].map((i) => i.getAttribute('value'))).toEqual([
+      'some',
+    ]);
+    // Several accounts: one is chosen first.
+    github = { ...GITHUB, accounts: [acme!, { ...acme!, installation: 502, login: 'acme-labs' }] };
+    expect((await page(at, 'nadia')).doc.querySelector('input[name=which]')).toBeNull();
+    const chosen = await page(`${at}?account=502`, 'nadia');
+    expect(chosen.doc.querySelector<HTMLInputElement>('input[name=installation]')!.value).toBe('502');
+  });
+
+  it('take over what was read by the rights of someone who left', async () => {
+    github = GITHUB;
+    sources = [source({ ...ON_GITHUB, problem: 'PERSON_LOST' })];
+    const list = await page('/spaces/acme-1234/repositories', 'nadia');
+    expect(text(list.doc.querySelector('.space-bad'))).toContain('hugo no longer administers them');
+    expect(list.doc.querySelector('#source-7')!.hasAttribute('open')).toBe(true);
+    expect(list.doc.querySelector('#key-7')).toBeNull();
+    expect(buttons(list.doc)).not.toContain('read');
+    const link = list.doc.querySelector('#source-7 a.button')!.getAttribute('href')!;
+    expect(link).toBe('/spaces/acme-1234/github?source=7');
+    // To open the page changes nothing: a button does.
+    const confirm = await page(link, 'nadia');
+    expect(writes).toEqual([]);
+    expect(buttons(confirm.doc)).toEqual(['relink']);
+    const done = await page(link, 'nadia', { action: 'relink', id: '7' });
+    expect(done.headers.get('location')).toBe('/spaces/acme-1234/repositories?done=relink#content');
+    expect(writes).toEqual([
+      { method: 'PATCH', path: '/api/v1/spaces/acme-1234/sources/7', body: { relink: true } },
+    ]);
+    // Told at once to the person who has just removed someone.
+    const removed = await page('/spaces/acme-1234/people?done=remove', 'nadia');
+    expect(text(removed.doc.querySelector('.notice.warning'))).toContain('no longer read');
+    sources = [source()];
+    expect((await page('/spaces/acme-1234/people?done=remove', 'nadia')).html).not.toContain(
+      'Link them again',
     );
   });
 

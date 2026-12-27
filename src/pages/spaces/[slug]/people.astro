@@ -64,11 +64,15 @@ let members: SpaceMember[] = [];
 let invitations: SpaceInvitation[] = [];
 let teams: SpaceTeam[] = [];
 let failure: string | undefined;
+/** What this person had linked with GitHub is no longer read. */
+let stopped = false;
 try {
   members = (await spacesApi.members(token, space.slug)).items;
   if (admin) {
     invitations = (await spacesApi.invitations(token, space.slug)).items;
     teams = (await spacesApi.teams(token, space.slug)).items;
+    if (notice && ['demote', 'remove'].includes(Astro.url.searchParams.get('done') ?? ''))
+      stopped = (await spacesApi.sources(token, space.slug)).items.some((s) => s.problem === 'PERSON_LOST');
   }
 } catch (e) {
   failure = failureSentence(e, i18n);
@@ -82,6 +86,16 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
 
 <Layout space={space} title={t('People')} lead={t('These people see in the catalog what is shown to them. The administrators see everything, link the repositories, choose who sees what and invite people.')} current="people">
   {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {
+    stopped && (
+      <div class="notice warning" role="status">
+        <p>
+          {t('GitHub repositories were read by the rights of this person: they are no longer read.')}{' '}
+          <a href={`/spaces/${space.slug}/repositories`}>{t('Link them again')}</a>
+        </p>
+      </div>
+    )
+  }
   {problem && !typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
   {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
   {

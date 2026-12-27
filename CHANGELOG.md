@@ -14,7 +14,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
-- Private spaces for companies, when the server has them: create a space, link the GitLab or Bitbucket repositories of the company with a key that can only read, choose who sees each of the extensions found (the administrators, some teams or everyone), and invite people with a link that works once, for one GitHub account if wanted. An administrator can look at the catalog as someone else sees it. The catalog, the repositories, the people, the teams and the settings each have their page, in the five languages, on a phone too.
+- Private spaces for companies, when the server has them: create a space, link the GitLab or Bitbucket repositories of the company with a key that can only read, or its GitHub repositories without any key (GitHub says who the person is, and only the repositories they administer there can be linked), choose who sees each of the extensions found (the administrators, some teams or everyone), and invite people with a link that works once, for one GitHub account if wanted. An administrator can look at the catalog as someone else sees it. The catalog, the repositories, the people, the teams and the settings each have their page, in the five languages, on a phone too.
 - Twenty packs by profession, in five families. The page of a pack asks what you want to do, then which software you use: what matters most is ticked, a bar counts your choices, and « Install my pack » leads to its page. The app, VS Code and `ahub` install exactly what was ticked, and connect only the software that was.
 
 ### Changed

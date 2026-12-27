@@ -1,0 +1,196 @@
+---
+import WhoSees from '../../../../components/WhoSees.astro';
+import Layout from '../../../../layouts/Space.astro';
+import { ApiError, type SpaceAudienceChoice, type SpaceGitHub, spacesApi, type SpaceSource, type SpaceTeam } from '../../../../lib/api';
+import { audienceIn, audienceTyped, openSpace, spaceRefusal } from '../../../../lib/spaces';
+
+/** Links GitHub repositories to a space: GitHub says who this is, then this person chooses among theirs. */
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+const list = `/spaces/${space.slug}/repositories`;
+if (space.role !== 'admin') return Astro.redirect(`/spaces/${space.slug}`, 303);
+const here = `/spaces/${space.slug}/github`;
+const query = Astro.url.searchParams;
+
+let problem: string | undefined;
+const code = query.get('problem');
+if (code === 'denied') problem = t('You did not allow Agenteca on GitHub. Nothing was linked.');
+else if (code) problem = spaceRefusal(new ApiError(422, 'refused', 422, code), i18n);
+let typed: { all?: boolean; repositories: number[]; newAudience?: SpaceAudienceChoice } = { repositories: [], newAudience: { who: 'admins', teams: [] } };
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const which = form.get('which');
+  const newAudience = audienceIn(form);
+  try {
+    if (form.get('action') === 'relink') {
+      await spacesApi.changeSource(token, space.slug, Number(form.get('id')), { relink: true });
+      return Astro.redirect(`${list}?done=relink#content`, 303);
+    }
+    typed = {
+      all: which === 'all' ? true : which === 'some' ? false : undefined,
+      repositories: form.getAll('repositories').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0),
+      newAudience: audienceTyped(form),
+    };
+    if (typed.all === undefined || (!typed.all && typed.repositories.length === 0)) problem = t('Choose the repositories to link.');
+    else if (!newAudience) problem = t('Choose who sees them: the administrators, everyone, or at least one team.');
+    else {
+      await spacesApi.linkGitHub(token, space.slug, {
+        installation: Number(form.get('installation')),
+        ...(typed.all ? {} : { repositories: typed.repositories }),
+        newAudience,
+      });
+      return Astro.redirect(`${list}?done=link#content`, 303);
+    }
+    Astro.response.status = 400;
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+
+let github: SpaceGitHub | undefined;
+let teams: SpaceTeam[] = [];
+let sources: SpaceSource[] = [];
+let failure: string | undefined;
+try {
+  github = await spacesApi.github(token, space.slug);
+  teams = (await spacesApi.teams(token, space.slug)).items;
+  sources = (await spacesApi.sources(token, space.slug)).items;
+} catch (e) {
+  if (e instanceof ApiError && e.code === 'GITHUB_OFF') return Astro.rewrite('/404');
+  // Withdrawn on GitHub: it starts again.
+  if (e instanceof ApiError && e.code === 'GITHUB_SIGN_IN_REQUIRED') return Astro.redirect(here, 303);
+  failure = spaceRefusal(e, i18n);
+  Astro.response.status = 502;
+}
+/** The linked repositories to be read from now on by the rights of this person. */
+const taken = sources.find((s) => s.kind === 'github' && s.id === Number(query.get('source')));
+const start = `${here}/start${taken ? `?source=${taken.id}` : ''}`;
+const install = github?.installUrl ? `${github.installUrl}?${new URLSearchParams({ state: space.slug })}` : undefined;
+const accounts = github?.accounts ?? [];
+const useful = accounts.filter((a) => a.repositories.length > 0);
+const wanted = Number(query.get('account'));
+const account = useful.find((a) => a.installation === wanted) ?? (useful.length === 1 ? useful[0] : undefined);
+/** Whatever is chosen, nothing would be added. */
+const complete = account?.linked && account.repositories.every((r) => r.linked);
+const requested = query.get('done') === 'requested';
+---
+
+<Layout space={space} title={t('Repositories on GitHub')} lead={t('There is no key to create: you choose the repositories, and GitHub lets Agenteca read them.')} current="repositories" inside>
+  {requested && <div class="notice ok" role="status"><p>{t('GitHub has sent your request to the owners of the account. Come back here once they have accepted it.')}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+  {
+    github && !github.login && (
+      <>
+        <p>{t('GitHub first says who you are. Agenteca then shows the repositories that you administer there: you can link only those.')}</p>
+        <p class="muted">{t('GitHub may write that Agenteca wants to “act on your behalf”: it writes so for every application. Agenteca can only read, and only the repositories chosen.')}</p>
+        <div class="space-end">
+          <a class="button" href={start}>{t('Continue on GitHub')}</a>
+          <a href={list}>{t('Back to the repositories')}</a>
+        </div>
+      </>
+    )
+  }
+  {
+    github?.login && taken && (
+      <>
+        <p>
+          {t('{0} will be read by your rights: for as long as you administer these repositories on GitHub, where you are {1}, and this space.', [taken.path, github.login])}
+        </p>
+        <p class="muted">{t('Who sees each extension does not change.')}</p>
+        <form method="post" action={`${here}?source=${taken.id}`} class="space-end">
+          <input type="hidden" name="id" value={taken.id} />
+          <button class="button" type="submit" name="action" value="relink">{t('Link {0} again', [taken.path])}</button>
+          <a href={list}>{t('Back to the repositories')}</a>
+        </form>
+      </>
+    )
+  }
+  {
+    github?.login && !taken && (
+      <>
+        {accounts.filter((a) => a.suspended).map((a) => <p>{t('{0} has put Agenteca on hold on GitHub.', [a.login])}</p>)}
+        {accounts.length === 0 && (
+          <>
+            <p>{t('Agenteca is not installed yet on a GitHub account where you have repositories.')}</p>
+            <p class="muted">{t('On GitHub, choose the account of your company, then the repositories to share. If its owners have to accept, come back here once it is done.')}</p>
+          </>
+        )}
+        {accounts.some((a) => !a.suspended) && useful.length === 0 && (
+          <p>{t('You administer none of the repositories shared with Agenteca on GitHub. Someone who does can link them: invite this person as an administrator of the space.')}</p>
+        )}
+        {useful.length > 1 && (
+          <div class="space-field">
+            <span>{t('Which GitHub account?')}</span>
+            <ul class="space-plain">
+              {useful.map((a) => (
+                <li>
+                  {a === account ? <b>{a.login}</b> : <a href={`${here}?account=${a.installation}`}>{a.login}</a>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {account && complete && <p>{t('All the repositories that you administer in {0} are already linked.', [account.login])}</p>}
+        {account && !complete && (
+          <form method="post" action={`${here}?account=${account.installation}`}>
+            <input type="hidden" name="installation" value={account.installation} />
+            <fieldset class:list={['space-field', { 'space-which': !account.linked }]}>
+              <legend>{t('Which repositories of {0}?', [account.login])}</legend>
+              <div>
+                {account.linked ? (
+                  <input type="hidden" name="which" value="some" />
+                ) : (
+                  <label class="space-option">
+                    <input type="radio" name="which" value="some" required checked={typed.all === false} />
+                    <span>{t('Only those I choose')}</span>
+                  </label>
+                )}
+                <div class="space-teams" role="group" aria-label={t('Repositories')}>
+                  {account.repositories.map((r) => (
+                    <label class="space-option">
+                      <input type="checkbox" name="repositories" value={r.id} checked={typed.repositories.includes(r.id)} disabled={r.linked} />
+                      <span>
+                        {r.path.split('/')[1]}
+                        {r.linked && <small>{t('Already linked')}</small>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {!account.linked && (
+                  <label class="space-option">
+                    <input type="radio" name="which" value="all" checked={typed.all === true} />
+                    <span>
+                      {t('All those that I administer')}
+                      <small>{t('Those shared with Agenteca later will be read too.')}</small>
+                    </span>
+                  </label>
+                )}
+                {account.truncated && <small>{t('There are too many to list them all.')}</small>}
+              </div>
+            </fieldset>
+            <WhoSees legend={t('Who can see these extensions?')} slug={space.slug} teams={teams} value={typed.newAudience} />
+            <div class="space-end">
+              <button class="button" type="submit">{t('Read these repositories')}</button>
+              <span class="muted">{t('They are read by your rights: if you no longer administer a repository on GitHub, or this space, it is no longer read.')}</span>
+            </div>
+          </form>
+        )}
+        {accounts.length > 0 && (
+          <>
+            <h2>{t('Is a repository missing?')}</h2>
+            <p>{t('Either you do not administer it, or its account does not share it with Agenteca. What is shared is chosen on GitHub.')}</p>
+          </>
+        )}
+        <div class="space-end">
+          {install && <a class={accounts.length > 0 ? 'button secondary' : 'button'} href={install}>{accounts.length > 0 ? t('Choose what is shared, on GitHub') : t('Install Agenteca on GitHub')}</a>}
+          <a href={list}>{t('Back to the repositories')}</a>
+        </div>
+      </>
+    )
+  }
+</Layout>

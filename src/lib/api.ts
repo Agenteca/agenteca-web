@@ -605,8 +605,10 @@ export const api = {
 };
 
 /** Where the repositories of a company are: a GitLab, bitbucket.org, or a Bitbucket of their own. */
-export type HostKind = 'gitlab' | 'bitbucket' | 'bitbucket-server';
-export const HOST_KINDS: HostKind[] = ['gitlab', 'bitbucket', 'bitbucket-server'];
+/** Hosts read with a key that a person makes there. GitHub is read through an app instead. */
+export const KEY_HOSTS = ['gitlab', 'bitbucket', 'bitbucket-server'] as const;
+export type KeyHost = (typeof KEY_HOSTS)[number];
+export type HostKind = 'github' | KeyHost;
 export type SpaceRole = 'admin' | 'member';
 
 export interface SpaceTeamRef {
@@ -649,6 +651,8 @@ export interface SpaceSource {
   /** Null when the host does not say what the key allows. */
   keyCanWrite: boolean | null;
   keyExpiresAt: string | null;
+  /** On GitHub, the person by whose rights the repositories are read. */
+  githubLogin: string | null;
   /** Who sees at once the extensions found from now on. */
   newAudience: SpaceAudience;
   reading: boolean;
@@ -663,6 +667,25 @@ export interface SpaceSource {
     unread: Array<{ folder: string; reason: 'too-large' | 'unreadable' }>;
     truncated: boolean;
     readAt: string | null;
+  }>;
+}
+
+/** GitHub, as seen by an administrator of a space. */
+export interface SpaceGitHub {
+  clientId: string;
+  authorizeUrl: string;
+  /** Null until GitHub has said who this is. */
+  login: string | null;
+  installUrl: string | null;
+  accounts: Array<{
+    installation: number;
+    login: string;
+    /** Linked as a whole, by the rights of the person who did it: some of these may not be. */
+    linked: boolean;
+    suspended: boolean;
+    truncated: boolean;
+    /** Only those that this person administers. */
+    repositories: Array<{ id: number; path: string; linked: boolean }>;
   }>;
 }
 
@@ -739,26 +762,41 @@ export const spacesApi = {
   ): Promise<{ changed: number; blocked: number }> =>
     call(inSpace(slug, '/extensions'), { method: 'PATCH', token, body: { ids, audience } }),
 
-  sources: (token: string, slug: string): Promise<{ items: SpaceSource[] }> =>
+  sources: (token: string, slug: string): Promise<{ items: SpaceSource[]; github: boolean }> =>
     call(inSpace(slug, '/sources'), { token }),
   /** The key is tried on its host before it is kept. */
   link: (
     token: string,
     slug: string,
-    body: { kind: HostKind; address: string; key: string; newAudience: SpaceAudienceChoice },
+    body: { kind: KeyHost; address: string; key: string; newAudience: SpaceAudienceChoice },
   ): Promise<SpaceSource> =>
     call(inSpace(slug, '/sources'), { method: 'POST', token, body, timeoutMs: 120_000 }),
   changeSource: (
     token: string,
     slug: string,
     id: number,
-    body: { key?: string; newAudience?: SpaceAudienceChoice },
+    body: { key?: string; relink?: true; newAudience?: SpaceAudienceChoice },
   ): Promise<SpaceSource> =>
     call(inSpace(slug, `/sources/${id}`), { method: 'PATCH', token, body, timeoutMs: 120_000 }),
   readSource: (token: string, slug: string, id: number): Promise<SpaceSource> =>
     call(inSpace(slug, `/sources/${id}/read`), { method: 'POST', token }),
   unlink: (token: string, slug: string, id: number): Promise<unknown> =>
     call(inSpace(slug, `/sources/${id}`), { method: 'DELETE', token }),
+
+  github: (token: string, slug: string): Promise<SpaceGitHub> =>
+    call(inSpace(slug, '/github'), { token, timeoutMs: 60_000 }),
+  signInWithGitHub: (
+    token: string,
+    slug: string,
+    body: { code: string; verifier: string; redirectUri: string },
+  ): Promise<{ login: string }> =>
+    call(inSpace(slug, '/github/sign-in'), { method: 'POST', token, body, timeoutMs: 60_000 }),
+  linkGitHub: (
+    token: string,
+    slug: string,
+    body: { installation: number; repositories?: number[]; newAudience: SpaceAudienceChoice },
+  ): Promise<{ items: SpaceSource[] }> =>
+    call(inSpace(slug, '/github'), { method: 'POST', token, body, timeoutMs: 120_000 }),
 
   members: (token: string, slug: string): Promise<{ items: SpaceMember[] }> =>
     call(inSpace(slug, '/members'), { token }),

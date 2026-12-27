@@ -54,14 +54,44 @@ export const whoSees = ({ who, teams }: SpaceAudience, { t }: I18n): string =>
       ? t('Only the administrators')
       : teams.map((team) => team.name).join(', ');
 
-/** Whether a sentence is about the reading key: the only thing to do is then to replace it. */
-export const isKeyProblem = (code: string | null): boolean => code !== null && code.startsWith('KEY_');
+/** Whether reading again changes nothing: someone first has to give another key, or to link them again. */
+export const isLinkProblem = (code: string | null): boolean =>
+  code !== null && (code.startsWith('KEY_') || code === 'PERSON_LOST' || code === 'APP_REMOVED');
 
-export const hostName = (kind: HostKind): string => (kind === 'gitlab' ? 'GitLab' : 'Bitbucket');
+const HOST_NAMES: Record<HostKind, string> = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  bitbucket: 'Bitbucket',
+  'bitbucket-server': 'Bitbucket',
+};
+export const hostName = (kind: HostKind): string => HOST_NAMES[kind];
 
-/** Why repositories could not be read, and what to do. */
-export function problemSentence(code: string, { t }: I18n): string {
+/** Why repositories could not be read, and what to do. `login`: on GitHub, by whose rights they were read. */
+export function problemSentence(code: string, { t }: I18n, login?: string | null): string {
   switch (code) {
+    case 'PERSON_LOST':
+      return login
+        ? t(
+            '{0} no longer administers them on GitHub, or no longer manages this space: they are not read any more. Someone who does both has to link them again.',
+            [login],
+          )
+        : t(
+            'The person who linked them no longer administers them on GitHub, or no longer manages this space: they are not read any more. Someone who does both has to link them again.',
+          );
+    case 'APP_REMOVED':
+      return t(
+        'Agenteca was taken off this account on GitHub: what had been read there is erased. Install it again, then link the repositories again.',
+      );
+    case 'APP_SUSPENDED':
+      return t('Agenteca is on hold on this account of GitHub: nothing is read until it is allowed again.');
+    case 'NOT_SHARED':
+      return t(
+        'On GitHub, this repository is no longer shared with Agenteca: what had been read there is erased.',
+      );
+    case 'GITHUB_REFUSED':
+      return t('GitHub did not confirm who you are. Start again.');
+    case 'GITHUB_OFF':
+      return t('GitHub repositories cannot be read here at the moment.');
     case 'ADDRESS_INVALID':
       return t(
         'This address is not one of a repository or a group. Copy it from your browser, with that page open.',
@@ -103,6 +133,8 @@ const PROBLEMS = [
   'KEY_MISSING_RIGHT',
   'KEY_LOST',
   'SOURCE_NOT_FOUND',
+  'GITHUB_REFUSED',
+  'GITHUB_OFF',
 ];
 
 /** What to tell someone whose request about a space was refused. */
@@ -111,6 +143,16 @@ export function spaceRefusal(error: unknown, i18n: I18n): string {
   const code = error instanceof ApiError ? error.code : undefined;
   if (code && PROBLEMS.includes(code)) return problemSentence(code, i18n);
   switch (code) {
+    case 'NOT_YOURS':
+      return t(
+        'You do not administer all these repositories on GitHub, or they are no longer shared with Agenteca. Nothing was linked.',
+      );
+    case 'GITHUB_OTHER_ACCOUNT':
+      return t(
+        'GitHub answered with another account than the one you use on Agenteca. Change account on GitHub, then start again.',
+      );
+    case 'GITHUB_SIGN_IN_REQUIRED':
+      return t('GitHub has to confirm again who you are. Start again.');
     case 'SOURCE_EXISTS':
       return t('This address is already linked to the space.');
     case 'TOO_MANY_SOURCES':

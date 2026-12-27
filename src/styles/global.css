@@ -5288,6 +5288,13 @@ fieldset.space-field > legend {
 .space-option input {
   flex: none;
 }
+/* An explanation under the choice: the button stays on its first line. */
+.space-option:has(small) {
+  align-items: flex-start;
+}
+.space-option:has(small) input {
+  margin-top: 7px;
+}
 .space-teams {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -5297,10 +5304,17 @@ fieldset.space-field > legend {
   overflow-wrap: anywhere;
 }
 /* Under the choice "only the teams", and only once it is made. */
-.space-who .space-teams {
+.space-who .space-teams,
+.space-which .space-teams {
   padding-left: 27px;
 }
-.space-who:not(:has([value='teams']:checked)) .space-teams {
+.space-who:not(:has([value='teams']:checked)) .space-teams,
+.space-which:not(:has([value='some']:checked)) .space-teams {
+  display: none;
+}
+/* GitHub is linked on a page of its own; the other hosts, with an address and a key. */
+.space-hosts:has([value='github']:checked) .by-key,
+.space-hosts:not(:has([value='github']:checked)) .by-github {
   display: none;
 }
 .space-facts .space-who {
