@@ -2,6 +2,8 @@
 import InstallDialog from '../../../../components/InstallDialog.astro';
 import FindingText from '../../../../components/FindingText.astro';
 import IsItSafe from '../../../../components/IsItSafe.astro';
+import PackageIcon from '../../../../components/PackageIcon.astro';
+import SpaceSeen from '../../../../components/SpaceSeen.astro';
 import WhatItAdds from '../../../../components/WhatItAdds.astro';
 import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
@@ -9,7 +11,7 @@ import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS }
 import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
 import { installWays } from '../../../../lib/install-ways';
 import { siteUrl } from '../../../../lib/session';
-import { audienceIn, choiceOf, openSpace, spaceRefusal, whoSees } from '../../../../lib/spaces';
+import { audienceIn, choiceOf, openSpace, spaceRefusal } from '../../../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -66,6 +68,7 @@ const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
 ---
 
 <Layout space={space} title={e.name} lead={e.description ?? undefined} current="catalog" inside>
+  <PackageIcon slot="mark" name={e.name} size="large" />
   {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
   {
     ways.length > 0 ? (
@@ -100,7 +103,7 @@ const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
               <span class="space-bad">{t('Nobody: the security check blocks it.')}</span>
             ) : (
               <>
-                {whoSees(e.audience, i18n)}
+                <SpaceSeen extension={{ audience: e.audience, scan: 'clean' }} />
                 <details open={problem ? true : undefined}>
                   <summary>{t('Change who sees it')}</summary>
                   <form method="post">

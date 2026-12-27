@@ -1797,6 +1797,20 @@ describe('privacy', () => {
   });
 });
 
+describe('bar and bottom of the pages', () => {
+  it('keeps three pages in the bar, and all of them at the bottom and in the menu of a phone', async () => {
+    const home = await page('/');
+    expect([...home.doc.querySelectorAll('.site-nav a')].map(text)).toEqual([
+      'Explorer',
+      'Créer une compétence',
+      'Télécharger',
+    ]);
+    for (const href of ['/', '/collections', '/download', '/guide', '/publish'])
+      for (const place of ['.site-footer', '.nav-menu'])
+        expect(home.doc.querySelector(`${place} a[href="${href}"]`), `${place} ${href}`).not.toBeNull();
+  });
+});
+
 describe('legal notice', () => {
   it('names the publisher contact and the host, linked from every page', async () => {
     const home = await page('/');

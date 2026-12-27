@@ -1,5 +1,7 @@
 ---
 import type { Space } from '../lib/api';
+import Glyph from '../components/Glyph.astro';
+import SpaceMark from '../components/SpaceMark.astro';
 import Base from './Base.astro';
 
 /** The pages of a private space: its name and its parts, above each of them. */
@@ -11,7 +13,7 @@ interface Props {
   /** A page inside that part, not the part itself. */
   inside?: boolean;
 }
-const { t } = Astro.locals.i18n;
+const { t, plural } = Astro.locals.i18n;
 const { space, title, lead, current, inside } = Astro.props;
 const at = `/spaces/${space.slug}`;
 const tabs = [
@@ -31,9 +33,19 @@ const tabs = [
 ---
 
 <Base title={`${title} · ${space.name}`} current="spaces">
-  <div class="space-head">
+  <section class="space-head" slot="band" aria-label={space.name}>
     <div class="wrap">
-      <p class="space-name">{space.name} <small>{t('Private space')}</small></p>
+      <div class="space-id">
+        <SpaceMark name={space.name} />
+        <div>
+          <p class="space-name">{space.name}</p>
+          <ul class="space-counts">
+            <li><Glyph name="admins" />{t('Private space')}</li>
+            <li><Glyph name="extensions" />{plural(space.extensionCount, '{0} extension|{0} extensions')}</li>
+            <li><Glyph name="teams" />{plural(space.memberCount, '{0} person|{0} people')}</li>
+          </ul>
+        </div>
+      </div>
       <nav aria-label={t('Parts of the space')}>
         <ul class="tabs">
           {
@@ -48,10 +60,15 @@ const tabs = [
         </ul>
       </nav>
     </div>
-  </div>
+  </section>
   <div class="wrap space">
-    <h1>{title}</h1>
-    {lead && <p class="space-lead">{lead}</p>}
+    <div class="space-top">
+      <slot name="mark" />
+      <div>
+        <h1>{title}</h1>
+        {lead && <p class="space-lead">{lead}</p>}
+      </div>
+    </div>
     <slot />
   </div>
 </Base>

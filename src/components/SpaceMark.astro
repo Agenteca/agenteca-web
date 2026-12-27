@@ -1,0 +1,10 @@
+---
+import { initials } from '../lib/format';
+
+/** The sign of a company: its initials, drawn like the sign of Agenteca (night, violet lines, a coral node). */
+interface Props {
+  name: string;
+}
+---
+
+<span class="space-mark" aria-hidden="true">{initials(Astro.props.name)}</span>

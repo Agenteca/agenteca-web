@@ -195,6 +195,8 @@ export interface Providers {
   password: boolean;
   /** The server has private spaces for companies. */
   spaces?: boolean;
+  /** Anyone signed in can create one: they are then presented to every visitor. */
+  spacesOpen?: boolean;
 }
 
 export interface Repository {

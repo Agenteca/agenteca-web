@@ -1,4 +1,5 @@
 ---
+import PersonMark from '../../../../components/PersonMark.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtension, type SpaceMember, spacesApi, type SpaceTeam } from '../../../../lib/api';
 import { openSpace, spaceRefusal } from '../../../../lib/spaces';
@@ -99,8 +100,13 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
                   <input type="checkbox" id={`person-${m.userId}`} name="people" value={m.userId} checked={inTeam(m)} />
                 </td>
                 <td>
-                  <label for={`person-${m.userId}`}><b>{nameOf(m)}</b></label>
-                  {m.login && m.login !== m.name && <small>{m.login}</small>}
+                  <div class="space-item">
+                    <PersonMark name={nameOf(m)} picture={m.avatarUrl} />
+                    <div>
+                      <label for={`person-${m.userId}`}><b>{nameOf(m)}</b></label>
+                      {m.login && m.login !== m.name && <small>{m.login}</small>}
+                    </div>
+                  </div>
                 </td>
                 <td data-label={t('Role')}>
                   {m.role === 'admin' ? t('Administrator') : t('Member')}
@@ -133,7 +139,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
   <p class="muted">{extensions.length === 0 && t('None yet.')} {t('To choose them, tick them in the catalog, then say who sees them.')} <a href={`/spaces/${space.slug}`}>{t('Open the catalog')}</a></p>
 
   <h2>{t('Settings of the team')}</h2>
-  <form method="post" action={here} class="space-field">
+  <form method="post" action={here} class="space-panel space-field">
     <label for="name">{t('Name of the team')}</label>
     <div>
       <span class="space-inline">
@@ -142,7 +148,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
       </span>
     </div>
   </form>
-  <form method="post" action={here} class="space-field">
+  <form method="post" action={here} class="space-panel space-field space-danger">
     <span>{t('Delete the team')}</span>
     <div>
       <p>{t('Its people stay in the space. What only this team saw is then seen by the administrators only. If the team had its own choice for the public catalog, its people go back to that of the space.')}</p>

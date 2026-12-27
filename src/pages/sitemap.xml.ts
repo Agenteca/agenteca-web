@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { api, type PackageItem, TOOLS } from '../lib/api';
+import { api, cachedProviders, type PackageItem, TOOLS } from '../lib/api';
 import { repositoryOwner } from '../lib/format';
 import { HTML_LANG, LOCALES } from '../lib/i18n';
 import { siteUrl } from '../lib/session';
@@ -29,13 +29,15 @@ async function allPackages(): Promise<PackageItem[]> {
 }
 
 export async function sitemap(site: string): Promise<string> {
-  const [packages, collections, uses] = await Promise.all([
+  const [providers, packages, collections, uses] = await Promise.all([
+    cachedProviders(),
     allPackages(),
     api.collections().catch(() => ({ items: [] })),
     api.tags().catch(() => ({ items: [] })),
   ]);
   const urls: Array<{ loc: string; lastmod?: string }> = [
     ...STATIC.map((p) => ({ loc: `${site}${p}` })),
+    ...(providers?.spacesOpen ? [{ loc: `${site}/spaces` }] : []),
     ...(collections.items.length > 0 ? [{ loc: `${site}/collections` }] : []),
     ...collections.items.map((c) => ({ loc: `${site}/collections/${encodeURIComponent(c.slug)}` })),
     ...TOOLS.map((tool) => ({ loc: `${site}/?tool=${tool}` })),

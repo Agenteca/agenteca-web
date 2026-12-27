@@ -1,0 +1,27 @@
+---
+import type { SpaceExtension } from '../lib/api';
+import { whoSees } from '../lib/spaces';
+import Glyph from './Glyph.astro';
+
+/** Who sees an extension of a space, with its drawing. For the administrators. */
+interface Props {
+  extension: Pick<SpaceExtension, 'audience' | 'scan'>;
+}
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const { audience, scan } = Astro.props.extension;
+---
+
+{
+  scan === 'blocked' ? (
+    <>
+      <span class="space-seen space-bad"><Glyph name="blocked" />{t('Nobody')}</span>
+      <small>{t('Blocked by the security check')}</small>
+    </>
+  ) : (
+    <>
+      {audience && <span class={`space-seen ${audience.who}`}><Glyph name={audience.who} />{whoSees(audience, i18n)}</span>}
+      {scan === 'warnings' && <small>{t('Points to check')}</small>}
+    </>
+  )
+}

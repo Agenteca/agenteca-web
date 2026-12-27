@@ -1,6 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { ApiError, type Space, spacesApi } from '../../lib/api';
+import Glyph from '../../components/Glyph.astro';
+import SpaceMark from '../../components/SpaceMark.astro';
+import SpacesIntro from '../../components/SpacesIntro.astro';
+import { ApiError, cachedProviders, type Space, spacesApi } from '../../lib/api';
 import { failureSentence } from '../../lib/format';
 import { signInHref } from '../../lib/session';
 import { spaceRefusal } from '../../lib/spaces';
@@ -8,13 +11,15 @@ import { spaceRefusal } from '../../lib/spaces';
 const i18n = Astro.locals.i18n;
 const { t, plural } = i18n;
 const { token } = Astro.locals;
-if (!token) return Astro.redirect(signInHref('/spaces'), 303);
+/** A visitor reads what a space is before signing in, where anyone can create one. */
+const intro = !token && Astro.request.method === 'GET' && (await cachedProviders())?.spacesOpen;
+if (!token && !intro) return Astro.redirect(signInHref('/spaces'), 303);
 
 const done = Astro.url.searchParams.get('done');
 const notice = done === 'deleted' ? t('The space was deleted.') : done === 'left' ? t('You left the space.') : undefined;
 let problem: string | undefined;
 let name = '';
-if (Astro.request.method === 'POST') {
+if (token && Astro.request.method === 'POST') {
   name = String((await Astro.request.formData()).get('name') ?? '').trim();
   try {
     const space = await spacesApi.create(token, name);
@@ -28,7 +33,7 @@ let items: Space[] = [];
 let canCreate = false;
 let failure: string | undefined;
 try {
-  ({ items, canCreate } = await spacesApi.list(token));
+  if (token) ({ items, canCreate } = await spacesApi.list(token));
 } catch (e) {
   if (e instanceof ApiError && e.code === 'SPACES_OFF') return Astro.rewrite('/404');
   failure = failureSentence(e, i18n);
@@ -36,52 +41,73 @@ try {
 }
 ---
 
-<Base title={t('Private spaces')} current="spaces">
-  <div class="wrap space">
-    <h1>{t('Private spaces')}</h1>
-    <p class="space-lead">{t('A space shows a company the extensions of its own git repositories. Only the people invited to it see them.')}</p>
-    {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
-    {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
-    {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
-    {
-      items.length > 0 && (
-        <ul class="space-list">
-          {items.map((s) => (
-            <li>
-              <a href={`/spaces/${s.slug}`}>{s.name}</a>
-              <span>
-                {plural(s.extensionCount, '{0} extension|{0} extensions')} · {plural(s.memberCount, '{0} person|{0} people')}
-                {s.role === 'admin' && <> · {t('you are its administrator')}</>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )
-    }
-    {
-      !failure && items.length === 0 && !canCreate && (
-        <p>{t('You are not in any space. To join the one of your company, open the invitation link you were sent.')}</p>
-      )
-    }
-    {
-      canCreate && (
-        <>
-          <h2>{t('Create a space')}</h2>
-          <form method="post">
-            <div class="space-field">
-              <label for="name">{t('Name of the company or the team')}</label>
-              <div>
-                <input type="text" id="name" name="name" value={name} minlength="2" maxlength="80" required autocomplete="organization" />
-                <small>{t('Shown to the people you invite. You can change it later.')}</small>
+<Base
+  title={intro ? t('Private spaces for companies') : t('Private spaces')}
+  description={t('A space shows a company the extensions of its own git repositories. Only the people invited to it see them.')}
+  current="spaces"
+>
+  {intro ? (
+    <SpacesIntro slot="band" part="band" />
+  ) : (
+    <section class="wrap space-title-band" slot="band" aria-labelledby="spaces-title">
+      <div>
+        <h1 id="spaces-title">{t('Private spaces')}</h1>
+        <p>{t('A space shows a company the extensions of its own git repositories. Only the people invited to it see them.')}</p>
+      </div>
+    </section>
+  )}
+  {intro ? (
+    <SpacesIntro part="page" />
+  ) : (
+    <div class="wrap space">
+      {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+      {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+      {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+      {
+        items.length > 0 && (
+          <ul class="space-list">
+            {items.map((s) => (
+              <li>
+                <SpaceMark name={s.name} />
+                <div>
+                  <a href={`/spaces/${s.slug}`}>{s.name}</a>
+                  <ul class="space-counts">
+                    <li><Glyph name="extensions" />{plural(s.extensionCount, '{0} extension|{0} extensions')}</li>
+                    <li><Glyph name="teams" />{plural(s.memberCount, '{0} person|{0} people')}</li>
+                    {s.role === 'admin' && <li><Glyph name="admins" />{t('you are its administrator')}</li>}
+                  </ul>
+                </div>
+                <Glyph name="open" />
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        !failure && items.length === 0 && !canCreate && (
+          <p>{t('You are not in any space. To join the one of your company, open the invitation link you were sent.')}</p>
+        )
+      }
+      {
+        canCreate && (
+          <>
+            <h2>{t('Create a space')}</h2>
+            <form method="post" class="space-panel">
+              <div class="space-field">
+                <label for="name">{t('Name of the company or the team')}</label>
+                <div>
+                  <input type="text" id="name" name="name" value={name} minlength="2" maxlength="80" required autocomplete="organization" />
+                  <small>{t('Shown to the people you invite. You can change it later.')}</small>
+                </div>
               </div>
-            </div>
-            <div class="space-end">
-              <button class="button" type="submit">{t('Create the space')}</button>
-              <span class="muted">{t('You then link your repositories, and choose what to show.')}</span>
-            </div>
-          </form>
-        </>
-      )
-    }
-  </div>
+              <div class="space-end">
+                <button class="button" type="submit">{t('Create the space')}</button>
+                <span class="muted">{t('You then link your repositories, and choose what to show.')}</span>
+              </div>
+            </form>
+          </>
+        )
+      }
+    </div>
+  )}
 </Base>

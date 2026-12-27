@@ -1,0 +1,22 @@
+---
+import { initials } from '../lib/format';
+import Glyph from './Glyph.astro';
+
+/** The picture of a person, or their initials when there is none. */
+interface Props {
+  name: string;
+  picture?: string | null;
+}
+const { name, picture } = Astro.props;
+/** Always the same tone for the same name, among those of the site. */
+const TONES = ['accent', 'accent-2', 'codex', 'kimi', 'opencode', 'mistral', 'codebuddy', 'gemini'];
+const tone = TONES[[...name].reduce((sum, c) => sum + c.codePointAt(0)!, 0) % TONES.length];
+---
+
+{
+  picture ? (
+    <img class="person-mark" src={picture} alt="" width="36" height="36" loading="lazy" />
+  ) : (
+    <span class="person-mark" style={`--tone:var(--${tone})`} aria-hidden="true">{/\p{L}/u.test(name) ? initials(name) : <Glyph name="teams" />}</span>
+  )
+}

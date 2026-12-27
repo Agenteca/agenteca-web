@@ -1,0 +1,149 @@
+---
+import { signInHref } from '../lib/session';
+import Glyph from './Glyph.astro';
+import PackageIcon from './PackageIcon.astro';
+import SpaceMark from './SpaceMark.astro';
+
+/** What a private space is, for someone who is not signed in yet: first with the eyes of its people. */
+interface Props {
+  part: 'band' | 'page';
+}
+const { part } = Astro.props;
+const { t } = Astro.locals.i18n;
+
+/** An example of space, looked at by three people. The words are those of the real pages. */
+const EYES = [
+  { key: 'support', label: t('Customer support') },
+  { key: 'finance', label: t('Finance') },
+  { key: 'admin', label: t('An administrator') },
+] as const;
+const everyone = t('Everyone in the space');
+const SKILLS = [
+  { title: t('Answer a complaint'), seen: ['support'], who: 'teams', label: t('Customer support') },
+  { title: t('Summarise a call'), seen: ['support'], who: 'teams', label: t('Customer support') },
+  { title: t('Check an invoice'), seen: ['finance'], who: 'teams', label: t('Finance') },
+  { title: t('Search the product manuals'), seen: ['support', 'finance'], who: 'everyone', label: everyone },
+  { title: t('Fill in a travel request'), seen: ['support', 'finance'], who: 'everyone', label: everyone },
+  { title: t('Review a contract'), seen: [], who: 'admins', label: t('Only the administrators') },
+] as const;
+/** The letters of the icon: those of the first and the last word, in the language of the page. */
+const ends = (title: string): string => {
+  const words = title.split(/[\s’']+/);
+  return words.length > 1 ? `${words[0]} ${words.at(-1)}` : title;
+};
+const RULES = [
+  { label: t('The whole public catalog'), more: t('Everyone chooses for themselves, as without a space.') },
+  { label: t('Only the extensions we have accepted'), more: t('You choose them, one by one or by whole packs.') },
+  { label: t('Nothing from the public catalog'), more: t('People only install the extensions of the space.') },
+];
+const steps = [
+  { title: t('Create your space'), text: [t('It carries the name of your company. You invite people with a link, and they sign in with their GitHub account.')] },
+  { title: t('Link your repositories'), text: [t('They are the places on GitHub, GitLab or Bitbucket where your company keeps its skills. Agenteca only reads them, and changes nothing there.')] },
+  {
+    title: t('Choose who sees what'),
+    text: [
+      t('A skill is shown to everyone in the space, to some teams, or to the administrators only. At first, only the administrators see it.'),
+    ],
+  },
+  { title: t('Everyone installs what they need'), text: [t('In the app, VS Code, JetBrains or the terminal: you sign in once, then the extensions of the space come first.')] },
+];
+---
+
+{
+  part === 'band' ? (
+    <section class="wrap space-hero" aria-labelledby="spaces-title">
+      <div>
+        <h1 id="spaces-title">{t('The skills of your company, for your teams')}</h1>
+        <p class="space-hero-lead">{t('Your teams find in one place what your company has made, and what you accept from the public catalog. Only the people you invite see what is yours.')}</p>
+        <div class="page-action">
+          <a class="button large" href={signInHref('/spaces')} rel="nofollow">{t('Create a space')}</a>
+          <p>{t('Free. You sign in with GitHub, then you name the space.')}</p>
+        </div>
+      </div>
+      <form class="eyes" autocomplete="off">
+        <div class="eyes-top">
+          <SpaceMark name="Atelier Nord" />
+          <p>
+            <b>Atelier Nord</b>
+            <small>{t('Example')}</small>
+          </p>
+        </div>
+        <fieldset>
+          <legend>{t('The catalog, as seen by:')}</legend>
+          <div class="eyes-who">
+            {EYES.map((eye, i) => (
+              <label>
+                <input type="radio" name="eyes" value={eye.key} checked={i === 0} />
+                <span>{eye.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <ul>
+          {SKILLS.map((skill) => (
+            <li class:list={['eyes-skill', ...skill.seen]}>
+              <div>
+                <PackageIcon name={ends(skill.title)} />
+                <span>{skill.title}</span>
+                <small>
+                  <Glyph name={skill.who} />
+                  {skill.label}
+                </small>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p class="eyes-foot others">{t('The other skills do not appear at all.')}</p>
+        <p class="eyes-foot all">{t('Administrators see everything, and who else sees it.')}</p>
+      </form>
+    </section>
+  ) : (
+    <div class="wrap space-story">
+      <h2>{t('From your repositories to your teams')}</h2>
+      <ol class="space-path">
+        {steps.map((step) => (
+          <li>
+            <h3>{step.title}</h3>
+            {step.text.map((text) => <p>{text}</p>)}
+          </li>
+        ))}
+      </ol>
+
+      <h2>{t('What Agenteca does with your files')}</h2>
+      <dl class="space-treatment">
+        <div>
+          <dt><Glyph name="kept" />{t('Kept')}</dt>
+          <dd>{t('The names, the descriptions, the list of files and the result of the security check.')}</dd>
+        </div>
+        <div>
+          <dt><Glyph name="erased" />{t('Read, then erased')}</dt>
+          <dd>{t('The text of the files. The security check needs it, then it is erased.')} <a href="/privacy#spaces">{t('Privacy')}</a></dd>
+        </div>
+        <div>
+          <dt><Glyph name="repository" />{t('Never changed')}</dt>
+          <dd>{t('Your repositories. Agenteca can only read them.')}</dd>
+        </div>
+      </dl>
+
+      <section class="space-rule" aria-labelledby="public-rule">
+        <div>
+          <h2 id="public-rule">{t('And the public catalog?')}</h2>
+          <p>{t('You also decide what your teams can install from it. This applies when they are signed in and install with Agenteca.')}</p>
+        </div>
+        <ul>
+          {RULES.map((rule) => (
+            <li>
+              <b>{rule.label}</b>
+              <span>{rule.more}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div class="space-invited">
+        <h2>{t('Your company invited you?')}</h2>
+        <p>{t('Open the link you were sent, and sign in with GitHub.')}</p>
+      </div>
+    </div>
+  )
+}

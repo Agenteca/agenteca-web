@@ -1,9 +1,12 @@
 ---
+import Glyph from '../../../components/Glyph.astro';
+import PackageIcon from '../../../components/PackageIcon.astro';
+import SpaceSeen from '../../../components/SpaceSeen.astro';
 import WhoSees from '../../../components/WhoSees.astro';
 import Layout from '../../../layouts/Space.astro';
 import { ApiError, type SpaceAudienceChoice, type SpaceExtension, type SpacePublicCatalog, spacesApi, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, timeAgo } from '../../../lib/format';
-import { audienceIn, audienceTyped, openSpace, spaceRefusal, whoSees } from '../../../lib/spaces';
+import { audienceIn, audienceTyped, openSpace, spaceRefusal } from '../../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -85,7 +88,8 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
   {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
   {
     person && (
-      <div class="notice">
+      <div class="notice space-as">
+        <Glyph name="eye" />
         <p>
           {t('This is what {0} sees in the catalog.', [person])} <a href={`${here}/people`}>{t('Back to the people')}</a>
         </p>
@@ -130,7 +134,7 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
   }
   {
     admin && waiting > 0 && (
-      <p class="notice">{plural(waiting, '{0} extension is only visible to the administrators. Tick it, then choose who sees it.|{0} extensions are only visible to the administrators. Tick them, then choose who sees them.')}</p>
+      <p class="space-waiting"><Glyph name="admins" />{plural(waiting, '{0} extension is only visible to the administrators. Tick it, then choose who sees it.|{0} extensions are only visible to the administrators. Tick them, then choose who sees them.')}</p>
     )
   }
   {
@@ -145,7 +149,7 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
   {q && items.length === 0 && all.length > 0 && <p>{t('No extension of this space matches “{0}”.', [q])} <a href={as === undefined ? here : `${here}?as=${as}`}>{t('See them all')}</a></p>}
   {
     items.length > 0 && (
-      <form method="post">
+      <form method="post" class="space-rights">
         <div class="table-scroll">
           <table class="space-table">
             <thead>
@@ -173,27 +177,22 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
                     </td>
                   )}
                   <td>
-                    <a class="space-title" href={`${here}/extensions/${e.id}`}>{e.name}</a>
-                    {e.description && <small>{e.description}</small>}
+                    <div class="space-item">
+                      <PackageIcon name={e.name} />
+                      <div>
+                        <a class="space-title" href={`${here}/extensions/${e.id}`}>{e.name}</a>
+                        {e.description && <small>{e.description}</small>}
+                      </div>
+                    </div>
                   </td>
                   <td class="where" data-label={t('Repository')}>
-                    {e.repository.path}
+                    {e.repository.path.split('/').map((part, i) => <>{i > 0 && <>/<wbr /></>}{part}</>)}
                     {e.folder && <small>{e.folder}</small>}
                   </td>
                   <td class="when" data-label={t('Last change')}>{timeAgo(e.changedAt, locale)}</td>
                   {admin && (
                     <td class="who" data-label={t('Who sees it')}>
-                      {e.scan === 'blocked' ? (
-                        <>
-                          <span class="space-bad">{t('Nobody')}</span>
-                          <small>{t('Blocked by the security check')}</small>
-                        </>
-                      ) : (
-                        <>
-                          {e.audience && whoSees(e.audience, i18n)}
-                          {e.scan === 'warnings' && <small>{t('Points to check')}</small>}
-                        </>
-                      )}
+                      <SpaceSeen extension={e} />
                     </td>
                   )}
                 </tr>
@@ -202,13 +201,13 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
           </table>
         </div>
         {admin && (
-          <>
+          <div class="space-assign">
             <WhoSees legend={t('Who sees the ticked extensions?')} slug={space.slug} teams={teams} value={choice} />
             <div class="space-end">
               <button class="button" type="submit" name="action" value="show">{t('Save this choice')}</button>
               <span class="muted">{t('It replaces the choice made before for these extensions. The administrators always see everything.')}</span>
             </div>
-          </>
+          </div>
         )}
       </form>
     )

@@ -1,5 +1,7 @@
 ---
 import CommandLine from '../../../components/CommandLine.astro';
+import Glyph from '../../../components/Glyph.astro';
+import PersonMark from '../../../components/PersonMark.astro';
 import Layout from '../../../layouts/Space.astro';
 import { ApiError, type SpaceInvitation, type SpaceMember, spacesApi, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, formatDate } from '../../../lib/format';
@@ -124,13 +126,18 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
           members.map((m) => (
             <tr>
               <td>
-                <b>{nameOf(m)}</b>
-                {m.login && m.login !== m.name && <small>{m.login}</small>}
-                {admin && m.role === 'member' && (
-                  <small>
-                    <a href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={t('See what {0} sees', [nameOf(m)])}>{t('See what they see')}</a>
-                  </small>
-                )}
+                <div class="space-item">
+                  <PersonMark name={nameOf(m)} picture={m.avatarUrl} />
+                  <div>
+                    <b>{nameOf(m)}</b>
+                    {m.login && m.login !== m.name && <small>{m.login}</small>}
+                    {admin && m.role === 'member' && (
+                      <small>
+                        <a class="space-look" href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={t('See what {0} sees', [nameOf(m)])}><Glyph name="eye" />{t('See what they see')}</a>
+                      </small>
+                    )}
+                  </div>
+                </div>
               </td>
               <td data-label={t('Role')}>{roleName(m.role)}</td>
               {teams.length > 0 && <td data-label={t('Teams')}>{m.teams?.map((team) => team.name).join(', ') || '—'}</td>}
@@ -204,7 +211,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
       <>
         <h2 id="invite">{t('Invite a person')}</h2>
         {problem && typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
-        <form method="post" action={here}>
+        <form method="post" action={here} class="space-panel">
           <div class="space-field">
             <label for="note">{t('Who is it for?')} <span class="optional">{t('(optional)')}</span></label>
             <div>

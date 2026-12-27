@@ -1,4 +1,5 @@
 ---
+import PackageIcon from '../../../components/PackageIcon.astro';
 import Layout from '../../../layouts/Space.astro';
 import {
   type AcceptedPackage,
@@ -124,7 +125,7 @@ const lead = admin
   {
     !failure && admin && (
       <>
-        <form method="post" action={here}>
+        <form method="post" action={here} class="space-panel">
           <fieldset class="space-field">
             <legend>{t('What can people install?')}</legend>
             <div>
@@ -195,8 +196,13 @@ const lead = admin
                     </td>
                   )}
                   <td>
-                    <a class="space-title" href={`/packages/${p.id}`}>{titleOf(p)}</a>
-                    {p.description && <small>{p.description}</small>}
+                    <div class="space-item">
+                      <PackageIcon name={p.name} />
+                      <div>
+                        <a class="space-title" href={`/packages/${p.id}`}>{titleOf(p)}</a>
+                        {p.description && <small>{p.description}</small>}
+                      </div>
+                    </div>
                   </td>
                   <td class="where" data-label={t('Name')}>{p.name}</td>
                 </tr>
@@ -250,8 +256,13 @@ const lead = admin
                         {!isAccepted.has(p.id) && <input type="checkbox" name="ids" value={p.id} aria-label={t('Choose {0}', [displayName(p)])} />}
                       </td>
                       <td>
-                        <a class="space-title" href={`/packages/${p.id}`}>{displayName(p)}</a>
-                        {p.description && <small>{p.description}</small>}
+                        <div class="space-item">
+                          <PackageIcon name={p.name} />
+                          <div>
+                            <a class="space-title" href={`/packages/${p.id}`}>{displayName(p)}</a>
+                            {p.description && <small>{p.description}</small>}
+                          </div>
+                        </div>
                       </td>
                       <td class="where" data-label={t('Name')}>
                         {p.name}

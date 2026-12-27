@@ -38,7 +38,7 @@ const renamed = Astro.url.searchParams.get('done') === 'renamed' && !problem;
 <Layout space={space} title={t('Settings of the space')} current="settings">
   {renamed && <div class="notice ok" role="status"><p>{t('The new name is saved.')}</p></div>}
   {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
-  <form method="post" class="space-field">
+  <form method="post" class="space-panel space-field">
     <label for="name">{t('Name of the company or the team')}</label>
     <div>
       <span class="space-inline">
@@ -48,7 +48,7 @@ const renamed = Astro.url.searchParams.get('done') === 'renamed' && !problem;
       <small>{t('The address of the space stays the same.')}</small>
     </div>
   </form>
-  <form method="post" class="space-field">
+  <form method="post" class="space-panel space-field space-danger">
     <span>{t('Delete the space')}</span>
     <div>
       <p>{t('The catalog, the reading keys, the people and the invitations are erased. Your git repositories do not change. This cannot be undone.')}</p>

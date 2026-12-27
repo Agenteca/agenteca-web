@@ -160,6 +160,8 @@ let github: SpaceGitHub | undefined;
 let teams: Array<typeof SALES & { memberCount: number; extensionCount: number }> = [];
 let reserved = false;
 let spacesOn = true;
+/** Anyone signed in can create a space. The site asks it once a minute: one site for each answer. */
+let spacesOpen = false;
 /** Requests received by the fake API that change something. */
 const writes: Array<{ method: string; path: string; body: unknown }> = [];
 let api: Server;
@@ -184,6 +186,7 @@ function mockApi(): Promise<Server> {
         github: { clientId: 'x', authorizeUrl: 'https://github.example/authorize' },
         password: true,
         spaces: spacesOn,
+        spacesOpen,
       });
     if (p === '/api/v1/me')
       return user
@@ -418,16 +421,13 @@ async function a11y(dom: JSDOM): Promise<string[]> {
   return results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes[0]?.html.slice(0, 120)})`);
 }
 
-beforeAll(async () => {
-  if (!existsSync(ENTRY))
-    throw new Error('dist/ missing: run "npm run build" (or "npm test", which does it).');
-  api = await mockApi();
+async function startSite(): Promise<{ base: string; web: ChildProcess }> {
   const probe = createServer();
   await new Promise<void>((r) => probe.listen(0, '127.0.0.1', r));
   const port = (probe.address() as AddressInfo).port;
   await new Promise((r) => probe.close(r));
-  base = `http://127.0.0.1:${port}`;
-  web = spawn(process.execPath, [ENTRY], {
+  const base = `http://127.0.0.1:${port}`;
+  const web = spawn(process.execPath, [ENTRY], {
     env: {
       PATH: process.env.PATH,
       HOST: '127.0.0.1',
@@ -441,12 +441,20 @@ beforeAll(async () => {
   for (let i = 0; i < 100; i++) {
     try {
       await fetch(`${base}/robots.txt`);
-      return;
+      return { base, web };
     } catch {
       await new Promise((r) => setTimeout(r, 100));
     }
   }
+  web.kill();
   throw new Error('the site does not start');
+}
+
+beforeAll(async () => {
+  if (!existsSync(ENTRY))
+    throw new Error('dist/ missing: run "npm run build" (or "npm test", which does it).');
+  api = await mockApi();
+  ({ base, web } = await startSite());
 });
 afterAll(async () => {
   web?.kill();
@@ -467,6 +475,8 @@ beforeEach(() => {
   accepted = [];
 });
 
+/** The names of the teams that the visitor is not in. */
+const OTHER_TEAMS = /Sales|Support/;
 const PAGES = [
   '',
   '/public-catalog',
@@ -509,7 +519,7 @@ describe('who sees a private space', () => {
     // Nor who else sees an extension, nor the teams they are not in.
     expect(html).toContain('prospect');
     expect(html).not.toContain('Who sees it');
-    expect(html).not.toMatch(/Sales|Support/);
+    expect(html).not.toMatch(OTHER_TEAMS);
     for (const p of ['public-catalog', 'repositories', 'teams', 'teams/11', 'settings']) {
       const { status, headers } = await page(`/spaces/acme-1234/${p}`, 'hugo');
       expect([status, headers.get('location')]).toEqual([303, '/spaces/acme-1234']);
@@ -519,7 +529,7 @@ describe('who sees a private space', () => {
     expect(buttons(people.doc)).toEqual(['leave']);
     expect(people.html).not.toContain('Lea Martin');
     expect(text(people.doc.querySelector('main'))).toContain('Your teams: Sales.');
-    expect(people.html).not.toContain('Support');
+    expect(people.html).not.toMatch(/Support/);
     // Looking as someone else is for the administrators.
     const as = await page('/spaces/acme-1234?as=1', 'hugo');
     expect(as.html).not.toContain('This is what');
@@ -533,7 +543,7 @@ describe('who sees a private space', () => {
       expect(doc.querySelector('meta[name=robots]')?.getAttribute('content'), path).toContain('noindex');
     }
     const robots = await (await fetch(`${base}/robots.txt`)).text();
-    expect(robots).toContain('Disallow: /spaces');
+    expect(robots).toContain('Disallow: /spaces/');
     expect(robots).toContain('Disallow: /join');
   });
 
@@ -541,6 +551,66 @@ describe('who sees a private space', () => {
     spacesOn = false;
     expect((await page('/spaces', 'nadia')).status).toBe(404);
     expect((await page('/', 'nadia')).html).not.toContain('href="/spaces"');
+  });
+
+  it('are in the menu of those who have one, not of the others', async () => {
+    for (const path of ['.views', '.site-footer'])
+      expect((await page('/', 'hugo')).doc.querySelector(`${path} a[href="/spaces"]`), path).not.toBeNull();
+    for (const who of [undefined, 'stranger'])
+      expect((await page('/', who)).html, who).not.toContain('href="/spaces"');
+  });
+});
+
+describe('when anyone can create a private space', () => {
+  let first: string;
+  let open: ChildProcess;
+  beforeAll(async () => {
+    first = base;
+    spacesOpen = true;
+    ({ base, web: open } = await startSite());
+  });
+  afterAll(() => {
+    open?.kill();
+    base = first;
+    spacesOpen = false;
+  });
+
+  it('a visitor finds the page in the menu, and reads what it is before signing in', async () => {
+    const home = await page('/');
+    const side = (d: Document) => text(d.querySelector('.views a[aria-current]'));
+    expect([...home.doc.querySelectorAll('.views a')].map(text)).toEqual(['Public', 'Company']);
+    expect(side(home.doc)).toBe('Public');
+    const { status, doc, dom } = await page('/spaces');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('The skills of your company, for your teams');
+    // The side of the companies has neither the links nor the search of the public catalog in its bar.
+    expect(side(doc)).toBe('Company');
+    expect(doc.querySelector('.site-nav, .mini-search')).toBeNull();
+    expect(doc.querySelector('.space-hero .button')!.getAttribute('href')).toBe('/auth/github?next=%2Fspaces');
+    expect(doc.querySelector('form[method=post]')).toBeNull();
+    // Search engines read this page, and none of those behind it.
+    expect(doc.querySelector('meta[name=robots]')).toBeNull();
+    expect(await (await fetch(`${base}/sitemap.xml`)).text()).toContain(`<loc>${base}/spaces</loc>`);
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('the pages of a space still ask to sign in, and nothing is created without an account', async () => {
+    for (const path of PAGES) expect((await page(path)).status, path).toBe(303);
+    const sent = await fetch(`${base}/spaces`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'name=Acme',
+    });
+    expect(sent.status).toBe(303);
+    expect(sent.headers.get('location')).toContain('/auth/github');
+    expect(writes).toEqual([]);
+  });
+
+  it('someone signed in sees their spaces, not the presentation', async () => {
+    const { doc } = await page('/spaces', 'nadia');
+    expect(text(doc.querySelector('h1'))).toBe('Private spaces');
+    expect(doc.querySelector('meta[name=robots]')?.getAttribute('content')).toContain('noindex');
   });
 });
 
@@ -596,7 +666,7 @@ describe('installing', () => {
     expect(tabs(doc)).toEqual(['Catalog', 'Public catalog', 'People']);
     expect([...doc.querySelectorAll('.space-title')].map(text)).toEqual(['Title of pdf']);
     expect([buttons(doc), doc.querySelectorAll('main form').length]).toEqual([[], 0]);
-    expect(html).not.toMatch(/Sales|Support/);
+    expect(html).not.toMatch(OTHER_TEAMS);
     await page(at, 'hugo', { action: 'rule', rule: 'everything' });
     expect(writes).toEqual([]);
     rule = 'nothing';

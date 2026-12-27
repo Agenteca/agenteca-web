@@ -11,7 +11,8 @@ export const GET: APIRoute = ({ request }) => {
     'Disallow: /join',
     'Disallow: /mine',
     'Disallow: /moderation',
-    'Disallow: /spaces',
+    // The page that presents them stays open.
+    'Disallow: /spaces/',
     '',
     `Sitemap: ${site}/sitemap.xml`,
     '',

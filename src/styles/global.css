@@ -49,9 +49,21 @@
   --aurora-2: #ffd6c9;
   --aurora-3: #c4e7ff;
   --hero-grid: rgba(86, 70, 255, 0.07);
+  /* The part that slides in the switch between the two sides. */
+  --thumb: #ffffff;
+  /* What a tab of the night band opens onto: the page, in its own theme. */
+  --page: var(--bg);
+  --page-text: var(--text);
   color-scheme: light;
 }
+.night,
+.space-rights:has(input[name='ids']:checked) .space-assign {
+  color: var(--text);
+}
 
+/* The side of the companies: the same band as the public side, by night, whatever the theme. */
+.night,
+.space-rights:has(input[name='ids']:checked) .space-assign,
 :root[data-theme='dark'] {
   --bg: #0b0c14;
   --surface: #131526;
@@ -98,6 +110,7 @@
   --aurora-2: #6b2c25;
   --aurora-3: #134b6b;
   --hero-grid: rgba(154, 145, 255, 0.07);
+  --thumb: #2e3358;
   color-scheme: dark;
 }
 
@@ -148,6 +161,7 @@
     --aurora-2: #6b2c25;
     --aurora-3: #134b6b;
     --hero-grid: rgba(154, 145, 255, 0.07);
+    --thumb: #2e3358;
     color-scheme: dark;
   }
 }
@@ -361,6 +375,74 @@ textarea {
   display: block;
   flex: none;
 }
+/* The public catalog, or the space of a company: the lit part slides from one to the other. */
+.views {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.views a {
+  display: inline-flex;
+  flex: 1;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 14px 0 11px;
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.views a:hover {
+  color: var(--text);
+}
+.views a[aria-current] {
+  view-transition-name: side;
+  background: var(--thumb);
+  box-shadow:
+    0 1px 2px rgba(14, 16, 32, 0.14),
+    0 4px 12px rgba(86, 70, 255, 0.18);
+  color: var(--text);
+}
+.views a[aria-current] .glyph {
+  color: var(--accent);
+}
+.night .views {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.night .views a[aria-current],
+.night .views a[aria-current] .glyph {
+  color: var(--accent-contrast);
+}
+.night .views a[aria-current] {
+  background: var(--accent);
+}
+/* Only that part moves between two pages: the page itself changes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(side) {
+  animation-duration: 0.24s;
+}
+.glyph {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
 .site-nav ul {
   display: flex;
   gap: 4px;
@@ -425,7 +507,7 @@ textarea {
   position: relative;
 }
 .user-menu summary > span {
-  max-width: 160px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -475,8 +557,19 @@ textarea {
   font-size: 0.92rem;
 }
 .user-menu li a:hover,
+.user-menu li a[aria-current='page'],
 .user-menu li button:hover {
   background: var(--surface-2);
+}
+/* The pages of the bar, where the bar has no room for them. */
+.nav-menu {
+  display: none;
+}
+.nav-menu summary {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
 }
 .avatar {
   width: 32px;
@@ -1815,6 +1908,17 @@ aside.side {
   font-size: 1.04rem;
   max-width: 700px;
 }
+/* The button of a page that explains, with its note. */
+.page-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 22px;
+}
+.page-action p {
+  font-size: 0.92rem;
+}
 .translations .original {
   margin: 0 0 16px;
   padding: 10px 14px;
@@ -2101,15 +2205,47 @@ fieldset {
   font-size: 0.88rem;
   margin-top: 64px;
 }
-.site-footer .wrap {
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 28px 32px;
+}
+.footer-about p {
+  margin: 12px 0 0;
+  max-width: 380px;
+}
+.footer-title {
+  margin: 4px 0 10px;
+  color: var(--text);
+  font-weight: 650;
+}
+.footer-links {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.footer-links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.footer-links a:hover {
+  text-decoration: underline;
+}
+.footer-links a[aria-current='page'] {
+  color: var(--text);
+  font-weight: 650;
+}
+.footer-bottom {
   display: flex;
-  gap: 20px 28px;
   flex-wrap: wrap;
   align-items: center;
+  gap: 10px 22px;
+  margin-top: 28px;
 }
-.site-footer p {
-  margin: 0;
-  flex: 1 1 360px;
+.footer-bottom nav {
+  margin-left: auto;
 }
 .languages {
   display: flex;
@@ -2718,6 +2854,15 @@ a.plain-link:hover {
   .mini-search {
     display: none;
   }
+  .nav-menu {
+    display: block;
+  }
+  .footer-top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .footer-about {
+    grid-column: 1 / -1;
+  }
   .featured,
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2815,6 +2960,39 @@ a.plain-link:hover {
   }
   .gh-label {
     display: none;
+  }
+  /* On its own line: the two sides are the first thing to choose. */
+  .bar:has(.views) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 12px;
+  }
+  .bar:has(.views) > .logo {
+    min-height: 68px;
+    margin-right: auto;
+  }
+  .bar:has(.views) > .bar-end {
+    display: contents;
+  }
+  .views {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footer-bottom nav {
+    margin-left: 0;
+  }
+  /* The picture is enough beside the menu; the name stays for screen readers. */
+  .user-menu summary > .avatar + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .user-menu summary:has(> .avatar) {
+    padding: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5035,44 +5213,144 @@ ol.guide-steps {
 }
 
 /* --- Private spaces ---------------------------------------------------------------- */
-.space-head {
-  padding-top: 22px;
-  background: var(--hero);
+/* By night the lights are violet, with one coral glow: the two colours of the sign of Agenteca. */
+.night .aurora {
+  opacity: 0.8;
 }
-.space-head .tabs {
-  gap: 22px;
+.night.hero-band .aurora span:nth-child(2) {
+  top: -300px;
+  right: -140px;
+  width: 460px;
+  height: 460px;
+  background: #7d3a45;
 }
-.space-head .tabs a {
-  padding: 12px 0;
+.night.hero-band .aurora span:nth-child(3) {
+  background: #241f63;
 }
-.space-head .tabs a[aria-current] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
+/* The night band: who the space belongs to, and its parts. */
+.topband.night {
+  border-bottom: 0;
+  background: #0e1020;
+}
+.space-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  background: linear-gradient(155deg, #37308a, #171433 72%);
+  box-shadow: inset 0 0 0 1px rgba(154, 145, 255, 0.45);
+  color: #eceeff;
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+/* The coral node of the sign of Agenteca. */
+.space-mark::after {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 13px;
+  height: 13px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: #ff9a7e;
+  content: '';
+}
+.space-id {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 0 24px;
 }
 .space-name {
-  margin: 0 0 4px;
-  font-size: 1.15rem;
-  font-weight: 700;
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.space-name small {
-  margin-left: 6px;
+.space-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 4px 0 0;
+  padding: 0;
   color: var(--muted);
-  font-size: 0.86rem;
-  font-weight: 400;
+  font-size: 0.92rem;
+  list-style: none;
+}
+.space-counts li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+/* The current part is a tab that opens onto the page. */
+.space-head .tabs {
+  gap: 2px;
+  margin: 0 -16px;
+  border: 0;
+}
+.space-head .tabs a {
+  margin: 0;
+  padding: 11px 16px 12px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+}
+.space-head .tabs a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.space-head .tabs a[aria-current] {
+  background: var(--page);
+  color: var(--page-text);
+}
+.space-head .tabs a:focus-visible {
+  outline-offset: -3px;
+}
+.space-title-band {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding-top: 30px;
+  padding-bottom: 40px;
+}
+.space-title-band h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.space-title-band p {
+  max-width: 70ch;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 1.05rem;
 }
 .space {
   padding-top: 30px;
   padding-bottom: 72px;
 }
+.space-top {
+  display: flex;
+  gap: 22px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
 .space h1 {
   margin: 0 0 6px;
   font-size: 2rem;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .space h2 {
-  margin: 40px 0 6px;
-  font-size: 1.2rem;
+  margin: 44px 0 14px;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
 }
 .space h3 {
   margin: 22px 0 8px;
@@ -5080,16 +5358,12 @@ ol.guide-steps {
 }
 .space-lead {
   max-width: 820px;
-  margin: 0 0 22px;
+  margin: 0;
   color: var(--muted);
   font-size: 1.05rem;
 }
 .space .notice {
   margin: 0 0 20px;
-}
-.space h1 + .notice,
-.space h2 + .notice {
-  margin-top: 14px;
 }
 .space-note {
   margin: 26px 0 0;
@@ -5105,24 +5379,47 @@ ol.guide-steps {
 .space-list {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 16px;
   list-style: none;
 }
-.space-list li {
+.space-list > li {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  justify-content: space-between;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
+  gap: 18px;
+  align-items: center;
+  padding: 18px 22px;
+}
+.space-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.space-list > li > div {
+  flex: 1;
+  min-width: 0;
 }
 .space-list a {
-  font-size: 1.08rem;
-  font-weight: 650;
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.space-list span {
+/* The whole line leads to the space. */
+.space-list a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  content: '';
+}
+.space-list > li:hover a {
+  color: var(--accent);
+}
+.space-list > li > .glyph {
   color: var(--muted);
+}
+.space-list > li:hover > .glyph {
+  color: var(--accent);
 }
 .space-search {
   display: flex;
@@ -5130,23 +5427,115 @@ ol.guide-steps {
   max-width: 520px;
   margin: 0 0 16px;
 }
+.space .table-scroll {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
 .space-table {
   width: 100%;
   border-collapse: collapse;
 }
 .space-table th {
-  padding: 10px 18px 10px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 11px 18px 11px 0;
+  background: var(--surface-2);
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 600;
   text-align: left;
+  vertical-align: middle;
   white-space: nowrap;
 }
 .space-table td {
-  padding: 14px 18px 14px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 15px 18px 15px 0;
+  border-top: 1px solid var(--border);
   vertical-align: top;
+}
+.space-table :is(th, td):first-child {
+  padding-left: 20px;
+}
+.space-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.space-item > div {
+  min-width: 0;
+}
+.space-item .icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  font-size: 0.86rem;
+}
+.space-item > .space-title {
+  align-self: center;
+}
+.space-table td:has(> .space-item > .space-title) ~ td {
+  vertical-align: middle;
+}
+.person-mark,
+.space-host {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+span.person-mark {
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  color: color-mix(in srgb, var(--tone) 72%, var(--text));
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.space-host {
+  border-radius: 11px;
+  background: var(--surface-3);
+}
+.host-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.space-option .host-mark {
+  margin-right: -2px;
+  color: var(--muted);
+}
+.space-option:has(:checked) .host-mark {
+  color: var(--text);
+}
+.space-look {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.space-seen {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.space-seen .glyph {
+  color: var(--muted);
+}
+.space-seen:is(.everyone, .teams) .glyph {
+  color: var(--accent);
+}
+.space-seen.space-bad .glyph {
+  color: inherit;
+}
+.space-waiting,
+.space-as {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.space-waiting {
+  margin: 0 0 14px;
+}
+.space-waiting .glyph,
+.space-as .glyph {
+  color: var(--accent);
 }
 .space-table td small {
   display: block;
@@ -5161,14 +5550,16 @@ ol.guide-steps {
   white-space: nowrap;
 }
 .space-table .tick {
-  width: 34px;
-  padding-right: 8px;
+  width: 48px;
+  padding-right: 14px;
 }
 .space-table td.tick input {
   margin-top: 4px;
 }
+.space-table th.tick label {
+  display: flex;
+}
 .space-table .act {
-  padding-right: 0;
   text-align: right;
   white-space: nowrap;
 }
@@ -5177,13 +5568,26 @@ ol.guide-steps {
 }
 .space-table .with-more td {
   padding-bottom: 6px;
-  border-bottom: 0;
 }
 .space-table .more > td {
-  padding: 0 0 14px;
+  padding: 0 20px 16px 72px;
+  border-top: 0;
+}
+/* The buttons of a line stay behind what it says. */
+.space-table .act .button {
+  border-color: var(--border);
+}
+.space-table .act .button:hover {
+  border-color: var(--control-border);
 }
 .space-title {
+  color: var(--text);
   font-weight: 650;
+  text-decoration: none;
+}
+.space-title:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 .space input[type='checkbox'],
 .space input[type='radio'] {
@@ -5231,6 +5635,54 @@ ol.guide-steps {
   padding-top: 9px;
   font-weight: 600;
 }
+/* A form of several lines, or a part of the settings. */
+.space-panel {
+  padding: 8px 24px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.space-panel.space-field {
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+}
+.space-panel + .space-panel {
+  margin-top: 16px;
+}
+.space-panel.space-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+.space-danger > :first-child {
+  color: var(--danger);
+}
+/* Who sees the ticked lines: at rest under the table, then by night at the bottom of the screen. */
+.space-assign {
+  margin-top: 16px;
+  padding: 6px 24px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.space-assign .space-field {
+  grid-template-columns: auto minmax(0, 1fr);
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+.space-assign .space-who > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+.space-assign .space-teams {
+  flex: 1 0 100%;
+  order: 1;
+  padding-left: 0;
+}
+.space-assign .space-end {
+  margin-top: 8px;
+}
+.space-assign small {
+  flex: 1 0 100%;
+}
 /* A legend does not follow the grid of its fieldset: it is taken out of its usual place. */
 fieldset.space-field > legend {
   float: left;
@@ -5265,7 +5717,7 @@ fieldset.space-field > legend {
   font-size: 0.95rem;
 }
 .space .button {
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .space-inline {
   display: flex;
@@ -5293,7 +5745,7 @@ fieldset.space-field > legend {
   align-items: flex-start;
 }
 .space-option:has(small) input {
-  margin-top: 7px;
+  margin-top: 5px;
 }
 .space-teams {
   display: grid;
@@ -5352,14 +5804,19 @@ fieldset.space-field > legend {
   margin: 0 0 12px;
 }
 .space-facts {
-  margin: 0 0 26px;
+  margin: 0 0 20px;
+  padding: 4px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
 }
 .space-facts > div {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   gap: 4px 28px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 13px 0;
+}
+.space-facts > div + div {
+  border-top: 1px solid var(--border);
 }
 .space-facts dt {
   font-weight: 600;
@@ -5383,11 +5840,53 @@ fieldset.space-field > legend {
   /* On two lines rather than out of the screen, where nothing says that there are more. */
   .space-head .tabs {
     flex-wrap: wrap;
-    gap: 0 20px;
+    gap: 4px;
+    margin: 0 -6px;
+    padding-bottom: 14px;
     overflow: visible;
   }
   .space-head .tabs a {
-    padding: 9px 0;
+    padding: 7px 13px;
+    border-radius: 99px;
+  }
+  .space-id {
+    padding: 8px 0 16px;
+  }
+  .space-name {
+    font-size: 1.35rem;
+  }
+  .space-title-band {
+    padding-top: 14px;
+    padding-bottom: 26px;
+  }
+  .space-title-band h1 {
+    font-size: 1.8rem;
+  }
+  .space-top {
+    gap: 16px;
+  }
+  .space-top .icon.large {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    font-size: 1.15rem;
+  }
+  .space-list > li {
+    gap: 14px;
+    padding: 16px;
+  }
+  .space-panel,
+  .space-panel.space-field,
+  .space-assign,
+  .space-facts {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .space-assign .space-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .space .table-scroll {
+    overflow: hidden;
   }
   .space-field,
   .space-facts > div {
@@ -5426,26 +5925,48 @@ fieldset.space-field > legend {
   }
   .space-table tr {
     position: relative;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+  .space-table tbody tr:not(.more) {
+    border-top: 1px solid var(--border);
   }
   .space-table thead tr:not(:has(.tick)) {
     display: none;
   }
   .space-table thead tr {
-    padding: 0;
+    padding: 0 16px;
+    background: var(--surface-2);
   }
   .space-table tr:has(> td.tick) {
-    padding-left: 29px;
+    padding-left: 45px;
   }
-  .space-table td {
+  .space-table td,
+  .space-table :is(th, td):first-child {
     padding: 2px 0;
     border: 0;
   }
-  .space-table td.tick {
+  .space-table td.tick,
+  .space-table td.tick:first-child {
     position: absolute;
     top: 14px;
-    left: 0;
+    left: 16px;
+  }
+  .space-table .more > td {
+    padding: 0;
+  }
+  /* What a line says goes under its name, beside the picture. */
+  .space-table td:has(> .space-item) ~ td {
+    padding-left: 52px;
+  }
+  .space-table :is(.when, .who) {
+    white-space: normal;
+  }
+  .space-table .space-seen {
+    display: inline;
+  }
+  .space-table .space-seen .glyph {
+    margin-right: 6px;
+    vertical-align: -3px;
   }
   .space-table td[data-label]::before {
     content: attr(data-label);
@@ -5466,7 +5987,6 @@ fieldset.space-field > legend {
   }
   .space-table .with-more {
     padding-bottom: 4px;
-    border-bottom: 0;
   }
   .space-table .more {
     padding-top: 0;
@@ -5492,4 +6012,414 @@ fieldset.space-field > legend {
 .space-team-rule label {
   flex: 0 0 200px;
   overflow-wrap: anywhere;
+}
+.space-rights:has(input[name='ids']:checked) .space-assign {
+  background: #14152b;
+  box-shadow: 0 18px 50px rgba(14, 16, 32, 0.34);
+}
+@media (min-width: 761px) and (min-height: 700px) {
+  .space-rights:has(input[name='ids']:checked) .space-assign {
+    position: sticky;
+    bottom: 16px;
+    z-index: 5;
+  }
+}
+
+/* What a space is, for a visitor: the same catalog, looked at by three people. */
+.space-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 32px 64px;
+  align-items: center;
+  padding-top: 52px;
+  padding-bottom: 76px;
+}
+.space-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4.4vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.space-hero-lead {
+  max-width: 54ch;
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 1.14rem;
+}
+.space-hero .page-action {
+  margin-top: 30px;
+}
+.space-hero .page-action p {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--muted);
+}
+.eyes {
+  display: flex;
+  flex-direction: column;
+  min-height: 540px;
+  padding: 20px 22px 18px;
+  border: 1px solid rgba(154, 145, 255, 0.28);
+  border-radius: 22px;
+  background: rgba(19, 21, 38, 0.86);
+  box-shadow: 0 18px 44px -6px rgba(6, 7, 16, 0.5);
+}
+.eyes-top {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+.eyes-top .space-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+}
+.eyes-top .space-mark::after {
+  border-color: #131526;
+}
+.eyes-top p {
+  margin: 0;
+  line-height: 1.3;
+}
+.eyes-top b {
+  display: block;
+  font-size: 1.05rem;
+}
+.eyes small {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.eyes fieldset {
+  margin: 18px 0 8px;
+  padding: 0;
+  border: 0;
+}
+.eyes legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.eyes-who {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.eyes-who label {
+  position: relative;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+.eyes-who input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.eyes-who span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+.eyes-who input:hover + span {
+  color: var(--text);
+}
+.eyes-who input:checked + span {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.eyes-who input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.eyes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eyes-skill {
+  display: grid;
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.eyes-skill > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 13px;
+  align-items: center;
+  min-height: 0;
+  padding: 8px 0;
+  overflow: hidden;
+  font-weight: 600;
+}
+.eyes-skill .icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+}
+.eyes-skill small {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 400;
+}
+.eyes:has([value='support']:checked) .eyes-skill:not(.support),
+.eyes:has([value='finance']:checked) .eyes-skill:not(.finance) {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+.eyes:has([value='support']:checked) .eyes-skill:not(.support) > div,
+.eyes:has([value='finance']:checked) .eyes-skill:not(.finance) > div {
+  padding: 0;
+}
+/* Only an administrator is told who sees each of them. */
+.eyes:not(:has([value='admin']:checked)) :is(.eyes-skill small, .eyes-foot.all),
+.eyes:has([value='admin']:checked) .eyes-foot.others {
+  display: none;
+}
+.eyes-foot {
+  margin: auto 0 0;
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eyes-skill {
+    transition:
+      grid-template-rows 0.28s ease,
+      opacity 0.2s ease,
+      visibility 0.28s;
+  }
+  .eyes-skill > div {
+    transition: padding 0.28s ease;
+  }
+}
+
+.space-story {
+  padding-top: 60px;
+  padding-bottom: 80px;
+}
+.space-story > h2 {
+  margin: 0 0 30px;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.space-story > * + h2 {
+  margin: 72px 0 16px;
+}
+.space-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px 72px;
+  align-items: center;
+  margin-top: 72px;
+}
+.space-rule h2 {
+  margin: 0 0 10px;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.space-rule p {
+  margin: 0;
+  color: var(--muted);
+}
+.space-rule ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.space-rule li {
+  padding: 13px 0;
+}
+.space-rule li + li {
+  border-top: 1px solid var(--border);
+}
+.space-rule :is(b, span) {
+  display: block;
+}
+.space-rule span {
+  color: var(--muted);
+}
+/* Four steps on one line, as the nodes of the sign of Agenteca. */
+.space-path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.space-path li {
+  position: relative;
+  padding-top: 64px;
+  counter-increment: step;
+}
+.space-path li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #0e1020;
+  box-shadow:
+    0 0 0 2px #9389ff,
+    0 0 0 8px var(--bg);
+  color: #ffffff;
+  font-weight: 700;
+  content: counter(step);
+}
+.space-path li:last-child::before {
+  background: #ff9a7e;
+  box-shadow:
+    0 0 0 2px #ff9a7e,
+    0 0 0 8px var(--bg);
+  color: #0e1020;
+}
+.space-path li:not(:last-child)::after {
+  position: absolute;
+  top: 20px;
+  right: -32px;
+  left: 42px;
+  height: 2px;
+  background: #9389ff;
+  content: '';
+}
+.space-path h3 {
+  margin: 0 0 6px;
+  font-size: 1.12rem;
+}
+.space-path p {
+  margin: 0;
+  color: var(--muted);
+}
+.space-treatment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.space-treatment > div {
+  padding: 4px 32px;
+  border-left: 1px solid var(--border);
+}
+.space-treatment > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.space-treatment dt {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+.space-treatment .glyph {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.space-treatment dd {
+  margin: 0;
+  color: var(--muted);
+}
+.space-invited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  align-items: baseline;
+  margin-top: 72px;
+  padding: 24px 28px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+}
+.space-invited h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.space-invited p {
+  margin: 0;
+}
+@media (max-width: 980px) {
+  .space-rule {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .space-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 28px;
+    padding-bottom: 48px;
+  }
+  .space-path {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .space-path li {
+    padding: 8px 0 32px 66px;
+  }
+  .space-path li:not(:last-child)::after {
+    top: 42px;
+    right: auto;
+    bottom: 0;
+    left: 20px;
+    width: 2px;
+    height: auto;
+  }
+  .space-treatment {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .space-treatment > div {
+    padding: 0;
+    border-left: 0;
+  }
+}
+@media (max-width: 620px) {
+  .eyes {
+    min-height: 0;
+    padding: 16px;
+  }
+  .eyes-who span {
+    padding: 4px 8px;
+  }
+  /* Who sees it goes under the name, for want of room beside it. */
+  .eyes-skill > div {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 13px;
+  }
+  .eyes-skill .icon {
+    grid-row: span 2;
+  }
+  .eyes:not(:has([value='admin']:checked)) .eyes-skill .icon {
+    grid-row: auto;
+  }
+  .space-story {
+    padding-top: 44px;
+  }
+  .space-story > * + h2,
+  .space-rule,
+  .space-invited {
+    margin-top: 52px;
+  }
 }

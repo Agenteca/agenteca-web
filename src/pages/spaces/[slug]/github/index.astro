@@ -137,7 +137,7 @@ const requested = query.get('done') === 'requested';
         )}
         {account && complete && <p>{t('All the repositories that you administer in {0} are already linked.', [account.login])}</p>}
         {account && !complete && (
-          <form method="post" action={`${here}?account=${account.installation}`}>
+          <form method="post" action={`${here}?account=${account.installation}`} class="space-panel">
             <input type="hidden" name="installation" value={account.installation} />
             <fieldset class:list={['space-field', { 'space-which': !account.linked }]}>
               <legend>{t('Which repositories of {0}?', [account.login])}</legend>

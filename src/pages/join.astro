@@ -1,4 +1,5 @@
 ---
+import SpaceMark from '../components/SpaceMark.astro';
 import Base from '../layouts/Base.astro';
 import { ApiError, spacesApi } from '../lib/api';
 import { signInHref, siteUrl } from '../lib/session';
@@ -55,16 +56,19 @@ const offer =
     : undefined;
 ---
 
-<Base title={t('Join a private space')}>
+<Base title={t('Join a private space')} current="spaces">
+  <section class="wrap space-title-band" slot="band" aria-labelledby="join-title">
+    {offer && <SpaceMark name={offer.space} />}
+    <div>
+      <h1 id="join-title">{offer ? t('Join the space “{0}”', [offer.space]) : t('Join a private space')}</h1>
+      {offer && <p>{offer.invitedBy ? t('{0} invites you to see the extensions of the company.', [offer.invitedBy]) : t('You are invited to see the extensions of the company.')}</p>}
+    </div>
+  </section>
   <div class="wrap space">
-    <h1>{offer ? t('Join the space “{0}”', [offer.space]) : t('Join a private space')}</h1>
     {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
     {
       offer ? (
         <>
-          <p class="space-lead">
-            {offer.invitedBy ? t('{0} invites you to see the extensions of the company.', [offer.invitedBy]) : t('You are invited to see the extensions of the company.')}
-          </p>
           <p>
             {offer.reserved && t('This invitation is reserved for one GitHub account: sign in with that one.')} {t('The people of the space see your GitHub name and picture.')} <a href="/privacy">{t('Privacy')}</a>
           </p>
@@ -83,7 +87,7 @@ const offer =
           </form>
         </>
       ) : (
-        <form method="post" data-invitation>
+        <form method="post" class="space-panel" data-invitation>
           <div class="space-field">
             <label for="invitation">{t('Invitation link')}</label>
             <div>
