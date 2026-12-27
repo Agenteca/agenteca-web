@@ -5288,6 +5288,37 @@ fieldset.space-field > legend {
 .space-option input {
   flex: none;
 }
+.space-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 20px;
+}
+.space-teams .space-option {
+  overflow-wrap: anywhere;
+}
+/* Under the choice "only the teams", and only once it is made. */
+.space-who .space-teams {
+  padding-left: 27px;
+}
+.space-who:not(:has([value='teams']:checked)) .space-teams {
+  display: none;
+}
+.space-facts .space-who {
+  display: block;
+  padding: 6px 0 12px;
+  border-bottom: 0;
+}
+/* Already said by the line it is in. */
+.space-facts .space-who > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.space-who .button {
+  margin-top: 8px;
+}
 .space-help {
   margin-top: 8px;
 }
@@ -5335,6 +5366,15 @@ fieldset.space-field > legend {
   margin: 0 0 14px;
 }
 @media (max-width: 760px) {
+  /* On two lines rather than out of the screen, where nothing says that there are more. */
+  .space-head .tabs {
+    flex-wrap: wrap;
+    gap: 0 20px;
+    overflow: visible;
+  }
+  .space-head .tabs a {
+    padding: 9px 0;
+  }
   .space-field,
   .space-facts > div {
     grid-template-columns: minmax(0, 1fr);

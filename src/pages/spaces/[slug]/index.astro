@@ -1,30 +1,38 @@
 ---
+import WhoSees from '../../../components/WhoSees.astro';
 import Layout from '../../../layouts/Space.astro';
-import { ApiError, type SpaceExtension, spacesApi } from '../../../lib/api';
+import { ApiError, type SpaceAudienceChoice, type SpaceExtension, spacesApi, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, timeAgo } from '../../../lib/format';
-import { openSpace, spaceRefusal } from '../../../lib/spaces';
+import { audienceIn, audienceTyped, openSpace, spaceRefusal, whoSees } from '../../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
 const opened = await openSpace(Astro);
 if (opened instanceof Response) return opened;
 const { space, token } = opened;
-const admin = space.role === 'admin';
 const here = `/spaces/${space.slug}`;
 const params = Astro.url.searchParams;
+/** An administrator looks at the catalog as someone else sees it: nothing can be changed there. */
+const as = space.role === 'admin' && /^[1-9]\d{0,14}$/.test(params.get('as') ?? '') ? Number(params.get('as')) : undefined;
+const admin = space.role === 'admin' && as === undefined;
 const q = (params.get('q') ?? '').trim().slice(0, 200);
 
 let problem: string | undefined;
+/** What was ticked, given back after a refusal. */
+let ids: number[] = [];
+let choice: SpaceAudienceChoice | undefined;
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
-  const ids = form.getAll('ids').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
-  const action = form.get('action');
-  if (action === 'show' || action === 'hide') {
+  choice = audienceTyped(form);
+  ids = form.getAll('ids').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  if (form.get('action') === 'show') {
+    const audience = audienceIn(form);
     if (ids.length === 0) problem = t('Tick at least one extension.');
+    else if (!audience) problem = t('Choose who sees them: the administrators, everyone, or at least one team.');
     else
       try {
-        const { blocked } = await spacesApi.show(token, space.slug, ids.slice(0, 5000), action === 'show');
-        const done = blocked === 0 ? action : blocked < ids.length ? 'show-some' : 'blocked';
+        const { blocked } = await spacesApi.show(token, space.slug, ids.slice(0, 5000), audience);
+        const done = blocked === 0 ? audience.who : blocked < ids.length ? `${audience.who}-some` : 'blocked';
         return Astro.redirect(`${here}?${new URLSearchParams({ ...(q ? { q } : {}), done })}`, 303);
       } catch (e) {
         problem = spaceRefusal(e, i18n);
@@ -33,9 +41,11 @@ if (Astro.request.method === 'POST') {
   }
 }
 const notices: Record<string, string> = {
-  show: t('Everyone in the space can now see them.'),
-  'show-some': t('Everyone in the space can now see them, except those that the security check blocks.'),
-  hide: t('Only the administrators of the space see them now.'),
+  everyone: t('Everyone in the space can now see them.'),
+  'everyone-some': t('Everyone in the space can now see them, except those that the security check blocks.'),
+  teams: t('The chosen teams can now see them.'),
+  'teams-some': t('The chosen teams can now see them, except those that the security check blocks.'),
+  admins: t('Only the administrators of the space see them now.'),
   joined: t('Welcome! You are now in this space.'),
 };
 const notice = notices[params.get('done') ?? ''];
@@ -44,11 +54,19 @@ if (params.get('done') === 'blocked')
 
 let all: SpaceExtension[] = [];
 let linked = 0;
+let teams: SpaceTeam[] = [];
+let person: string | undefined;
 let failure: string | undefined;
 try {
-  all = (await spacesApi.extensions(token, space.slug)).items;
-  if (admin && all.length === 0) linked = (await spacesApi.sources(token, space.slug)).items.length;
+  all = (await spacesApi.extensions(token, space.slug, as)).items;
+  if (as !== undefined) {
+    const one = (await spacesApi.members(token, space.slug)).items.find((m) => m.userId === as);
+    person = one?.name ?? one?.login ?? '—';
+  } else if (admin && all.length === 0) linked = (await spacesApi.sources(token, space.slug)).items.length;
+  else if (admin) teams = (await spacesApi.teams(token, space.slug)).items;
 } catch (e) {
+  // This person has just left the space.
+  if (as !== undefined && e instanceof ApiError && e.status === 404) return Astro.redirect(`${here}/people`, 303);
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
 }
@@ -58,17 +76,28 @@ const items = all.filter((e) => {
   const text = plain(`${e.name} ${e.description ?? ''} ${e.repository.path} ${e.folder}`);
   return words.every((w) => text.includes(w));
 });
-const waiting = all.filter((e) => !e.shown && e.scan !== 'blocked').length;
+const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'blocked').length;
 ---
 
 <Layout space={space} title={t('Catalog')} lead={t('These extensions come from the git repositories of the company. Only the people of the space see them.')} current="catalog">
   {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {
+    person && (
+      <div class="notice">
+        <p>
+          {t('This is what {0} sees in the catalog.', [person])} <a href={`${here}/people`}>{t('Back to the people')}</a>
+        </p>
+      </div>
+    )
+  }
   {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
   {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
   {
     !failure && all.length === 0 && (
       <div class="empty">
-        {!admin ? (
+        {as !== undefined ? (
+          <p>{t('Nothing is shown to this person yet.')}</p>
+        ) : !admin ? (
           <p>{t('Nothing is shown here yet. The administrators of the space choose what appears.')}</p>
         ) : linked === 0 ? (
           <>
@@ -90,18 +119,19 @@ const waiting = all.filter((e) => !e.shown && e.scan !== 'blocked').length;
   }
   {
     admin && waiting > 0 && (
-      <p class="notice">{plural(waiting, '{0} extension is only visible to the administrators. Tick it to show it to everyone in the space.|{0} extensions are only visible to the administrators. Tick those to show to everyone in the space.')}</p>
+      <p class="notice">{plural(waiting, '{0} extension is only visible to the administrators. Tick it, then choose who sees it.|{0} extensions are only visible to the administrators. Tick them, then choose who sees them.')}</p>
     )
   }
   {
     (all.length > 8 || q) && (
       <form class="space-search" method="get" role="search">
+        {as !== undefined && <input type="hidden" name="as" value={as} />}
         <input type="search" name="q" value={q} maxlength="200" placeholder={t('Search in this space')} aria-label={t('Search in this space')} />
         <button class="button secondary" type="submit">{t('Search')}</button>
       </form>
     )
   }
-  {q && items.length === 0 && all.length > 0 && <p>{t('No extension of this space matches “{0}”.', [q])} <a href={here}>{t('See them all')}</a></p>}
+  {q && items.length === 0 && all.length > 0 && <p>{t('No extension of this space matches “{0}”.', [q])} <a href={as === undefined ? here : `${here}?as=${as}`}>{t('See them all')}</a></p>}
   {
     items.length > 0 && (
       <form method="post">
@@ -128,7 +158,7 @@ const waiting = all.filter((e) => !e.shown && e.scan !== 'blocked').length;
                 <tr>
                   {admin && (
                     <td class="tick">
-                      <input type="checkbox" name="ids" value={e.id} aria-label={t('Choose {0}', [e.name])} />
+                      <input type="checkbox" name="ids" value={e.id} checked={ids.includes(e.id)} aria-label={t('Choose {0}', [e.name])} />
                     </td>
                   )}
                   <td>
@@ -149,7 +179,7 @@ const waiting = all.filter((e) => !e.shown && e.scan !== 'blocked').length;
                         </>
                       ) : (
                         <>
-                          {e.shown ? t('Everyone in the space') : t('Only the administrators')}
+                          {e.audience && whoSees(e.audience, i18n)}
                           {e.scan === 'warnings' && <small>{t('Points to check')}</small>}
                         </>
                       )}
@@ -161,11 +191,13 @@ const waiting = all.filter((e) => !e.shown && e.scan !== 'blocked').length;
           </table>
         </div>
         {admin && (
-          <div class="space-end">
-            <button class="button" type="submit" name="action" value="show">{t('Show to everyone')}</button>
-            <button class="button secondary" type="submit" name="action" value="hide">{t('Hide')}</button>
-            <span class="muted">{t('Applies to the ticked extensions.')}</span>
-          </div>
+          <>
+            <WhoSees legend={t('Who sees the ticked extensions?')} slug={space.slug} teams={teams} value={choice} />
+            <div class="space-end">
+              <button class="button" type="submit" name="action" value="show">{t('Save this choice')}</button>
+              <span class="muted">{t('It replaces the choice made before for these extensions. The administrators always see everything.')}</span>
+            </div>
+          </>
         )}
       </form>
     )

@@ -1,5 +1,12 @@
 import type { AstroGlobal } from 'astro';
-import { ApiError, type HostKind, type Space, spacesApi } from './api';
+import {
+  ApiError,
+  type HostKind,
+  type Space,
+  type SpaceAudience,
+  type SpaceAudienceChoice,
+  spacesApi,
+} from './api';
 import { refusalSentence } from './format';
 import type { I18n } from './i18n';
 import { signInHref } from './session';
@@ -21,6 +28,31 @@ export async function openSpace(
     return astro.redirect('/spaces', 303);
   }
 }
+
+/** What was chosen in `WhoSees.astro`; nothing when the choice is not finished. */
+export function audienceIn(form: FormData): SpaceAudienceChoice | undefined {
+  const who = form.get('who');
+  if (who === 'admins' || who === 'everyone') return { who, teams: [] };
+  const teams = form
+    .getAll('teams')
+    .map(Number)
+    .filter((n) => Number.isSafeInteger(n) && n > 0);
+  return who === 'teams' && teams.length > 0 ? { who, teams } : undefined;
+}
+/** What was ticked in it, finished or not: given back after a refusal. */
+export function audienceTyped(form: FormData): SpaceAudienceChoice | undefined {
+  return audienceIn(form) ?? (form.get('who') === 'teams' ? { who: 'teams', teams: [] } : undefined);
+}
+export const choiceOf = ({ who, teams }: SpaceAudience): SpaceAudienceChoice => ({
+  who,
+  teams: teams.map((team) => team.id),
+});
+export const whoSees = ({ who, teams }: SpaceAudience, { t }: I18n): string =>
+  who === 'everyone'
+    ? t('Everyone in the space')
+    : who === 'admins'
+      ? t('Only the administrators')
+      : teams.map((team) => team.name).join(', ');
 
 /** Whether a sentence is about the reading key: the only thing to do is then to replace it. */
 export const isKeyProblem = (code: string | null): boolean => code !== null && code.startsWith('KEY_');
@@ -93,6 +125,18 @@ export function spaceRefusal(error: unknown, i18n: I18n): string {
       return t('This is the only administrator of the space: name another one first.');
     case 'INVITATION_INVALID':
       return t('This invitation has expired, was already used or was withdrawn. Ask for a new one.');
+    case 'INVITATION_FOR_ANOTHER':
+      return t(
+        'This invitation is for another GitHub account than yours. Sign in with the right one, or ask for a new invitation.',
+      );
+    case 'LOGIN_REQUIRED':
+      return t('To invite an administrator, write the GitHub account of this person.');
+    case 'TEAM_EXISTS':
+      return t('The space already has a team with this name.');
+    case 'TEAM_NOT_FOUND':
+      return t('One of these teams no longer exists: someone else may have just deleted it.');
+    case 'TOO_MANY_TEAMS':
+      return t('This space cannot have more teams.');
     case 'VALIDATION':
       return t('Something is missing or was not copied well. Check what you typed.');
     case 'NOT_FOUND':

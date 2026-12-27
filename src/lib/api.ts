@@ -609,11 +609,33 @@ export type HostKind = 'gitlab' | 'bitbucket' | 'bitbucket-server';
 export const HOST_KINDS: HostKind[] = ['gitlab', 'bitbucket', 'bitbucket-server'];
 export type SpaceRole = 'admin' | 'member';
 
+export interface SpaceTeamRef {
+  id: number;
+  name: string;
+}
+export interface SpaceTeam extends SpaceTeamRef {
+  memberCount: number;
+  /** Shown to this team in particular, besides what everyone sees. */
+  extensionCount: number;
+}
+/** The administrators see everything; `teams`: the people of these teams too. */
+export interface SpaceAudience {
+  who: 'admins' | 'teams' | 'everyone';
+  teams: SpaceTeamRef[];
+}
+export interface SpaceAudienceChoice {
+  who: SpaceAudience['who'];
+  /** Empty unless `who` is `teams`. */
+  teams: number[];
+}
+
 export interface Space {
   slug: string;
   name: string;
   /** Role of the person signed in. */
   role: SpaceRole;
+  /** Teams of the person signed in. */
+  teams: SpaceTeamRef[];
   extensionCount: number;
   memberCount: number;
   createdAt: string;
@@ -627,7 +649,8 @@ export interface SpaceSource {
   /** Null when the host does not say what the key allows. */
   keyCanWrite: boolean | null;
   keyExpiresAt: string | null;
-  showNew: boolean;
+  /** Who sees at once the extensions found from now on. */
+  newAudience: SpaceAudience;
   reading: boolean;
   problem: string | null;
   truncated: boolean;
@@ -653,7 +676,8 @@ export interface SpaceExtension {
   nativePlugin: boolean;
   contents: ContentCounts;
   scan: 'clean' | 'warnings' | 'blocked';
-  shown: boolean;
+  /** Told to the administrators only. */
+  audience: SpaceAudience | null;
   repository: { path: string; url: string };
   folder: string;
   url: string;
@@ -673,12 +697,17 @@ export interface SpaceMember extends Owner {
   userId: number;
   role: SpaceRole;
   joinedAt: string;
+  /** Told to the administrators only. */
+  teams: SpaceTeamRef[] | null;
 }
 
 export interface SpaceInvitation {
   id: number;
   role: SpaceRole;
   note: string | null;
+  /** The only GitHub account that can use it. */
+  login: string | null;
+  teams: SpaceTeamRef[];
   invitedBy: string | null;
   createdAt: string;
   expiresAt: string;
@@ -696,8 +725,9 @@ export const spacesApi = {
     call(inSpace(slug), { method: 'PATCH', token, body: { name } }),
   remove: (token: string, slug: string): Promise<unknown> => call(inSpace(slug), { method: 'DELETE', token }),
 
-  extensions: (token: string, slug: string): Promise<{ items: SpaceExtension[] }> =>
-    call(inSpace(slug, '/extensions'), { token }),
+  /** `as`: what this person sees (for the administrators). */
+  extensions: (token: string, slug: string, as?: number): Promise<{ items: SpaceExtension[] }> =>
+    call(inSpace(slug, `/extensions${as === undefined ? '' : `?as=${as}`}`), { token }),
   extension: (token: string, slug: string, id: number): Promise<SpaceExtensionDetail> =>
     call(inSpace(slug, `/extensions/${id}`), { token }),
   /** `blocked`: among them, those that stay hidden because the security check blocks them. */
@@ -705,9 +735,9 @@ export const spacesApi = {
     token: string,
     slug: string,
     ids: number[],
-    shown: boolean,
+    audience: SpaceAudienceChoice,
   ): Promise<{ changed: number; blocked: number }> =>
-    call(inSpace(slug, '/extensions'), { method: 'PATCH', token, body: { ids, shown } }),
+    call(inSpace(slug, '/extensions'), { method: 'PATCH', token, body: { ids, audience } }),
 
   sources: (token: string, slug: string): Promise<{ items: SpaceSource[] }> =>
     call(inSpace(slug, '/sources'), { token }),
@@ -715,14 +745,14 @@ export const spacesApi = {
   link: (
     token: string,
     slug: string,
-    body: { kind: HostKind; address: string; key: string; showNew: boolean },
+    body: { kind: HostKind; address: string; key: string; newAudience: SpaceAudienceChoice },
   ): Promise<SpaceSource> =>
     call(inSpace(slug, '/sources'), { method: 'POST', token, body, timeoutMs: 120_000 }),
   changeSource: (
     token: string,
     slug: string,
     id: number,
-    body: { key?: string; showNew?: boolean },
+    body: { key?: string; newAudience?: SpaceAudienceChoice },
   ): Promise<SpaceSource> =>
     call(inSpace(slug, `/sources/${id}`), { method: 'PATCH', token, body, timeoutMs: 120_000 }),
   readSource: (token: string, slug: string, id: number): Promise<SpaceSource> =>
@@ -737,12 +767,25 @@ export const spacesApi = {
   removeMember: (token: string, slug: string, userId: number): Promise<unknown> =>
     call(inSpace(slug, `/members/${userId}`), { method: 'DELETE', token }),
 
+  teams: (token: string, slug: string): Promise<{ items: SpaceTeam[] }> =>
+    call(inSpace(slug, '/teams'), { token }),
+  createTeam: (token: string, slug: string, name: string): Promise<SpaceTeam> =>
+    call(inSpace(slug, '/teams'), { method: 'POST', token, body: { name } }),
+  changeTeam: (
+    token: string,
+    slug: string,
+    id: number,
+    body: { name?: string; add?: number[]; remove?: number[] },
+  ): Promise<SpaceTeam> => call(inSpace(slug, `/teams/${id}`), { method: 'PATCH', token, body }),
+  deleteTeam: (token: string, slug: string, id: number): Promise<unknown> =>
+    call(inSpace(slug, `/teams/${id}`), { method: 'DELETE', token }),
+
   invitations: (token: string, slug: string): Promise<{ items: SpaceInvitation[] }> =>
     call(inSpace(slug, '/invitations'), { token }),
   invite: (
     token: string,
     slug: string,
-    body: { role: SpaceRole; note?: string },
+    body: { role: SpaceRole; note?: string; login?: string; teams?: number[] },
   ): Promise<SpaceInvitation & { token: string }> =>
     call(inSpace(slug, '/invitations'), { method: 'POST', token, body }),
   withdraw: (token: string, slug: string, id: number): Promise<unknown> =>
@@ -750,8 +793,9 @@ export const spacesApi = {
   /** What an invitation is for: no need to be signed in to see it. */
   lookAtInvitation: (
     invitation: string,
-  ): Promise<Pick<SpaceInvitation, 'invitedBy' | 'role' | 'expiresAt'> & { space: string }> =>
-    call('/api/v1/space-invitations/look', { method: 'POST', body: { token: invitation } }),
+  ): Promise<
+    Pick<SpaceInvitation, 'invitedBy' | 'role' | 'expiresAt'> & { space: string; reserved: boolean }
+  > => call('/api/v1/space-invitations/look', { method: 'POST', body: { token: invitation } }),
   join: (token: string, invitation: string): Promise<Space> =>
     call('/api/v1/space-invitations/accept', { method: 'POST', token, body: { token: invitation } }),
 };

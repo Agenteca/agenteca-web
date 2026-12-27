@@ -592,7 +592,7 @@ describe('search engines', () => {
     expect(tool.title).toBe('Compétences et extensions pour Claude Code — Agenteca');
     expect(rel(tool, '.tool-picker a[href*="tool=codex"]')).toEqual([null]);
     const tag = (await page('/?tag=development&lang=fr')).doc;
-    expect(tag.title).toMatch(/ : compétences et extensions pour assistants IA — Agenteca$/);
+    expect(tag.title).toMatch(/\s: compétences et extensions pour assistants IA — Agenteca$/);
     expect(rel(tag, '.tool-picker a[href*="tool=codex"]')).toEqual(['nofollow']);
   });
 

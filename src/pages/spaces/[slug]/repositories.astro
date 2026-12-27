@@ -1,8 +1,9 @@
 ---
+import WhoSees from '../../../components/WhoSees.astro';
 import Layout from '../../../layouts/Space.astro';
-import { ApiError, HOST_KINDS, type HostKind, spacesApi, type SpaceSource } from '../../../lib/api';
+import { ApiError, HOST_KINDS, type HostKind, type SpaceAudienceChoice, spacesApi, type SpaceSource, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, formatDate, timeAgo } from '../../../lib/format';
-import { hostName, isKeyProblem, openSpace, problemSentence, spaceRefusal } from '../../../lib/spaces';
+import { audienceIn, audienceTyped, choiceOf, hostName, isKeyProblem, openSpace, problemSentence, spaceRefusal } from '../../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -14,7 +15,7 @@ const here = `/spaces/${space.slug}/repositories`;
 
 let problem: string | undefined;
 /** What was typed to link repositories, given back after a refusal. Never the key. */
-let typed: { kind: HostKind; address: string; showNew: boolean } | undefined;
+let typed: { kind: HostKind; address: string; newAudience?: SpaceAudienceChoice } | undefined;
 /** The linked repositories whose new key was refused. */
 let refusedKey: number | undefined;
 if (Astro.request.method === 'POST') {
@@ -22,20 +23,25 @@ if (Astro.request.method === 'POST') {
   const text = (name: string) => String(form.get(name) ?? '').trim();
   const id = Number(form.get('id'));
   const action = text('action');
-  const showNew = form.get('showNew') === 'yes';
+  const chosen = audienceIn(form);
   try {
     if (action === 'link') {
       const kind = HOST_KINDS.find((k) => k === form.get('kind')) ?? 'gitlab';
-      typed = { kind, address: text('address'), showNew };
-      await spacesApi.link(token, space.slug, { ...typed, key: text('key') });
+      typed = { kind, address: text('address'), newAudience: audienceTyped(form) };
+      if (chosen) await spacesApi.link(token, space.slug, { kind, address: typed.address, key: text('key'), newAudience: chosen });
+      else problem = t('Choose who sees them: the administrators, everyone, or at least one team.');
     } else if (action === 'read') await spacesApi.readSource(token, space.slug, id);
     else if (action === 'key') {
       refusedKey = id;
       await spacesApi.changeSource(token, space.slug, id, { key: text('key') });
-    } else if (action === 'share') await spacesApi.changeSource(token, space.slug, id, { showNew });
-    else if (action === 'unlink') await spacesApi.unlink(token, space.slug, id);
+    } else if (action === 'share') {
+      if (chosen) await spacesApi.changeSource(token, space.slug, id, { newAudience: chosen });
+      else problem = t('Choose who sees them: the administrators, everyone, or at least one team.');
+    }
+    if (action === 'unlink') await spacesApi.unlink(token, space.slug, id);
     // Back to the top: the browser would otherwise keep the `#link` of the form.
-    return Astro.redirect(`${here}?done=${encodeURIComponent(action)}#content`, 303);
+    if (!problem) return Astro.redirect(`${here}?done=${encodeURIComponent(action)}#content`, 303);
+    Astro.response.status = 400;
   } catch (e) {
     problem = spaceRefusal(e, i18n);
     Astro.response.status = e instanceof ApiError ? e.status : 500;
@@ -51,9 +57,11 @@ const notices: Record<string, string> = {
 const notice = problem ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
 
 let items: SpaceSource[] = [];
+let teams: SpaceTeam[] = [];
 let failure: string | undefined;
 try {
   items = (await spacesApi.sources(token, space.slug)).items;
+  teams = (await spacesApi.teams(token, space.slug)).items;
 } catch (e) {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
@@ -71,7 +79,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.keyExpiresAt) - Date.now()) / DAY) : undefined);
 ---
 
-<Layout space={space} title={t('Git repositories of the company')} lead={t('Agenteca reads your repositories and shows what they contain. Your teams keep working in them as before.')} current="repositories">
+<Layout space={space} title={t('Git repositories of the company')} lead={t('Agenteca reads your repositories and shows what they contain. Nothing changes for the people who work in them.')} current="repositories">
   {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
   {problem && !typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
   {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
@@ -151,18 +159,11 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
                               </small>
                             </div>
                           </form>
-                          <form method="post" action={here} class="space-field">
-                            <label for={`share-${s.id}`}>{t('Who sees the next extensions found?')}</label>
-                            <div>
-                              <input type="hidden" name="id" value={s.id} />
-                              <span class="space-inline">
-                                <select id={`share-${s.id}`} name="showNew">
-                                  <option value="no" selected={!s.showNew}>{t('Nobody for now, I will choose afterwards')}</option>
-                                  <option value="yes" selected={s.showNew}>{t('Everyone in the space')}</option>
-                                </select>
-                                <button class="button secondary" type="submit" name="action" value="share">{t('Save')}</button>
-                              </span>
-                            </div>
+                          <form method="post" action={here}>
+                            <input type="hidden" name="id" value={s.id} />
+                            <WhoSees legend={t('Who sees the next extensions found?')} slug={space.slug} teams={teams} value={choiceOf(s.newAudience)}>
+                              <button class="button secondary" type="submit" name="action" value="share">{t('Save this choice')}</button>
+                            </WhoSees>
                           </form>
                           <form method="post" action={here} class="space-field">
                             <span>{t('Unlink')}</span>
@@ -223,15 +224,7 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
         </details>
       </div>
     </div>
-    <div class="space-field">
-      <label for="showNew">{t('Who can see these extensions?')}</label>
-      <div>
-        <select id="showNew" name="showNew">
-          <option value="no" selected={!typed?.showNew}>{t('Nobody for now, I will choose afterwards')}</option>
-          <option value="yes" selected={typed?.showNew}>{t('Everyone in the space')}</option>
-        </select>
-      </div>
-    </div>
+    <WhoSees legend={t('Who can see these extensions?')} slug={space.slug} teams={teams} value={typed?.newAudience ?? { who: 'admins', teams: [] }} />
     <div class="space-end">
       <button class="button" type="submit" name="action" value="link">{t('Read these repositories')}</button>
       <span class="muted">{t('Agenteca copies them only for the time of the reading. It keeps the names, the descriptions and the result of the security check, never the text of your files. The key is kept encrypted.')}</span>
@@ -242,10 +235,13 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
 <script>
   /** While repositories are read, the table follows, without touching the form below it. */
   const linked = document.querySelector<HTMLElement>('#linked');
+  // A choice being made there is not undone by the page.
+  let touched = false;
+  linked?.addEventListener('input', () => (touched = true));
   const follow = async () => {
     if (!linked || !linked.hasAttribute('data-reading')) return;
     // Someone is typing a new key there: not under their fingers.
-    const busy = linked.contains(document.activeElement) && document.activeElement?.matches('input, select');
+    const busy = touched || linked.contains(document.activeElement) && document.activeElement?.matches('input');
     if (!busy && !document.hidden)
       try {
         const answer = await fetch(location.pathname);

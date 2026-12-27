@@ -66,7 +66,7 @@ const offer =
             {offer.invitedBy ? t('{0} invites you to see the extensions of the company.', [offer.invitedBy]) : t('You are invited to see the extensions of the company.')}
           </p>
           <p>
-            {t('The people of the space see your GitHub name and picture.')} <a href="/privacy">{t('Privacy')}</a>
+            {offer.reserved && t('This invitation is reserved for one GitHub account: sign in with that one.')} {t('The people of the space see your GitHub name and picture.')} <a href="/privacy">{t('Privacy')}</a>
           </p>
           <form method="post" class="space-end">
             {user ? (

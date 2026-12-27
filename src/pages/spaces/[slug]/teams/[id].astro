@@ -1,0 +1,157 @@
+---
+import Layout from '../../../../layouts/Space.astro';
+import { ApiError, type SpaceExtension, type SpaceMember, spacesApi, type SpaceTeam } from '../../../../lib/api';
+import { openSpace, spaceRefusal } from '../../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+if (space.role !== 'admin') return Astro.redirect(`/spaces/${space.slug}`, 303);
+const id = Number(Astro.params.id);
+if (!Number.isSafeInteger(id) || id < 1) return Astro.rewrite('/404');
+const back = `/spaces/${space.slug}/teams`;
+const here = `${back}/${id}`;
+
+let problem: string | undefined;
+let name: string | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const numbers = (field: string) => form.getAll(field).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  try {
+    if (action === 'people') {
+      // Only what this person changed: someone else may have changed the team since the page was opened.
+      const [now, before] = [numbers('people'), numbers('before')];
+      await spacesApi.changeTeam(token, space.slug, id, {
+        add: now.filter((n) => !before.includes(n)),
+        remove: before.filter((n) => !now.includes(n)),
+      });
+      return Astro.redirect(`${here}?done=people`, 303);
+    }
+    if (action === 'rename') {
+      name = String(form.get('name') ?? '').trim();
+      await spacesApi.changeTeam(token, space.slug, id, { name });
+      return Astro.redirect(`${here}?done=renamed`, 303);
+    }
+    if (action === 'delete') {
+      if (form.get('confirm') === 'yes') {
+        await spacesApi.deleteTeam(token, space.slug, id);
+        return Astro.redirect(`${back}?done=deleted`, 303);
+      }
+      problem = t('Tick the box to confirm that you want to delete the team.');
+    }
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const notices: Record<string, string> = {
+  created: t('The team is ready. Now tick its people.'),
+  people: t('The people of the team are saved. What they see changes at once.'),
+  renamed: t('The new name is saved.'),
+};
+const notice = problem ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
+
+let team: SpaceTeam | undefined;
+let members: SpaceMember[] = [];
+let extensions: SpaceExtension[] = [];
+try {
+  const [teams, people, all] = await Promise.all([
+    spacesApi.teams(token, space.slug),
+    spacesApi.members(token, space.slug),
+    spacesApi.extensions(token, space.slug),
+  ]);
+  team = teams.items.find((one) => one.id === id);
+  members = people.items;
+  extensions = all.items.filter((e) => e.audience?.teams.some((one) => one.id === id));
+} catch {
+  // The catalog does not answer: the list of the teams says it.
+  return Astro.redirect(back, 303);
+}
+if (!team) return Astro.rewrite('/404');
+const inTeam = (m: SpaceMember) => m.teams?.some((one) => one.id === id) ?? false;
+const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
+---
+
+<Layout space={space} title={team.name} lead={t('The people of this team see the extensions chosen for it, and those shown to everyone in the space.')} current="teams" inside>
+  {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+
+  <h2>{t('People of the team')}</h2>
+  <form method="post" action={here}>
+    {members.filter(inTeam).map((m) => <input type="hidden" name="before" value={m.userId} />)}
+    <div class="table-scroll">
+      <table class="space-table">
+        <thead>
+          <tr>
+            <th scope="col" class="tick"><span class="visually-hidden">{t('In the team')}</span></th>
+            <th scope="col">{t('Person')}</th>
+            <th scope="col">{t('Role')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            members.map((m) => (
+              <tr>
+                <td class="tick">
+                  <input type="checkbox" id={`person-${m.userId}`} name="people" value={m.userId} checked={inTeam(m)} />
+                </td>
+                <td>
+                  <label for={`person-${m.userId}`}><b>{nameOf(m)}</b></label>
+                  {m.login && m.login !== m.name && <small>{m.login}</small>}
+                </td>
+                <td data-label={t('Role')}>
+                  {m.role === 'admin' ? t('Administrator') : t('Member')}
+                  {m.role === 'admin' && <small>{t('Sees everything, in a team or not')}</small>}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="space-end">
+      <button class="button" type="submit" name="action" value="people">{t('Save the team')}</button>
+      <span class="muted">{t('Someone is missing? Invite them first, on the page “People”.')} <a href={`/spaces/${space.slug}/people#invite`}>{t('Invite a person')}</a></span>
+    </div>
+  </form>
+
+  <h2>{t('Extensions chosen for this team')}</h2>
+  {
+    extensions.length > 0 && (
+      <ul class="space-plain">
+        {extensions.map((e) => (
+          <li>
+            <a href={`/spaces/${space.slug}/extensions/${e.id}`}>{e.name}</a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <p class="muted">{extensions.length === 0 && t('None yet.')} {t('To choose them, tick them in the catalog, then say who sees them.')} <a href={`/spaces/${space.slug}`}>{t('Open the catalog')}</a></p>
+
+  <h2>{t('Settings of the team')}</h2>
+  <form method="post" action={here} class="space-field">
+    <label for="name">{t('Name of the team')}</label>
+    <div>
+      <span class="space-inline">
+        <input type="text" id="name" name="name" value={name ?? team.name} maxlength="60" required autocomplete="off" />
+        <button class="button secondary" type="submit" name="action" value="rename">{t('Save')}</button>
+      </span>
+    </div>
+  </form>
+  <form method="post" action={here} class="space-field">
+    <span>{t('Delete the team')}</span>
+    <div>
+      <p>{t('Its people stay in the space. What only this team saw is then seen by the administrators only.')}</p>
+      <label class="space-option">
+        <input type="checkbox" name="confirm" value="yes" required />
+        <span>{t('I understand that these people no longer see what was chosen for this team.')}</span>
+      </label>
+      <button class="button danger" type="submit" name="action" value="delete">{t('Delete the team')}</button>
+    </div>
+  </form>
+  <p class="space-note"><a href={back}>{t('Back to the teams')}</a></p>
+</Layout>

@@ -1,7 +1,7 @@
 ---
 import CommandLine from '../../../components/CommandLine.astro';
 import Layout from '../../../layouts/Space.astro';
-import { ApiError, type SpaceInvitation, type SpaceMember, spacesApi } from '../../../lib/api';
+import { ApiError, type SpaceInvitation, type SpaceMember, spacesApi, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, formatDate } from '../../../lib/format';
 import { siteUrl } from '../../../lib/session';
 import { openSpace, spaceRefusal } from '../../../lib/spaces';
@@ -17,19 +17,25 @@ const here = `/spaces/${space.slug}/people`;
 
 let problem: string | undefined;
 /** Shown once: the server keeps only a fingerprint of it. */
-let link: { address: string; until: string; note: string | null } | undefined;
+/** What was typed to invite someone, given back after a refusal. */
+let typed: { role: 'admin' | 'member'; note: string; login: string; teams: number[] } | undefined;
+let link: { address: string; until: string; note: string | null; login: string | null } | undefined;
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = String(form.get('action') ?? '');
   const id = Number(form.get('id'));
   try {
     if (action === 'invite') {
-      const note = String(form.get('note') ?? '').trim().slice(0, 80);
-      const made = await spacesApi.invite(token, space.slug, {
+      const { role, note, login, teams } = (typed = {
         role: form.get('role') === 'admin' ? 'admin' : 'member',
-        ...(note ? { note } : {}),
+        note: String(form.get('note') ?? '').trim().slice(0, 80),
+        // Also copied with its @, or as the address of its page.
+        login: String(form.get('login') ?? '').trim().replace(/^(https?:\/\/)?github\.com\/|^@/i, '').replace(/\/$/, ''),
+        teams: form.getAll('teams').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0),
       });
-      link = { address: `${siteUrl(Astro.request)}/join#${made.token}`, until: made.expiresAt, note: made.note };
+      const made = await spacesApi.invite(token, space.slug, { role, teams, ...(note ? { note } : {}), ...(login ? { login } : {}) });
+      typed = undefined;
+      link = { address: `${siteUrl(Astro.request)}/join#${made.token}`, until: made.expiresAt, note: made.note ?? made.login, login: made.login };
     } else {
       if (action === 'promote') await spacesApi.setRole(token, space.slug, id, 'admin');
       else if (action === 'demote') await spacesApi.setRole(token, space.slug, id, 'member');
@@ -56,10 +62,14 @@ const notice = problem || link ? undefined : notices[Astro.url.searchParams.get(
 
 let members: SpaceMember[] = [];
 let invitations: SpaceInvitation[] = [];
+let teams: SpaceTeam[] = [];
 let failure: string | undefined;
 try {
   members = (await spacesApi.members(token, space.slug)).items;
-  if (admin) invitations = (await spacesApi.invitations(token, space.slug)).items;
+  if (admin) {
+    invitations = (await spacesApi.invitations(token, space.slug)).items;
+    teams = (await spacesApi.teams(token, space.slug)).items;
+  }
 } catch (e) {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
@@ -70,15 +80,16 @@ const lastAdmin = admin && members.filter((m) => m.role === 'admin').length === 
 const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
 ---
 
-<Layout space={space} title={t('People')} lead={t('These people see the catalog of the space. The administrators also link the repositories, choose what is shown and invite people.')} current="people">
+<Layout space={space} title={t('People')} lead={t('These people see in the catalog what is shown to them. The administrators see everything, link the repositories, choose who sees what and invite people.')} current="people">
   {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
-  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {problem && !typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
   {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
   {
     link && (
       <div class="notice ok space-link" role="status">
         <p><strong>{link.note ? t('The invitation for {0} is ready.', [link.note]) : t('The invitation is ready.')}</strong></p>
         <p>{t('Send this link yourself: Agenteca sends no email. It works for one person, until {0}, and is not shown again.', [formatDate(link.until, locale)])}</p>
+        {link.login ? <p>{t('Only the GitHub account {0} can use it.', [link.login])}</p> : <p>{t('Anyone who has this link can use it: send it to this person only.')}</p>}
         <CommandLine id="invitation-link" command={link.address} />
       </div>
     )
@@ -89,6 +100,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
         <tr>
           <th scope="col">{t('Person')}</th>
           <th scope="col">{t('Role')}</th>
+          {teams.length > 0 && <th scope="col">{t('Teams')}</th>}
           <th scope="col">{t('In the space since')}</th>
           {admin && <th scope="col"><span class="visually-hidden">{t('Actions')}</span></th>}
         </tr>
@@ -100,8 +112,14 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
               <td>
                 <b>{nameOf(m)}</b>
                 {m.login && m.login !== m.name && <small>{m.login}</small>}
+                {admin && m.role === 'member' && (
+                  <small>
+                    <a href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={t('See what {0} sees', [nameOf(m)])}>{t('See what they see')}</a>
+                  </small>
+                )}
               </td>
               <td data-label={t('Role')}>{roleName(m.role)}</td>
+              {teams.length > 0 && <td data-label={t('Teams')}>{m.teams?.map((team) => team.name).join(', ') || '—'}</td>}
               <td class="when" data-label={t('In the space since')}>{formatDate(m.joinedAt, locale)}</td>
               {admin && (
                 <td class="act">
@@ -143,10 +161,14 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
               {invitations.map((i) => (
                 <tr>
                   <td>
-                    {i.note ?? '—'}
+                    {i.note ?? i.login ?? '—'}
+                    {i.login ? <small>{t('for the GitHub account {0} only', [i.login])}</small> : <small>{t('for anyone who has the link')}</small>}
                     {i.invitedBy && <small>{t('invited by {0}', [i.invitedBy])}</small>}
                   </td>
-                  <td data-label={t('Role')}>{roleName(i.role)}</td>
+                  <td data-label={t('Role')}>
+                    {roleName(i.role)}
+                    {i.teams.length > 0 && <small>{i.teams.map((team) => team.name).join(', ')}</small>}
+                  </td>
                   <td class="when" data-label={t('Works until')}>{formatDate(i.expiresAt, locale)}</td>
                   <td class="act">
                     <form method="post">
@@ -166,28 +188,49 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
   {
     admin && (
       <>
-        <h2>{t('Invite a person')}</h2>
-        <form method="post">
+        <h2 id="invite">{t('Invite a person')}</h2>
+        {problem && typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+        <form method="post" action={here}>
           <div class="space-field">
             <label for="note">{t('Who is it for?')} <span class="optional">{t('(optional)')}</span></label>
             <div>
-              <input type="text" id="note" name="note" maxlength="80" autocomplete="off" />
-              <small>{t('For you to recognise the invitation in the list. The person signs in with a GitHub account.')}</small>
+              <input type="text" id="note" name="note" value={typed?.note} maxlength="80" autocomplete="off" />
+              <small>{t('For you to recognise the invitation in the list.')}</small>
+            </div>
+          </div>
+          <div class="space-field">
+            <label for="login">{t('Their GitHub account')}</label>
+            <div>
+              <input type="text" id="login" name="login" value={typed?.login} maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <small>{t('The account this person signs in with: only it can use the link. Left empty, anyone who has the link can join. Required for an administrator.')}</small>
             </div>
           </div>
           <fieldset class="space-field">
             <legend>{t('Role')}</legend>
             <div>
               <label class="space-option">
-                <input type="radio" name="role" value="member" checked />
-                <span>{t('Member: sees what is shown in the catalog of the space')}</span>
+                <input type="radio" name="role" value="member" checked={typed?.role !== 'admin'} />
+                <span>{t('Member: sees in the catalog what is shown to them')}</span>
               </label>
               <label class="space-option">
-                <input type="radio" name="role" value="admin" />
-                <span>{t('Administrator: also links the repositories, chooses what is shown and invites people')}</span>
+                <input type="radio" name="role" value="admin" checked={typed?.role === 'admin'} />
+                <span>{t('Administrator: sees everything, links the repositories, chooses who sees what and invites people')}</span>
               </label>
             </div>
           </fieldset>
+          {teams.length > 0 && (
+            <fieldset class="space-field">
+              <legend>{t('Teams')} <span class="optional">{t('(optional)')}</span></legend>
+              <div class="space-teams">
+                {teams.map((team) => (
+                  <label class="space-option">
+                    <input type="checkbox" name="teams" value={team.id} checked={typed?.teams.includes(team.id)} />
+                    <span>{team.name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div class="space-end">
             <button class="button" type="submit" name="action" value="invite">{t('Create an invitation link')}</button>
           </div>
@@ -195,6 +238,8 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
       </>
     )
   }
+
+  {!admin && space.teams.length > 0 && <p class="space-note">{t('Your teams: {0}.', [space.teams.map((team) => team.name).join(', ')])}</p>}
 
   <h2>{t('Leave this space')}</h2>
   {
@@ -213,4 +258,11 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
 <script>
   import { setUpCopyButtons } from '../../../scripts/install';
   setUpCopyButtons();
+
+  // The account is required to invite an administrator: said by the form before the server says it.
+  const login = document.querySelector<HTMLInputElement>('#login');
+  const administrator = document.querySelector<HTMLInputElement>('input[name="role"][value="admin"]');
+  const follow = () => login && administrator && (login.required = administrator.checked);
+  for (const radio of document.querySelectorAll('input[name="role"]')) radio.addEventListener('change', follow);
+  follow();
 </script>

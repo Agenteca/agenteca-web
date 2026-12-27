@@ -1,0 +1,87 @@
+---
+import Layout from '../../../../layouts/Space.astro';
+import { ApiError, spacesApi, type SpaceTeam } from '../../../../lib/api';
+import { failureSentence } from '../../../../lib/format';
+import { openSpace, spaceRefusal } from '../../../../lib/spaces';
+
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+if (space.role !== 'admin') return Astro.redirect(`/spaces/${space.slug}`, 303);
+const here = `/spaces/${space.slug}/teams`;
+
+let problem: string | undefined;
+let name = '';
+if (Astro.request.method === 'POST') {
+  name = String((await Astro.request.formData()).get('name') ?? '').trim();
+  try {
+    const team = await spacesApi.createTeam(token, space.slug, name);
+    return Astro.redirect(`${here}/${team.id}?done=created`, 303);
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const deleted = Astro.url.searchParams.get('done') === 'deleted' && !problem;
+
+let items: SpaceTeam[] = [];
+let failure: string | undefined;
+try {
+  items = (await spacesApi.teams(token, space.slug)).items;
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+---
+
+<Layout space={space} title={t('Teams')} lead={t('A team lets you show an extension to some people only. One person can be in several teams.')} current="teams">
+  {deleted && <div class="notice ok" role="status"><p>{t('The team was deleted. What only this team saw is now seen by the administrators only.')}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+  {
+    items.length > 0 && (
+      <div class="table-scroll">
+        <table class="space-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('Team')}</th>
+              <th scope="col">{t('People')}</th>
+              <th scope="col">{t('Extensions chosen for it')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((team) => (
+              <tr>
+                <td><a class="space-title" href={`${here}/${team.id}`}>{team.name}</a></td>
+                <td data-label={t('People')}>{team.memberCount}</td>
+                <td data-label={t('Extensions chosen for it')}>{team.extensionCount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+  {
+    !failure && (
+      <>
+        <h2>{t('Create a team')}</h2>
+        <form method="post">
+          <div class="space-field">
+            <label for="name">{t('Name of the team')}</label>
+            <div>
+              <input type="text" id="name" name="name" value={name} maxlength="60" required autocomplete="off" />
+              <small>{t('For example Sales or Customer service. Its people and the administrators see this name.')}</small>
+            </div>
+          </div>
+          <div class="space-end">
+            <button class="button" type="submit">{t('Create the team')}</button>
+            <span class="muted">{t('You then choose its people.')}</span>
+          </div>
+        </form>
+      </>
+    )
+  }
+</Layout>

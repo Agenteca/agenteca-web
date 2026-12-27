@@ -1,0 +1,54 @@
+---
+import type { SpaceAudienceChoice, SpaceTeam } from '../lib/api';
+
+/** The choice of who sees extensions of a space, inside a form. Read back by `audienceIn`. */
+interface Props {
+  legend: string;
+  slug: string;
+  teams: Array<Pick<SpaceTeam, 'id' | 'name'>>;
+  /** Nothing is ticked without it: the person has to choose. */
+  value?: SpaceAudienceChoice;
+}
+const { t } = Astro.locals.i18n;
+const { legend, slug, teams, value } = Astro.props;
+---
+
+<fieldset class="space-field space-who">
+  <legend>{legend}</legend>
+  <div>
+    <label class="space-option">
+      <input type="radio" name="who" value="admins" required checked={value?.who === 'admins'} />
+      <span>{t('Only the administrators')}</span>
+    </label>
+    {
+      teams.length > 0 && (
+        <>
+          <label class="space-option">
+            <input type="radio" name="who" value="teams" checked={value?.who === 'teams'} />
+            <span>{t('Only the teams I choose')}</span>
+          </label>
+          <div class="space-teams" role="group" aria-label={t('Teams')}>
+            {teams.map((team) => (
+              <label class="space-option">
+                <input type="checkbox" name="teams" value={team.id} checked={value?.teams.includes(team.id)} />
+                <span>{team.name}</span>
+              </label>
+            ))}
+          </div>
+        </>
+      )
+    }
+    <label class="space-option">
+      <input type="radio" name="who" value="everyone" checked={value?.who === 'everyone'} />
+      <span>{t('Everyone in the space')}</span>
+    </label>
+    {
+      teams.length === 0 && (
+        <small>
+          {t('To show them to some people only, first create a team.')} <a href={`/spaces/${slug}/teams`}>{t('Create a team')}</a>
+        </small>
+      )
+    }
+    <slot />
+  </div>
+</fieldset>

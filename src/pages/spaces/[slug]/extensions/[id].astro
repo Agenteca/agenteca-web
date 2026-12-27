@@ -2,10 +2,11 @@
 import FindingText from '../../../../components/FindingText.astro';
 import IsItSafe from '../../../../components/IsItSafe.astro';
 import WhatItAdds from '../../../../components/WhatItAdds.astro';
+import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
-import { ApiError, type SpaceExtensionDetail, spacesApi, TOOLS } from '../../../../lib/api';
+import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
 import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
-import { openSpace, spaceRefusal } from '../../../../lib/spaces';
+import { audienceIn, choiceOf, openSpace, spaceRefusal, whoSees } from '../../../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -18,19 +19,22 @@ const back = `/spaces/${space.slug}`;
 
 let extension: SpaceExtensionDetail;
 let problem: string | undefined;
+let teams: SpaceTeam[] = [];
 try {
   if (!Number.isSafeInteger(id) || id < 1) return Astro.rewrite('/404');
   if (Astro.request.method === 'POST' && admin) {
-    const action = (await Astro.request.formData()).get('action');
-    if (action === 'show' || action === 'hide')
+    const audience = audienceIn(await Astro.request.formData());
+    if (!audience) problem = t('Choose who sees it: the administrators, everyone, or at least one team.');
+    else
       try {
-        await spacesApi.show(token, space.slug, [id], action === 'show');
+        await spacesApi.show(token, space.slug, [id], audience);
         return Astro.redirect(Astro.url.pathname, 303);
       } catch (e) {
         problem = spaceRefusal(e, i18n);
       }
   }
   extension = await spacesApi.extension(token, space.slug, id);
+  if (admin) teams = (await spacesApi.teams(token, space.slug)).items;
 } catch (e) {
   if (e instanceof ApiError && e.status < 500) return Astro.rewrite('/404');
   return Astro.redirect(back, 303);
@@ -63,15 +67,19 @@ const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
         <div>
           <dt>{t('Who sees it')}</dt>
           <dd>
-            {blocked ? (
+            {blocked || !e.audience ? (
               <span class="space-bad">{t('Nobody: the security check blocks it.')}</span>
             ) : (
-              <form method="post" class="space-inline">
-                <span>{e.shown ? t('Everyone in the space') : t('Only the administrators')}</span>
-                <button class="button secondary small" type="submit" name="action" value={e.shown ? 'hide' : 'show'}>
-                  {e.shown ? t('Hide') : t('Show to everyone')}
-                </button>
-              </form>
+              <>
+                {whoSees(e.audience, i18n)}
+                <details open={problem ? true : undefined}>
+                  <summary>{t('Change who sees it')}</summary>
+                  <form method="post">
+                    <WhoSees legend={t('Who sees it')} slug={space.slug} teams={teams} value={choiceOf(e.audience)} />
+                    <button class="button secondary" type="submit">{t('Save this choice')}</button>
+                  </form>
+                </details>
+              </>
             )}
           </dd>
         </div>
