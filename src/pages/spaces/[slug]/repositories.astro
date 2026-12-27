@@ -106,6 +106,7 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
             <tbody>
               {items.map((s) => {
                 const left = daysLeft(s);
+                const group = items.find((other) => s.url.startsWith(`${other.url}/`));
                 return (
                   <>
                     <tr class="with-more">
@@ -194,6 +195,7 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
                                 {s.kind === 'github'
                                   ? t('Its extensions disappear from the space. Your repositories do not change. For Agenteca to have no more access to them at all, also take it off your account on GitHub.')
                                   : t('Its extensions disappear from the space, and its key is erased here. Your repositories do not change.')}
+                                {group && ` ${t('But it is also part of {0}: its extensions can come back by that link, seen by the administrators only until you choose who else sees them.', [group.path])}`}
                               </small>
                             </div>
                           </form>

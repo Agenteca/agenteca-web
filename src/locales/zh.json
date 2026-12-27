@@ -147,6 +147,7 @@
   "Bring my text back": "恢复我的文本",
   "Build and protect software": "开发与保护软件",
   "Business": "商务",
+  "But it is also part of {0}: its extensions can come back by that link, seen by the administrators only until you choose who else sees them.": "但它也属于 {0}：其扩展可能会通过该关联重新出现，在您选择其他可见的人之前，仅管理员可见。",
   "Can I remove it later?": "以后可以删除吗？",
   "Can I use it without installing anything?": "可以不安装任何东西就使用吗？",
   "Can one repository hold several skills?": "一个仓库可以包含多个技能吗？",

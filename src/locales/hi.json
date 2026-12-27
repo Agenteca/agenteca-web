@@ -147,6 +147,7 @@
   "Bring my text back": "मेरा टेक्स्ट वापस लाएँ",
   "Build and protect software": "सॉफ़्टवेयर बनाना और सुरक्षित रखना",
   "Business": "व्यवसाय",
+  "But it is also part of {0}: its extensions can come back by that link, seen by the administrators only until you choose who else sees them.": "लेकिन यह {0} का भी हिस्सा है: इसके एक्सटेंशन उस लिंक से वापस आ सकते हैं, और जब तक आप न चुनें कि और कौन उन्हें देखे, उन्हें केवल व्यवस्थापक देखेंगे।",
   "Can I remove it later?": "क्या मैं इसे बाद में हटा सकता हूँ?",
   "Can I use it without installing anything?": "क्या इसे कुछ भी इंस्टॉल किए बिना इस्तेमाल किया जा सकता है?",
   "Can one repository hold several skills?": "क्या एक रिपॉज़िटरी में कई स्किल हो सकती हैं?",

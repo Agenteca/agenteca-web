@@ -768,6 +768,23 @@ describe('the administrator of a space', () => {
     );
   });
 
+  it('is told, before unlinking, that another link can bring the extensions back', async () => {
+    const [group, alone] = ['https://github.com/acme', 'https://github.com/acme/sales'].map((url, i) =>
+      source({ ...ON_GITHUB, id: 7 + i, url, path: new URL(url).pathname.slice(1) }),
+    );
+    const said = async (items: unknown[]): Promise<number> => {
+      sources = items as typeof sources;
+      return (
+        (await page('/spaces/acme-1234/repositories', 'nadia')).html.split('it is also part of acme:')
+          .length - 1
+      );
+    };
+    expect(await said([group, alone])).toBe(1);
+    expect(await said([alone])).toBe(0);
+    expect(await said([group])).toBe(0);
+    sources = [source()];
+  });
+
   it('invite a person with a link shown once', async () => {
     const made = await page('/spaces/acme-1234/people', 'nadia', {
       action: 'invite',
