@@ -1,6 +1,8 @@
 import type { AstroGlobal } from 'astro';
 import {
   ApiError,
+  CATALOG_RULES,
+  type CatalogRule,
   type HostKind,
   type Space,
   type SpaceAudience,
@@ -53,6 +55,44 @@ export const whoSees = ({ who, teams }: SpaceAudience, { t }: I18n): string =>
     : who === 'admins'
       ? t('Only the administrators')
       : teams.map((team) => team.name).join(', ');
+
+export const catalogRuleIn = (value: unknown): CatalogRule | undefined =>
+  CATALOG_RULES.find((rule) => rule === value);
+
+/** A space whose rule keeps its people from installing some extensions of the public catalog. */
+export interface CatalogLimit {
+  space: Pick<Space, 'slug' | 'name'>;
+  rule: CatalogRule;
+  refused: Set<number>;
+}
+/**
+ * Which of these extensions of the public catalog the visitor cannot install, because of their spaces.
+ * `ahub` is what holds the rule; the pages only say it before the visitor tries.
+ */
+export async function catalogLimits(
+  token: string | undefined,
+  ids: number[],
+  lang: string,
+): Promise<CatalogLimit[]> {
+  if (!token || ids.length === 0) return [];
+  try {
+    const { items } = await spacesApi.list(token);
+    const limits = await Promise.all(
+      items
+        .filter((space) => space.publicCatalog !== 'everything')
+        .map(async (space): Promise<CatalogLimit> => {
+          const { rule, accepted } = await spacesApi.publicCatalog(token, space.slug, lang);
+          const known = new Set(accepted.map((p) => p.id));
+          const refused = rule === 'everything' ? [] : ids.filter((id) => !known.has(id));
+          return { space, rule, refused: new Set(refused) };
+        }),
+    );
+    return limits.filter((limit) => limit.refused.size > 0);
+  } catch {
+    // Without spaces on this server, or when it does not answer: nothing to say here.
+    return [];
+  }
+}
 
 /** Whether reading again changes nothing: someone first has to give another key, or to link them again. */
 export const isLinkProblem = (code: string | null): boolean =>
@@ -179,6 +219,10 @@ export function spaceRefusal(error: unknown, i18n: I18n): string {
       return t('One of these teams no longer exists: someone else may have just deleted it.');
     case 'TOO_MANY_TEAMS':
       return t('This space cannot have more teams.');
+    case 'PACKAGE_NOT_FOUND':
+      return t('One of these extensions has just left the public catalog. Nothing was changed.');
+    case 'TOO_MANY_ACCEPTED':
+      return t('A space cannot accept more extensions. Choose “The whole public catalog”, or remove some.');
     case 'VALIDATION':
       return t('Something is missing or was not copied well. Check what you typed.');
     case 'NOT_FOUND':

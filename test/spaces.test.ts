@@ -8,6 +8,9 @@ import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type {
+  AcceptedPackage,
+  CatalogRule,
+  PackageItem,
   Space,
   SpaceAudience,
   SpaceExtension,
@@ -33,7 +36,7 @@ const USERS: Record<string, ReturnType<typeof person>> = {
 const SALES = { id: 11, name: 'Sales' };
 const EVERYONE: SpaceAudience = { who: 'everyone', teams: [] };
 const ADMINS: SpaceAudience = { who: 'admins', teams: [] };
-const SPACE: Omit<Space, 'role' | 'teams'> = {
+const SPACE: Omit<Space, 'role' | 'teams' | 'publicCatalog'> = {
   slug: 'acme-1234',
   name: 'Acme',
   extensionCount: 2,
@@ -54,6 +57,7 @@ const extension = (id: number, name: string, more: Partial<SpaceExtension> = {})
   repository: { path: 'acme/tools', url: 'https://gitlab.example/acme/tools' },
   folder: `skills/${name}`,
   url: `https://gitlab.example/acme/tools/-/tree/HEAD/skills/${name}`,
+  reference: `${name}@acme-1234`,
   foundAt: '2026-12-02T10:00:00.000Z',
   changedAt: '2026-12-02T10:00:00.000Z',
   ...more,
@@ -90,6 +94,38 @@ const source = (more: Partial<SpaceSource> = {}): SpaceSource => ({
   ],
   ...more,
 });
+
+/** The public catalog, and what the space takes from it. */
+const published = (id: number, name: string): PackageItem => ({
+  id,
+  catalog: 'default',
+  name,
+  title: `Title of ${name}`,
+  source: `public/${name}`,
+  repository: `public/${name}`,
+  description: `Public ${name}.`,
+  license: 'MIT',
+  tools: ['claude', 'cursor'],
+  tags: [],
+  nativePlugin: false,
+  latestVersion: 'main',
+  status: 'published',
+  statusReason: null,
+  scan: 'clean',
+  contents: { skills: 1, agents: 0, commands: 0, instructions: 0, hooks: 0, mcpServers: 0 },
+  owner: null,
+  featured: false,
+  stars: null,
+  rating: { average: null, count: 0 },
+  installs: 0,
+  installCommand: `ahub add public/${name}`,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+});
+const PUBLIC = [published(40, 'pdf'), published(41, 'docx'), published(42, 'xlsx')];
+let rule: CatalogRule = 'everything';
+let teamRule: CatalogRule | null = null;
+let accepted: number[] = [];
 
 /** What Nadia administers on GitHub. */
 const GITHUB: SpaceGitHub = {
@@ -168,6 +204,36 @@ function mockApi(): Promise<Server> {
             expiresAt: '2027-01-02T10:00:00.000Z',
           })
         : refuse(404, 'INVITATION_INVALID');
+    if (p === '/api/v1/packages') {
+      const q = searchParams.get('q');
+      const items = PUBLIC.filter((x) => !q || x.name.includes(q));
+      return send(200, { items, total: items.length, page: 1, pageSize: 100 });
+    }
+    if (p === '/api/v1/collections')
+      return send(200, { items: [{ slug: 'office', title: 'Office', description: '', texts: {} }] });
+    const pkg = PUBLIC.find((x) => p.startsWith(`/api/v1/packages/${x.id}`));
+    if (pkg) {
+      const version = { version: 'main', ref: 'main', commit: 'a'.repeat(40), indexedAt: pkg.updatedAt };
+      const rest = p.replace(`/api/v1/packages/${pkg.id}`, '');
+      if (rest === '') return send(200, pkg);
+      if (rest === '/versions') return send(200, { items: [{ ...version, scan: 'clean' }] });
+      if (rest === '/versions/main')
+        return send(200, {
+          ...version,
+          scan: 'clean',
+          contents: {
+            skills: [{ name: pkg.name, description: '', files: ['SKILL.md'] }],
+            agents: [],
+            commands: [],
+            instructions: [],
+            hooks: [],
+            mcpServers: [],
+          },
+          files: [{ path: 'SKILL.md', size: 10 }],
+          findings: [],
+          dependencies: [],
+        });
+    }
     if (!p.startsWith('/api/v1/space')) return refuse(404, 'NOT_FOUND');
     if (!user) return refuse(401, 'UNAUTHENTICATED');
     if (!spacesOn) return refuse(404, 'SPACES_OFF');
@@ -179,20 +245,43 @@ function mockApi(): Promise<Server> {
           : refuse(404, 'INVITATION_INVALID');
 
     const role = user === NADIA ? 'admin' : user === HUGO ? 'member' : undefined;
+    const publicCatalog = role === 'admin' ? 'everything' : (teamRule ?? rule);
     if (p === '/api/v1/spaces') {
       if (req.method === 'POST') return send(201, { ...SPACE, role: 'admin', teams: [] });
-      return send(200, { items: role ? [{ ...SPACE, role, teams: [] }] : [], canCreate: role === 'admin' });
+      return send(200, {
+        items: role ? [{ ...SPACE, role, teams: [], publicCatalog }] : [],
+        canCreate: role === 'admin',
+      });
     }
     const rest = /^\/api\/v1\/spaces\/acme-1234(\/.*)?$/.exec(p);
     if (!rest || !role) return refuse(404, 'NOT_FOUND');
     const at = rest[1] ?? '';
     // The server refuses by itself: the site must not count on hiding a button.
     if (role !== 'admin' && /^\/(sources|invitations|teams|github)/.test(at)) return refuse(403, 'FORBIDDEN');
-    if (at === '') return send(200, { ...SPACE, role, teams: role === 'member' ? teams.slice(0, 1) : [] });
+    if (at === '')
+      return send(200, { ...SPACE, role, teams: role === 'member' ? teams.slice(0, 1) : [], publicCatalog });
     const as = searchParams.get('as');
     if (as !== null && role !== 'admin') return refuse(403, 'FORBIDDEN');
     if (as !== null && as !== '2') return refuse(404, 'NOT_FOUND');
     const everything = role === 'admin' && as === null;
+    if (at === '/catalog') {
+      if (req.method === 'PATCH' && role !== 'admin') return refuse(403, 'FORBIDDEN');
+      if (body?.accept?.includes(42)) return refuse(404, 'PACKAGE_NOT_FOUND');
+      const list = PUBLIC.filter((x) => accepted.includes(x.id)).map(
+        ({ id, name, title, description, source, tools }): AcceptedPackage => ({
+          ...{ id, name, title: title ?? null, description, source, tools },
+        }),
+      );
+      const theirs = everything ? 'everything' : (teamRule ?? rule);
+      return send(200, {
+        rule: theirs,
+        space: everything ? rule : null,
+        teams: everything
+          ? teams.map((x) => ({ id: x.id, name: x.name, rule: x.id === 11 ? teamRule : null }))
+          : null,
+        accepted: everything || theirs === 'accepted' ? list : [],
+      });
+    }
     const seen = EXTENSIONS.filter((e) => everything || e.audience!.who !== 'admins').map((e) => ({
       ...e,
       audience: role === 'admin' ? e.audience : null,
@@ -373,11 +462,21 @@ beforeEach(() => {
   ];
   reserved = false;
   spacesOn = true;
+  rule = 'everything';
+  teamRule = null;
+  accepted = [];
 });
 
-const PAGES = ['', '/repositories', '/people', '/teams', '/teams/11', '/settings', '/extensions/1'].map(
-  (p) => `/spaces/acme-1234${p}`,
-);
+const PAGES = [
+  '',
+  '/public-catalog',
+  '/repositories',
+  '/people',
+  '/teams',
+  '/teams/11',
+  '/settings',
+  '/extensions/1',
+].map((p) => `/spaces/acme-1234${p}`);
 
 describe('who sees a private space', () => {
   it('ask a visitor to sign in, and come back to the page', async () => {
@@ -411,7 +510,7 @@ describe('who sees a private space', () => {
     expect(html).toContain('prospect');
     expect(html).not.toContain('Who sees it');
     expect(html).not.toMatch(/Sales|Support/);
-    for (const p of ['repositories', 'teams', 'teams/11', 'settings']) {
+    for (const p of ['public-catalog', 'repositories', 'teams', 'teams/11', 'settings']) {
       const { status, headers } = await page(`/spaces/acme-1234/${p}`, 'hugo');
       expect([status, headers.get('location')]).toEqual([303, '/spaces/acme-1234']);
     }
@@ -445,6 +544,67 @@ describe('who sees a private space', () => {
   });
 });
 
+describe('installing', () => {
+  const install = (doc: Document) => doc.querySelector('[data-install-open]');
+
+  it('an extension of the space is offered in every way to those who see it', async () => {
+    const { doc, html } = await page('/spaces/acme-1234/extensions/1', 'hugo');
+    expect(install(doc)).not.toBeNull();
+    expect(text(doc.body)).toContain('ahub add answer-claims@acme-1234');
+    const links = [...doc.querySelectorAll('[data-install-dialog] a')].map((a) => a.getAttribute('href'));
+    expect(links).toContain('agenteca://open?package=answer-claims%40acme-1234');
+    expect(links).toContain('vscode://agenteca.agenteca/open?package=answer-claims%40acme-1234');
+    expect(html).toContain('Sign in to your space');
+    // Nobody installs what the security check blocks, not even its administrators.
+    const trap = await page('/spaces/acme-1234/extensions/3', 'nadia');
+    expect(install(trap.doc)).toBeNull();
+    expect(text(trap.doc.body)).not.toContain('ahub add');
+    expect(text(trap.doc.querySelector('.notice'))).toContain('Nobody can install it');
+  });
+
+  it('from the public catalog follows the choice of the space', async () => {
+    rule = 'accepted';
+    accepted = [40];
+    expect(install((await page('/packages/40', 'hugo')).doc)).not.toBeNull();
+    const refused = await page('/packages/41', 'hugo');
+    expect(install(refused.doc)).toBeNull();
+    expect(text(refused.doc.body)).not.toContain('ahub add');
+    expect(text(refused.doc.querySelector('.install-none'))).toContain('“Acme” chose the extensions');
+    // The others are not concerned: visitors, people of no space, administrators.
+    for (const who of [undefined, 'stranger', 'nadia'])
+      expect(install((await page('/packages/41', who)).doc), who).not.toBeNull();
+    // Several at once: those that are not accepted have to be taken off first.
+    const several = await page('/selection?p=40-41', 'hugo');
+    expect(text(several.doc.body)).not.toContain('ahub add');
+    expect(text(several.doc.querySelector('.selection-side'))).toContain('does not accept 1 of these');
+    expect(several.doc.querySelector('.selection-side a.button')?.getAttribute('href')).toBe(
+      '/selection?p=40',
+    );
+    expect(text((await page('/selection?p=40', 'hugo')).doc.body)).toContain('ahub add public/pdf');
+    expect(text((await page('/selection?p=40-41')).doc.body)).toContain('ahub add public/pdf public/docx');
+    rule = 'nothing';
+    const none = await page('/packages/40', 'hugo');
+    expect(install(none.doc)).toBeNull();
+    expect(text(none.doc.querySelector('.install-none'))).toContain('nothing is installed');
+  });
+
+  it('tells a member what is accepted, without what administrators do', async () => {
+    const at = '/spaces/acme-1234/public-catalog';
+    rule = 'accepted';
+    accepted = [40];
+    const { doc, html } = await page(at, 'hugo');
+    expect(tabs(doc)).toEqual(['Catalog', 'Public catalog', 'People']);
+    expect([...doc.querySelectorAll('.space-title')].map(text)).toEqual(['Title of pdf']);
+    expect([buttons(doc), doc.querySelectorAll('main form').length]).toEqual([[], 0]);
+    expect(html).not.toMatch(/Sales|Support/);
+    await page(at, 'hugo', { action: 'rule', rule: 'everything' });
+    expect(writes).toEqual([]);
+    rule = 'nothing';
+    const none = await page(at, 'hugo');
+    expect(text(none.doc.querySelector('.space-lead'))).toContain('nothing can be installed');
+  });
+});
+
 describe('the administrator of a space', () => {
   it('create one, then link its repositories', async () => {
     const { status, headers } = await page('/spaces', 'nadia', { name: ' Acme ' });
@@ -454,7 +614,14 @@ describe('the administrator of a space', () => {
 
   it('see who sees each extension, and choose', async () => {
     const { doc } = await page('/spaces/acme-1234', 'nadia');
-    expect(tabs(doc)).toEqual(['Catalog', 'Git repositories', 'People', 'Teams', 'Settings']);
+    expect(tabs(doc)).toEqual([
+      'Catalog',
+      'Git repositories',
+      'Public catalog',
+      'People',
+      'Teams',
+      'Settings',
+    ]);
     expect([...doc.querySelectorAll('td.who')].map(text)).toEqual([
       'Everyone in the space',
       'Only the administrators Points to check',
@@ -528,6 +695,87 @@ describe('the administrator of a space', () => {
     // Someone who has just left.
     const gone = await page('/spaces/acme-1234?as=9', 'nadia');
     expect([gone.status, gone.headers.get('location')]).toEqual([303, '/spaces/acme-1234/people']);
+  });
+
+  it('choose what people can install from the public catalog, and for a team', async () => {
+    const at = '/spaces/acme-1234/public-catalog';
+    const open = await page(at, 'nadia');
+    expect(tabs(open.doc)).toContain('Public catalog');
+    expect(open.doc.querySelector('input[name=rule]:checked')?.getAttribute('value')).toBe('everything');
+    expect(text(open.doc.querySelector('main'))).toContain('it does not block other ways');
+    const saved = await page(at, 'nadia', {
+      action: 'rule',
+      rule: 'accepted',
+      'team-11': 'nothing',
+      'team-12': '',
+    });
+    expect(saved.headers.get('location')).toBe(`${at}?done=rule`);
+    expect(writes).toEqual([
+      {
+        method: 'PATCH',
+        path: '/api/v1/spaces/acme-1234/catalog',
+        body: {
+          rule: 'accepted',
+          teams: [
+            { id: 11, rule: 'nothing' },
+            { id: 12, rule: null },
+          ],
+        },
+      },
+    ]);
+    // Not finished: nothing is sent.
+    writes.length = 0;
+    const missing = await page(at, 'nadia', { action: 'rule', 'team-11': 'nothing' });
+    expect(text(missing.doc.querySelector('[role=alert]'))).toBe('Choose what people can install.');
+    expect(missing.doc.querySelector('#team-11 option[selected]')?.getAttribute('value')).toBe('nothing');
+    expect(writes).toEqual([]);
+    // A list that lets nobody install anything is worth a warning.
+    rule = 'accepted';
+    expect(text((await page(at, 'nadia')).doc.querySelector('.notice.warning'))).toContain(
+      'The list is empty',
+    );
+  });
+
+  it('accept extensions one by one or by pack, and take them back', async () => {
+    const at = '/spaces/acme-1234/public-catalog';
+    accepted = [41];
+    const { doc } = await page(`${at}?q=x`, 'nadia');
+    const tables = [...doc.querySelectorAll('.space-table')].map((table) => [
+      ...[...table.querySelectorAll('.space-title')].map(text),
+      ...[...table.querySelectorAll('input[name=ids]')].map((i) => i.getAttribute('value')),
+    ]);
+    expect(tables).toEqual([
+      ['Title of docx', '41'],
+      ['Title of docx', 'Title of xlsx', '42'],
+    ]);
+    const sent = async (form: Record<string, string | string[]>) => {
+      writes.length = 0;
+      const { headers, doc } = await page(at, 'nadia', form);
+      return [headers.get('location') ?? text(doc.querySelector('[role=alert]')), writes[0]?.body];
+    };
+    expect(await sent({ action: 'accept', ids: ['40', 'x'] })).toEqual([
+      `${at}?done=accepted#accepted`,
+      { accept: [40] },
+    ]);
+    expect(await sent({ action: 'remove', ids: '41' })).toEqual([
+      `${at}?done=removed#accepted`,
+      { remove: [41] },
+    ]);
+    expect(await sent({ action: 'accept' })).toEqual(['Tick at least one extension.', undefined]);
+    // It has just left the catalog.
+    expect((await sent({ action: 'accept', ids: '42' }))[0]).toContain('has just left the public catalog');
+    expect((await sent({ action: 'accept-pack', pack: 'office' }))[1]).toEqual({ accept: [40, 41, 42] });
+  });
+
+  it('check what someone else can install from the public catalog', async () => {
+    const said = async () =>
+      text((await page('/spaces/acme-1234?as=2', 'nadia')).doc.querySelector('.notice'));
+    expect(await said()).toContain('this person can install everything');
+    rule = 'accepted';
+    accepted = [40, 41];
+    expect(await said()).toContain('can only install the 2 accepted extensions');
+    teamRule = 'nothing';
+    expect(await said()).toContain('this person cannot install anything');
   });
 
   it('make teams, and change only what they ticked', async () => {

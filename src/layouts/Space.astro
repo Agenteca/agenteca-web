@@ -7,7 +7,7 @@ interface Props {
   space: Space;
   title: string;
   lead?: string;
-  current: 'catalog' | 'repositories' | 'people' | 'teams' | 'settings';
+  current: 'catalog' | 'public-catalog' | 'repositories' | 'people' | 'teams' | 'settings';
   /** A page inside that part, not the part itself. */
   inside?: boolean;
 }
@@ -17,6 +17,9 @@ const at = `/spaces/${space.slug}`;
 const tabs = [
   { key: 'catalog', href: at, label: t('Catalog') },
   ...(space.role === 'admin' ? [{ key: 'repositories', href: `${at}/repositories`, label: t('Git repositories') }] : []),
+  ...(space.role === 'admin' || space.publicCatalog !== 'everything'
+    ? [{ key: 'public-catalog', href: `${at}/public-catalog`, label: t('Public catalog') }]
+    : []),
   { key: 'people', href: `${at}/people`, label: t('People') },
   ...(space.role === 'admin'
     ? [

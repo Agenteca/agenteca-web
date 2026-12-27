@@ -631,6 +631,26 @@ export interface SpaceAudienceChoice {
   teams: number[];
 }
 
+/** What the people of a space can install from the public catalog. */
+export const CATALOG_RULES = ['everything', 'accepted', 'nothing'] as const;
+export type CatalogRule = (typeof CATALOG_RULES)[number];
+export interface AcceptedPackage {
+  id: number;
+  name: string;
+  title: string | null;
+  description: string | null;
+  source: string;
+  tools: Tool[];
+}
+export interface SpacePublicCatalog {
+  /** The rule for the person signed in. */
+  rule: CatalogRule;
+  /** Told to the administrators only, like the teams (null: like the space). */
+  space: CatalogRule | null;
+  teams: Array<SpaceTeamRef & { rule: CatalogRule | null }> | null;
+  accepted: AcceptedPackage[];
+}
+
 export interface Space {
   slug: string;
   name: string;
@@ -640,6 +660,8 @@ export interface Space {
   teams: SpaceTeamRef[];
   extensionCount: number;
   memberCount: number;
+  /** What this person can install from the public catalog. */
+  publicCatalog: CatalogRule;
   createdAt: string;
 }
 
@@ -704,6 +726,8 @@ export interface SpaceExtension {
   repository: { path: string; url: string };
   folder: string;
   url: string;
+  /** What `ahub add` takes. */
+  reference: string;
   foundAt: string;
   changedAt: string;
 }
@@ -761,6 +785,20 @@ export const spacesApi = {
     audience: SpaceAudienceChoice,
   ): Promise<{ changed: number; blocked: number }> =>
     call(inSpace(slug, '/extensions'), { method: 'PATCH', token, body: { ids, audience } }),
+
+  /** `as`: what this person can install (for the administrators). */
+  publicCatalog: (token: string, slug: string, lang: string, as?: number): Promise<SpacePublicCatalog> =>
+    call(inSpace(slug, `/catalog?lang=${lang}${as === undefined ? '' : `&as=${as}`}`), { token }),
+  changePublicCatalog: (
+    token: string,
+    slug: string,
+    body: {
+      rule?: CatalogRule;
+      teams?: Array<{ id: number; rule: CatalogRule | null }>;
+      accept?: number[];
+      remove?: number[];
+    },
+  ): Promise<SpacePublicCatalog> => call(inSpace(slug, '/catalog'), { method: 'PATCH', token, body }),
 
   sources: (token: string, slug: string): Promise<{ items: SpaceSource[]; github: boolean }> =>
     call(inSpace(slug, '/sources'), { token }),

@@ -51,6 +51,8 @@ export interface InstallTarget {
   ref?: string;
   appLink?: string;
   vscodeLink: string;
+  /** Of a private space: the person has to be signed in. What is typed to find it in an editor. */
+  space?: { search: string };
 }
 
 export const MCP_URL = 'https://agenteca.org/mcp';
@@ -58,6 +60,8 @@ export const MCP_URL = 'https://agenteca.org/mcp';
 export const CLAUDE_CONNECTOR = 'https://claude.ai/directory/agenteca';
 const CLI = 'npm install -g @agenteca/cli';
 const MCP = 'npx -y @agenteca/mcp';
+/** Signs in without having installed the command line. */
+const LOGIN = 'npx -y @agenteca/cli login';
 
 /**
  * Assistants whose directory is still looking at the Agenteca extension: shown as « Soon », with the
@@ -71,7 +75,8 @@ const FIRST: readonly Tool[] = ['claude', 'codex', 'copilot', 'cursor', 'gemini'
 export const WAYS_SHOWN = FIRST.length;
 
 export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): InstallWay[] {
-  const { name, ref } = target;
+  const { name, ref, space } = target;
+  const search = space?.search ?? name;
   const spec = ref ? `${target.repository}#${ref}` : name;
   const command = ref ? `ahub add ${target.repository}#${ref}` : target.installCommand;
   const inTerminal = t('In a terminal:');
@@ -116,7 +121,7 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
     once(label, [{ text: how }]),
     {
       title: t('Look for the extension'),
-      parts: [{ text: t('Open the Agenteca view and search for {0}.', [name]) }],
+      parts: [{ text: t('Open the Agenteca view and search for {0}.', [search]) }],
     },
     approve('Agenteca'),
   ];
@@ -344,12 +349,14 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
                   links: [
                     { href: target.appLink, label: t('Open in the app'), primary: true, action: 'open-app' },
                   ],
-                  missing: t(
-                    'Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.',
-                  ),
+                  missing: space
+                    ? t('Nothing opened, or the app does not find it? Download its latest version.')
+                    : t(
+                        'Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.',
+                      ),
                 },
               ]
-            : [{ text: t('Search for {0} in the app.', [name]) }],
+            : [{ text: t('Search for {0} in the app.', [search]) }],
         },
         approve(t('The app')),
       ],
@@ -384,7 +391,7 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
           title: t('Open the extension in it'),
           parts: [
             { links: [{ href: target.vscodeLink, label: t('Open in VS Code'), primary: true }] },
-            { text: t('In a JetBrains IDE, open the Agenteca view and search for {0}.', [name]) },
+            { text: t('In a JetBrains IDE, open the Agenteca view and search for {0}.', [search]) },
           ],
         },
         approve('Agenteca'),
@@ -410,19 +417,41 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
         parts: [
           {
             text: t('In the conversation:'),
-            commands: [t('Install {0} with Agenteca', [ref ? spec : `${name}@agenteca`])],
+            commands: [t('Install {0} with Agenteca', [ref || space ? spec : `${name}@agenteca`])],
           },
         ],
       },
       approve(t('Your assistant')),
     ],
-    note: {
-      text: t(
-        'Claude and ChatGPT on the web take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
-      ),
-      commands: [MCP_URL],
-      links: [{ href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') }],
-    },
+    // The hosted server only knows the public catalog.
+    ...(space
+      ? {}
+      : {
+          note: {
+            text: t(
+              'Claude and ChatGPT on the web take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
+            ),
+            commands: [MCP_URL],
+            links: [{ href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') }],
+          },
+        }),
   });
+  if (space) for (const way of ways) way.steps.splice(1, 0, signInStep(way, t));
   return ways;
+}
+
+/** Once, before installing from a private space: it has to know who asks. */
+function signInStep(way: InstallWay, t: I18n['t']): InstallStep {
+  const typed = way.steps[0]?.parts.some((p) => p.commands?.includes(CLI)) ? 'ahub login' : LOGIN;
+  const parts: InstallPart[] =
+    way.id === 'app'
+      ? [
+          {
+            text: t('In the app, open Settings and choose “Sign in”, with the account you use on this site.'),
+          },
+        ]
+      : ['editor', 'cursor', 'junie'].includes(way.id)
+        ? [{ text: t('In the Agenteca view, choose “Sign in”, with the account you use on this site.') }]
+        : [{ text: t('In a terminal, with the account you use on this site:'), commands: [typed] }];
+  return { title: t('Sign in to your space'), once: true, parts };
 }

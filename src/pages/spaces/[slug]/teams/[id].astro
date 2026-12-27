@@ -145,7 +145,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
   <form method="post" action={here} class="space-field">
     <span>{t('Delete the team')}</span>
     <div>
-      <p>{t('Its people stay in the space. What only this team saw is then seen by the administrators only.')}</p>
+      <p>{t('Its people stay in the space. What only this team saw is then seen by the administrators only. If the team had its own choice for the public catalog, its people go back to that of the space.')}</p>
       <label class="space-option">
         <input type="checkbox" name="confirm" value="yes" required />
         <span>{t('I understand that these people no longer see what was chosen for this team.')}</span>

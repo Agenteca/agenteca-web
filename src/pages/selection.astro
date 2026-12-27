@@ -8,6 +8,7 @@ import { api, ApiError, type PackageItem } from '../lib/api';
 import { authorship, collectionText, contentsLine, displayName, failureSentence } from '../lib/format';
 import { parseSelection, type PickedPack, SELECTION_TITLE_MAX, selectionHref, selectionPack, selectionTitle } from '../lib/selection';
 import { siteUrl } from '../lib/session';
+import { catalogLimits } from '../lib/spaces';
 
 /** Extensions chosen by a visitor, all in the address of the page: to install at once, or to share. */
 const i18n = Astro.locals.i18n;
@@ -60,6 +61,9 @@ try {
 }
 const missing = failure ? 0 : ids.length - packages.length;
 const kept = packages.map((p) => p.id);
+/** What the spaces of the visitor do not accept: to take off before installing. */
+const limits = await catalogLimits(Astro.locals.token, kept, locale);
+const refused = new Set(limits.flatMap((limit) => [...limit.refused]));
 const without = (id: number) =>
   selectionHref(
     kept.filter((n) => n !== id),
@@ -142,6 +146,7 @@ const contentsOf = (p: PackageItem): PackageItem['contents'] =>
                       {authorship(p).author && <span>@{authorship(p).author}</span>}
                     </span>
                     <p>{p.description ?? t('No description.')}</p>
+                    {refused.has(p.id) && <p class="space-bad">{t('Not accepted in your space')}</p>}
                     {p.choice?.kind === 'app' && (
                       <p>{t('Your assistant will ask you to sign in with your own account the first time.')}</p>
                     )}
@@ -172,7 +177,24 @@ const contentsOf = (p: PackageItem): PackageItem['contents'] =>
           <aside class="selection-side">
             <section class="panel install" aria-labelledby="install-title">
               <h2 id="install-title">{packages.length === 1 ? t('Install') : t('Install them all')}</h2>
-              <InstallAll packages={packages} pack={pack} />
+              {limits.length > 0 ? (
+                <>
+                  <p>
+                    {refused.size === packages.length
+                      ? t('“{0}” does not accept any of these extensions. Ask an administrator of this space.', [limits[0]!.space.name])
+                      : plural(refused.size, '“{1}” does not accept {0} of these extensions. Take it off to install the others.|“{1}” does not accept {0} of these extensions. Take them off to install the others.', [limits[0]!.space.name])}
+                  </p>
+                  {refused.size < packages.length ? (
+                    <a class="button" href={selectionHref(kept.filter((id) => !refused.has(id)), title, pack?.slug)}>
+                      {t('Take off what is not accepted')}
+                    </a>
+                  ) : (
+                    <a class="button secondary" href={`/spaces/${limits[0]!.space.slug}/public-catalog`}>{t('See the space')}</a>
+                  )}
+                </>
+              ) : (
+                <InstallAll packages={packages} pack={pack} />
+              )}
             </section>
             <section class="panel install" aria-labelledby="share-title">
               <h2 id="share-title">{t('Share this selection')}</h2>

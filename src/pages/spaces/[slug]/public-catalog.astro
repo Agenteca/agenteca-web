@@ -1,0 +1,289 @@
+---
+import Layout from '../../../layouts/Space.astro';
+import {
+  type AcceptedPackage,
+  api,
+  ApiError,
+  type CatalogRule,
+  type Collection,
+  type PackageItem,
+  type SpacePublicCatalog,
+  spacesApi,
+} from '../../../lib/api';
+import { collectionText, displayName, failureSentence } from '../../../lib/format';
+import { catalogRuleIn, openSpace, spaceRefusal } from '../../../lib/spaces';
+
+/**
+ * What the people of a space can install from the public catalog: its administrators choose it here,
+ * and the others read what was chosen for them.
+ */
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const opened = await openSpace(Astro);
+if (opened instanceof Response) return opened;
+const { space, token } = opened;
+const admin = space.role === 'admin';
+if (!admin && space.publicCatalog === 'everything') return Astro.redirect(`/spaces/${space.slug}`, 303);
+const here = `/spaces/${space.slug}/public-catalog`;
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 200);
+
+let problem: string | undefined;
+let typed: FormData | undefined;
+if (Astro.request.method === 'POST' && admin) {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const ids = form.getAll('ids').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  const done = (what: string, more: Record<string, string> = {}, at = '') =>
+    Astro.redirect(`${here}?${new URLSearchParams({ ...more, done: what })}${at}`, 303);
+  try {
+    if (action === 'rule') {
+      typed = form;
+      const rule = catalogRuleIn(form.get('rule'));
+      if (!rule) problem = t('Choose what people can install.');
+      else {
+        const teams = [...form.keys()]
+          .map((key) => Number(/^team-(\d+)$/.exec(key)?.[1]))
+          .filter((n) => n > 0)
+          .map((id) => ({ id, rule: catalogRuleIn(form.get(`team-${id}`)) ?? null }));
+        await spacesApi.changePublicCatalog(token, space.slug, { rule, teams });
+        return done('rule');
+      }
+    } else if (action === 'accept' || action === 'remove') {
+      if (ids.length === 0) problem = t('Tick at least one extension.');
+      else {
+        await spacesApi.changePublicCatalog(token, space.slug, { [action]: ids });
+        return done(action === 'accept' ? 'accepted' : 'removed', q ? { q } : {}, '#accepted');
+      }
+    } else if (action === 'accept-pack') {
+      const collection = String(form.get('pack') ?? '');
+      const accept: number[] = [];
+      // With what the pack only offers: someone may tick it.
+      for (let page = 1; page <= 5; page++) {
+        const list = await api.search({ collection, choices: 'all', pageSize: 100, page });
+        accept.push(...list.items.map((p) => p.id));
+        if (accept.length >= list.total || list.items.length === 0) break;
+      }
+      if (accept.length === 0) problem = t('This pack is empty for now.');
+      else {
+        await spacesApi.changePublicCatalog(token, space.slug, { accept });
+        return done('accepted', {}, '#accepted');
+      }
+    }
+  } catch (e) {
+    problem = spaceRefusal(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const notices: Record<string, string> = {
+  rule: t('The choice is saved. It applies at the next installation of each person.'),
+  accepted: t('These extensions are accepted.'),
+  removed: t('These extensions are no longer accepted. Where they are already installed, they stay.'),
+};
+const notice = problem ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
+
+let catalog: SpacePublicCatalog | undefined;
+let found: PackageItem[] = [];
+let packs: Collection[] = [];
+let failure: string | undefined;
+try {
+  [catalog, found, packs] = await Promise.all([
+    spacesApi.publicCatalog(token, space.slug, locale),
+    admin && q ? api.search({ q, pageSize: 20, lang: locale }).then((r) => r.items) : [],
+    admin ? api.collections().then((r) => r.items) : [],
+  ]);
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const accepted = catalog?.accepted ?? [];
+const isAccepted = new Set(accepted.map((p) => p.id));
+const titleOf = (p: AcceptedPackage): string => p.title ?? p.name;
+const teams = catalog?.teams ?? [];
+const rule = catalogRuleIn(typed?.get('rule')) ?? catalog?.space ?? undefined;
+const ruleOf = (team: { id: number; rule: CatalogRule | null }): CatalogRule | null =>
+  typed ? (catalogRuleIn(typed.get(`team-${team.id}`)) ?? null) : team.rule;
+const listed = rule === 'accepted' || teams.some((team) => ruleOf(team) === 'accepted');
+const RULES: Array<{ rule: CatalogRule; label: string; more: string }> = [
+  { rule: 'everything', label: t('The whole public catalog'), more: t('Everyone chooses for themselves, as without a space.') },
+  { rule: 'accepted', label: t('Only the extensions we have accepted'), more: t('You choose them below, one by one or by whole packs.') },
+  { rule: 'nothing', label: t('Nothing from the public catalog'), more: t('People only install the extensions of this space.') },
+];
+/** The list is ticked by the administrators, and only read by the others. */
+const List = admin ? 'form' : 'div';
+const lead = admin
+  ? t('Choose what the people of the space can install from the public catalog of Agenteca, in addition to your own extensions.')
+  : catalog?.rule === 'nothing'
+    ? t('In this space, nothing can be installed from the public catalog of Agenteca: only the extensions of the space. To add one, ask an administrator.')
+    : t('These extensions of the public catalog are accepted in this space: you can install them. To add another one, ask an administrator.');
+---
+
+<Layout space={space} title={t('Public catalog')} lead={failure ? undefined : lead} current="public-catalog">
+  {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
+  {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+  {
+    !failure && admin && (
+      <>
+        <form method="post" action={here}>
+          <fieldset class="space-field">
+            <legend>{t('What can people install?')}</legend>
+            <div>
+              {RULES.map((one) => (
+                <label class="space-option">
+                  <input type="radio" name="rule" value={one.rule} required checked={rule === one.rule} />
+                  <span>
+                    {one.label}
+                    <small>{one.more}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {teams.length > 0 && (
+            <fieldset class="space-field">
+              <legend>{t('Another choice for a team')}</legend>
+              <div>
+                {teams.map((team) => (
+                  <p class="space-inline space-team-rule">
+                    <label for={`team-${team.id}`}>{team.name}</label>
+                    <select id={`team-${team.id}`} name={`team-${team.id}`}>
+                      <option value="" selected={ruleOf(team) === null}>{t('Like the rest of the space')}</option>
+                      {RULES.map((one) => (
+                        <option value={one.rule} selected={ruleOf(team) === one.rule}>{one.label}</option>
+                      ))}
+                    </select>
+                  </p>
+                ))}
+                <small>{t('For someone in several teams, the choice that allows the most counts.')}</small>
+              </div>
+            </fieldset>
+          )}
+          <div class="space-end">
+            <button class="button" type="submit" name="action" value="rule">{t('Save this choice')}</button>
+            <span class="muted">{t('The administrators of the space can always install everything. The choice applies in the Agenteca app, its extensions and its command line, for people signed in: it does not block other ways to install a program.')}</span>
+          </div>
+        </form>
+
+        <h2 id="accepted">{t('Accepted extensions')}</h2>
+        {accepted.length > 0 && !listed && <p class="muted">{t('This list is not used at the moment: no choice above limits people to it.')}</p>}
+        {accepted.length === 0 && (
+          <p class={listed ? 'notice warning' : 'muted'}>
+            {listed ? t('The list is empty: these people cannot install anything from the public catalog yet.') : t('None yet.')}
+          </p>
+        )}
+      </>
+    )
+  }
+  {
+    accepted.length > 0 && (
+      <List {...(admin ? { method: 'post', action: here } : {})}>
+        <div class="table-scroll">
+          <table class="space-table">
+            <thead>
+              <tr>
+                {admin && <th scope="col" class="tick"><span class="visually-hidden">{t('Choose')}</span></th>}
+                <th scope="col">{t('What it does')}</th>
+                <th scope="col">{t('Name')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accepted.map((p) => (
+                <tr>
+                  {admin && (
+                    <td class="tick">
+                      <input type="checkbox" name="ids" value={p.id} aria-label={t('Choose {0}', [titleOf(p)])} />
+                    </td>
+                  )}
+                  <td>
+                    <a class="space-title" href={`/packages/${p.id}`}>{titleOf(p)}</a>
+                    {p.description && <small>{p.description}</small>}
+                  </td>
+                  <td class="where" data-label={t('Name')}>{p.name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {admin && (
+          <div class="space-end">
+            <button class="button secondary" type="submit" name="action" value="remove">{t('No longer accept those ticked')}</button>
+            <span class="muted">{plural(accepted.length, '{0} accepted extension. Its next versions are accepted too, with what it installs by itself.|{0} accepted extensions. Their next versions are accepted too, with what they install by themselves.')}</span>
+          </div>
+        )}
+      </List>
+    )
+  }
+  {
+    !failure && !admin && catalog?.rule === 'accepted' && accepted.length === 0 && (
+      <div class="empty"><p>{t('None yet.')}</p></div>
+    )
+  }
+  {
+    !failure && admin && (
+      <>
+        <h2 id="add">{t('Accept other extensions')}</h2>
+        <form class="space-field" method="get" action={`${here}#add`} role="search" aria-label={t('Search the public catalog')}>
+          <label for="q">{t('Search the public catalog')}</label>
+          <div>
+            <span class="space-inline">
+              <input type="search" id="q" name="q" value={q} maxlength="200" />
+              <button class="button secondary" type="submit">{t('Search')}</button>
+            </span>
+          </div>
+        </form>
+        {q && found.length === 0 && <p>{t('No extension of the public catalog matches “{0}”.', [q])}</p>}
+        {found.length > 0 && (
+          <form method="post" action={`${here}?${new URLSearchParams({ q })}`}>
+            <div class="table-scroll">
+              <table class="space-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="tick"><span class="visually-hidden">{t('Choose')}</span></th>
+                    <th scope="col">{t('What it does')}</th>
+                    <th scope="col">{t('Name')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {found.map((p) => (
+                    <tr>
+                      <td class="tick">
+                        {!isAccepted.has(p.id) && <input type="checkbox" name="ids" value={p.id} aria-label={t('Choose {0}', [displayName(p)])} />}
+                      </td>
+                      <td>
+                        <a class="space-title" href={`/packages/${p.id}`}>{displayName(p)}</a>
+                        {p.description && <small>{p.description}</small>}
+                      </td>
+                      <td class="where" data-label={t('Name')}>
+                        {p.name}
+                        {isAccepted.has(p.id) && <small>{t('Already accepted')}</small>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {found.some((p) => !isAccepted.has(p.id)) && (
+              <div class="space-end">
+                <button class="button" type="submit" name="action" value="accept">{t('Accept those ticked')}</button>
+              </div>
+            )}
+          </form>
+        )}
+        {packs.length > 0 && (
+          <form class="space-field" method="post" action={here}>
+            <label for="pack">{t('Accept a whole pack')}</label>
+            <div>
+              <span class="space-inline">
+                <select id="pack" name="pack">
+                  {packs.map((pack) => <option value={pack.slug}>{collectionText(pack, locale).title}</option>)}
+                </select>
+                <button class="button secondary" type="submit" name="action" value="accept-pack">{t('Accept this pack')}</button>
+              </span>
+              <small>{t('Its extensions are added to the list. What is added to the pack later is not accepted by itself.')}</small>
+            </div>
+          </form>
+        )}
+      </>
+    )
+  }
+</Layout>

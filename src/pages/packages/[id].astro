@@ -50,6 +50,7 @@ import {
 import { renderReadme } from '../../lib/markdown';
 import { installWays } from '../../lib/install-ways';
 import { appLink as appLinkOf } from '../../lib/selection';
+import { catalogLimits } from '../../lib/spaces';
 import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -266,8 +267,10 @@ const maxBar = reviews ? Math.max(1, ...reviews.summary.distribution) : 1;
 const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams({ package: pkg.name })}` : '';
 // The desktop app opens the package from this link (version 0.4.2 and later); the official catalog is "agenteca" in it.
 const appLink = pkg ? appLinkOf([pkg]) : undefined;
+/** The spaces of the visitor whose choice does not allow it. */
+const limits = pkg ? await catalogLimits(token, [pkg.id], locale) : [];
 const ways =
-  pkg && detail && pkg.tools.length > 0
+  pkg && detail && pkg.tools.length > 0 && limits.length === 0
     ? installWays(
         {
           ...pkg,
@@ -426,7 +429,20 @@ const ways =
                 )}
               </section>
             )}
-            {detail && pkg.tools.length > 0 && !pkg.repositoryChanged && (
+            {detail && pkg.tools.length > 0 && limits.length > 0 && (
+              <section class="panel install install-none" aria-labelledby="install-title">
+                <h2 id="install-title">{t('Not accepted in your space')}</h2>
+                <p class="install-fine">
+                  {limits[0]!.rule === 'nothing'
+                    ? t('In “{0}”, nothing is installed from the public catalog. Ask an administrator of this space.', [limits[0]!.space.name])
+                    : t('“{0}” chose the extensions that its people can install, and this one is not among them. Ask an administrator of this space to accept it.', [limits[0]!.space.name])}
+                </p>
+                <a class="button secondary" href={`/spaces/${limits[0]!.space.slug}/public-catalog`}>
+                  {limits[0]!.rule === 'nothing' ? t('See the space') : t('See what is accepted')}
+                </a>
+              </section>
+            )}
+            {detail && pkg.tools.length > 0 && limits.length === 0 && !pkg.repositoryChanged && (
               <section class="panel install" aria-labelledby="install-title">
                 <h2 id="install-title" class={isLatest ? 'visually-hidden' : undefined}>
                   {isLatest ? t('Install') : t('Install version {0}', [detail.version])}
@@ -813,13 +829,17 @@ const ways =
                         set:html={t('At installation, {0} keeps this fingerprint. If the content is changed without notice later, it refuses it.', ['<code>ahub</code>'])}
                       />
                     </p>
-                    <div class="command">
-                      <code id="cmd-check">{`${terminalCommand} --dry-run`}</code>
-                      <button class="copy" type="button" data-copy="cmd-check" hidden>
-                        {t('Copy')}
-                      </button>
-                    </div>
-                    <p class="hint">{t('This command shows what would change, without changing anything.')}</p>
+                    {limits.length === 0 && (
+                      <>
+                        <div class="command">
+                          <code id="cmd-check">{`${terminalCommand} --dry-run`}</code>
+                          <button class="copy" type="button" data-copy="cmd-check" hidden>
+                            {t('Copy')}
+                          </button>
+                        </div>
+                        <p class="hint">{t('This command shows what would change, without changing anything.')}</p>
+                      </>
+                    )}
                   </section>
                 )}
                 {tab === 'files' && (

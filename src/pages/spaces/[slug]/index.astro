@@ -1,7 +1,7 @@
 ---
 import WhoSees from '../../../components/WhoSees.astro';
 import Layout from '../../../layouts/Space.astro';
-import { ApiError, type SpaceAudienceChoice, type SpaceExtension, spacesApi, type SpaceTeam } from '../../../lib/api';
+import { ApiError, type SpaceAudienceChoice, type SpaceExtension, type SpacePublicCatalog, spacesApi, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, timeAgo } from '../../../lib/format';
 import { audienceIn, audienceTyped, openSpace, spaceRefusal, whoSees } from '../../../lib/spaces';
 
@@ -56,12 +56,14 @@ let all: SpaceExtension[] = [];
 let linked = 0;
 let teams: SpaceTeam[] = [];
 let person: string | undefined;
+let theirCatalog: SpacePublicCatalog | undefined;
 let failure: string | undefined;
 try {
   all = (await spacesApi.extensions(token, space.slug, as)).items;
   if (as !== undefined) {
     const one = (await spacesApi.members(token, space.slug)).items.find((m) => m.userId === as);
     person = one?.name ?? one?.login ?? '—';
+    theirCatalog = await spacesApi.publicCatalog(token, space.slug, locale, as);
   } else if (admin && all.length === 0) linked = (await spacesApi.sources(token, space.slug)).items.length;
   else if (admin) teams = (await spacesApi.teams(token, space.slug)).items;
 } catch (e) {
@@ -87,6 +89,15 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
         <p>
           {t('This is what {0} sees in the catalog.', [person])} <a href={`${here}/people`}>{t('Back to the people')}</a>
         </p>
+        {theirCatalog && (
+          <p>
+            {theirCatalog.rule === 'everything'
+              ? t('From the public catalog, this person can install everything.')
+              : theirCatalog.rule === 'nothing'
+                ? t('From the public catalog, this person cannot install anything.')
+                : plural(theirCatalog.accepted.length, 'From the public catalog, this person can only install the {0} accepted extension.|From the public catalog, this person can only install the {0} accepted extensions.')}
+          </p>
+        )}
       </div>
     )
   }
@@ -202,7 +213,7 @@ const waiting = all.filter((e) => e.audience?.who === 'admins' && e.scan !== 'bl
       </form>
     )
   }
-  {all.length > 0 && <p class="space-note">{t('They cannot be installed from here yet. Until then, open an extension to find its folder in your repository.')}</p>}
+  {all.length > 0 && as === undefined && <p class="space-note">{t('Open an extension to see what it contains and to install it.')}</p>}
 </Layout>
 
 <script>

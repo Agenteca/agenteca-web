@@ -5472,3 +5472,24 @@ fieldset.space-field > legend {
     padding-top: 0;
   }
 }
+.space-install {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  margin: 4px 0 18px;
+}
+.space-install p {
+  flex: 1 1 320px;
+  max-width: 80ch;
+  margin: 0;
+}
+.space-field .space-team-rule {
+  max-width: none;
+  margin: 0;
+  padding: 5px 0;
+}
+.space-team-rule label {
+  flex: 0 0 200px;
+  overflow-wrap: anywhere;
+}

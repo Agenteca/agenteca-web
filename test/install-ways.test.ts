@@ -84,4 +84,31 @@ describe('ways to install an extension', () => {
     expect(commands(list, 'cursor')).toContain('ahub add anthropics/skills/skills/pdf#v1.0.0 --tool cursor');
     expect(JSON.stringify(list)).not.toContain('#install-app');
   });
+
+  it('signs in once before installing from a private space, in every way', () => {
+    const list = ways({
+      name: 'quote@acme-1234',
+      installCommand: 'ahub add quote@acme-1234',
+      appLink: 'agenteca://open?package=quote%40acme-1234',
+      space: { search: 'quote' },
+    });
+    expect(list.map((w) => w.id)).toEqual(ways().map((w) => w.id));
+    for (const way of list) {
+      expect(way.steps[1], way.id).toMatchObject({ title: 'Sign in to your space', once: true });
+      expect(way.steps, way.id).toHaveLength(4);
+      // The hosted server only knows the public catalog.
+      expect(way.note, way.id).toBeUndefined();
+    }
+    const signIn = (id: string) => list.find((w) => w.id === id)!.steps[1]!.parts[0]!;
+    // Where the command line is not installed, it is not taken for granted.
+    for (const id of ['claude', 'opencode', 'terminal']) expect(signIn(id).commands).toEqual(['ahub login']);
+    for (const id of ['codex', 'gemini', 'mcp'])
+      expect(signIn(id).commands).toEqual(['npx -y @agenteca/cli login']);
+    expect(signIn('app').text).toContain('open Settings');
+    for (const id of ['editor', 'cursor', 'junie']) expect(signIn(id).text).toContain('Agenteca view');
+    expect(commands(list, 'terminal')).toContain('ahub add quote@acme-1234');
+    expect(commands(list, 'claude')).toContain('/agenteca:hub install quote@acme-1234');
+    expect(commands(list, 'mcp')).toContain('Install quote@acme-1234 with Agenteca');
+    expect(JSON.stringify(list.find((w) => w.id === 'cursor'))).toContain('search for quote.');
+  });
 });

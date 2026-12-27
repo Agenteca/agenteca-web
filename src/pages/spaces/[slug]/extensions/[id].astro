@@ -1,4 +1,5 @@
 ---
+import InstallDialog from '../../../../components/InstallDialog.astro';
 import FindingText from '../../../../components/FindingText.astro';
 import IsItSafe from '../../../../components/IsItSafe.astro';
 import WhatItAdds from '../../../../components/WhatItAdds.astro';
@@ -6,6 +7,8 @@ import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
 import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
+import { installWays } from '../../../../lib/install-ways';
+import { siteUrl } from '../../../../lib/session';
 import { audienceIn, choiceOf, openSpace, spaceRefusal, whoSees } from '../../../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
@@ -42,17 +45,43 @@ try {
 const e = extension;
 const blocked = e.scan === 'blocked';
 const { programs, services } = whatRuns(e.contents);
+/** `ahub`, the app and the editors know it by the same reference. */
+const link = new URLSearchParams({ package: e.reference });
+const ways =
+  !blocked && e.tools.length > 0
+    ? installWays(
+        {
+          name: e.reference,
+          repository: e.repository.path,
+          tools: e.tools,
+          installCommand: `ahub add ${e.reference}`,
+          appLink: `agenteca://open?${link}`,
+          vscodeLink: `vscode://agenteca.agenteca/open?${link}`,
+          space: { search: e.name },
+        },
+        i18n,
+      )
+    : [];
 const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
 ---
 
 <Layout space={space} title={e.name} lead={e.description ?? undefined} current="catalog" inside>
   {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+  {
+    ways.length > 0 ? (
+      <div class="space-install">
+        <a class="button large" href="#install" data-install-open>{t('Install')}</a>
+        <p class="muted">{t('Only for the people who see it here. Its files come from your repository at that moment, and Agenteca keeps no copy.')}</p>
+      </div>
+    ) : (
+      <p class="notice">{blocked ? t('Nobody can install it: the security check found serious problems in it.') : t('Agenteca cannot install what this extension contains in any tool.')}</p>
+    )
+  }
   <dl class="space-facts">
     <div>
       <dt>{t('Repository')}</dt>
       <dd>
         <a href={e.url} rel="noopener noreferrer" target="_blank">{e.repository.path}{e.folder && `/${e.folder}`}</a>
-        <small>{t('It cannot be installed from here yet: take it from this folder.')}</small>
       </dd>
     </div>
     {e.version && <div><dt>{t('Version')}</dt><dd>{e.version}</dd></div>}
@@ -139,4 +168,11 @@ const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
     </details>
   </section>
   <p class="space-note"><a href={back}>{t('Back to the catalog of the space')}</a></p>
+  {ways.length > 0 && <InstallDialog title={t('Install “{0}”', [e.name])} ways={ways} pageUrl={`${siteUrl(Astro.request)}${Astro.url.pathname}#install`} />}
 </Layout>
+
+<script>
+  import { setUpAppLinks, setUpCopyButtons } from '../../../../scripts/install';
+  setUpAppLinks();
+  setUpCopyButtons();
+</script>
