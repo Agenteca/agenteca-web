@@ -4,7 +4,8 @@ import { MARK_JS } from '../lib/inline-script.mjs';
 import { cachedProviders } from '../lib/api';
 import { HTML_LANG, LOCALE_NAMES, LOCALES } from '../lib/i18n';
 import { SELECTION_MAX } from '../lib/selection';
-import { signInHref, siteUrl } from '../lib/session';
+import { choiceHref, signInHref, siteUrl } from '../lib/session';
+import { workProviders } from '../lib/ways';
 import Glyph from '../components/Glyph.astro';
 import '../styles/global.css';
 
@@ -24,6 +25,8 @@ const {
   current,
 } = Astro.props;
 const providers = await cachedProviders();
+/** More than one way to sign in: the visitor chooses on a page of its own. */
+const ways = workProviders(providers).length > 0;
 const here = `${Astro.url.pathname}${Astro.url.search}`;
 
 /** Address of the site, for the links that search engines and other sites read. */
@@ -85,7 +88,7 @@ const structuredData = home && !company
 /** Pages of an account, or a search: not for search engines, nor the links they hold. */
 const closed =
   company !== undefined ||
-  /^\/(auth|account|join|mine|moderation|spaces)(\/|$)/.test(Astro.url.pathname.replace(user ? '' : /^\/spaces$/, '')) ||
+  /^\/(auth|account|activate|join|mine|moderation|spaces)(\/|$)/.test(Astro.url.pathname.replace(user ? '' : /^\/spaces$/, '')) ||
   Astro.url.searchParams.has('q') ||
   Astro.url.searchParams.has('task') ||
   // A tab or a file of an extension: copies of its repository, not pages of their own.
@@ -249,7 +252,7 @@ const legalLinks = company
             user ? (
               <details class="user-menu" name="bar-menu">
                 <summary>
-                  {user.avatarUrl ? <img class="avatar" src={user.avatarUrl} alt="" width="32" height="32" /> : company ? <PersonMark name={user.name ?? user.email} /> : <span class="avatar" />}
+                  {user.avatarUrl ? <img class="avatar" src={user.avatarUrl} alt="" width="32" height="32" /> : company || user.work ? <PersonMark name={user.name ?? user.email} /> : <span class="avatar" />}
                   <span>{user.login ?? user.name ?? user.email}</span>
                 </summary>
                 {company ? (
@@ -265,9 +268,11 @@ const legalLinks = company
                 </ul>
                 ) : (
                 <ul>
-                  <li>
-                    <a href="/mine">{t('My extensions')}</a>
-                  </li>
+                  {!user.work && (
+                    <li>
+                      <a href="/mine">{t('My extensions')}</a>
+                    </li>
+                  )}
                   {user.spaces && (
                     <li>
                       <a href="/spaces">{t('Private spaces')}</a>
@@ -277,7 +282,7 @@ const legalLinks = company
                     <a href="/account">{t('My account')}</a>
                   </li>
                   <li>
-                    <a href="/publish">{t('Publish an extension')}</a>
+                    {user.work ? <a href="/activate">{t('Sign in a computer')}</a> : <a href="/publish">{t('Publish an extension')}</a>}
                   </li>
                   {user.role === 'admin' && (
                     <li>
@@ -293,14 +298,16 @@ const legalLinks = company
                 )}
               </details>
             ) : (
-              !company && providers?.github && (
+              !company && (ways ? (
+                <a class="button dark" href={choiceHref(Astro.url.pathname === '/auth/sign-in' ? (Astro.url.searchParams.get('next') ?? '/') : here)} rel="nofollow">{t('Sign in')}</a>
+              ) : providers?.github && (
                 <a class="button dark" href={signInHref(here)} rel="nofollow" aria-label={t('Sign in with GitHub')}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z" />
                   </svg>
                   <span class="gh-label">{t('Sign in')}</span>
                 </a>
-              )
+              ))
             )
           }
           {!company && (

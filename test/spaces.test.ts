@@ -587,7 +587,7 @@ describe('when anyone can create a private space', () => {
     expect(side(doc)).toBe('Company');
     expect(doc.querySelector('.site-nav, .mini-search')).toBeNull();
     expect(doc.querySelector('.space-hero .button')!.getAttribute('href')).toBe(
-      '/auth/github?next=%2Fspaces',
+      '/auth/sign-in?next=%2Fspaces',
     );
     expect(doc.querySelector('form[method=post]')).toBeNull();
     // Search engines read this page, and none of those behind it.
@@ -615,7 +615,7 @@ describe('when anyone can create a private space', () => {
       body: 'name=Acme',
     });
     expect(sent.status).toBe(303);
-    expect(sent.headers.get('location')).toContain('/auth/github');
+    expect(sent.headers.get('location')).toContain('/auth/sign-in');
     expect(writes).toEqual([]);
   });
 
@@ -1038,7 +1038,7 @@ describe('the administrator of a space', () => {
     // Nothing of it for a member, nor for someone else.
     for (const p of [at, `${at}/start`]) {
       expect((await page(p, 'hugo')).headers.get('location')).toMatch(/^\/spaces\/acme-1234/);
-      expect((await page(p)).headers.get('location')).toMatch(/^\/auth\/github\?/);
+      expect((await page(p)).headers.get('location')).toMatch(/^\/auth\/sign-in\?/);
     }
     expect((await page(at, 'stranger')).status).toBe(404);
   });
@@ -1149,7 +1149,7 @@ describe('the administrator of a space', () => {
       teams: ['11'],
     });
     expect(refused.status).toBe(400);
-    expect(text(refused.doc.querySelector('#invite + [role=alert]'))).toContain('write the GitHub account');
+    expect(text(refused.doc.querySelector('#invite + [role=alert]'))).toContain('write the account');
     // What was typed is still there.
     expect(refused.doc.querySelector<HTMLInputElement>('#note')!.value).toBe('Lea');
     expect(refused.doc.querySelector<HTMLInputElement>('input[name=role]:checked')!.value).toBe('admin');
@@ -1200,7 +1200,7 @@ describe('an invitation', () => {
     expect(text(offer.doc.querySelector('main'))).toContain('reserved for one GitHub account');
     const refused = await page('/join', 'hugo', { action: 'join' }, cookie);
     expect(refused.status).toBe(403);
-    expect(text(refused.doc.querySelector('[role=alert]'))).toContain('for another GitHub account');
+    expect(text(refused.doc.querySelector('[role=alert]'))).toContain('for another account');
   });
 
   it('that no longer works is explained and forgotten', async () => {

@@ -1,13 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, cachedProviders } from '../lib/api';
 import { refusalSentence } from '../lib/format';
+import { choiceHref } from '../lib/session';
 
-/** On the site of a company: signs in the computer where `ahub`, the app or an editor shows a code. */
+/**
+ * Signs in the computer where `ahub`, the app or an editor shows a code: on the site of a company, and where
+ * people sign in with their work account.
+ */
 const i18n = Astro.locals.i18n;
 const { t } = i18n;
 const { token, user, company } = Astro.locals;
-if (!company || !token || !user) return Astro.rewrite('/404');
+if (!company && !(await cachedProviders())?.work) return Astro.rewrite('/404');
+if (!token || !user) return Astro.redirect(choiceHref('/activate'), 303);
 
 let problem: string | undefined;
 let code = '';
@@ -34,7 +39,7 @@ const done = Astro.url.searchParams.get('done') === 'yes' && !problem;
   <section class="wrap space-title-band" slot="band" aria-labelledby="activate-title">
     <div>
       <h1 id="activate-title">{t('Sign in a computer')}</h1>
-      <p>{t('It will install the extensions that you see here, with your account: {0}.', [user.name ?? user.email])}</p>
+      <p>{t('It will install the extensions that you see here, with your account: {0}.', [user.name ?? user.login ?? user.email])}</p>
     </div>
   </section>
   <div class="wrap space">

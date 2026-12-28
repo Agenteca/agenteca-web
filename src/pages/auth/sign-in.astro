@@ -1,0 +1,54 @@
+---
+import Glyph from '../../components/Glyph.astro';
+import SignInMark from '../../components/SignInMark.astro';
+import Base from '../../layouts/Base.astro';
+import { cachedProviders } from '../../lib/api';
+import { safeNext, signInHref, workHref } from '../../lib/session';
+import { PROVIDER_NAMES, workProviders } from '../../lib/ways';
+
+/** With GitHub, or with the account that a company gives its people. Nothing to choose where there is only one. */
+const { t } = Astro.locals.i18n;
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.user) return Astro.redirect(next, 303);
+const providers = await cachedProviders();
+const work = workProviders(providers);
+if (work.length === 0) return Astro.redirect(signInHref(next), 303);
+const PERSONAL = {
+  google: t('The account that your company gives you, to reach its private space. A personal Gmail account does not work.'),
+  microsoft: t('The account that your company gives you, to reach its private space. A personal account (Outlook, Hotmail) does not work.'),
+};
+---
+
+<Base title={t('Sign in')}>
+  <section class="wrap space-title-band" slot="band" aria-labelledby="sign-in-title">
+    <div>
+      <h1 id="sign-in-title">{t('Sign in to Agenteca')}</h1>
+      <p>{t('The catalog can be read without an account. Choose the one you use here.')}</p>
+    </div>
+  </section>
+  <div class="wrap space">
+    <ul class="space-list sign-in-ways">
+      {providers?.github && (
+        <li>
+          <SignInMark who="github" />
+          <div>
+            <a href={signInHref(next)} rel="nofollow">{t('Sign in with {0}', ['GitHub'])}</a>
+            <p>{t('For everyone. It is also the account to publish an extension or to give your review.')}</p>
+          </div>
+          <Glyph name="open" />
+        </li>
+      )}
+      {work.map((provider) => (
+        <li>
+          <SignInMark who={provider} />
+          <div>
+            <a href={workHref(provider, next)} rel="nofollow">{t('Sign in with {0}', [PROVIDER_NAMES[provider]])}</a>
+            <p>{PERSONAL[provider]}</p>
+          </div>
+          <Glyph name="open" />
+        </li>
+      ))}
+    </ul>
+    <p class="space-note">{t('Agenteca never sees your password, and only learns who you are: it reads neither your mail nor your files.')} <a href="/privacy#account">{t('Privacy')}</a></p>
+  </div>
+</Base>

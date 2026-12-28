@@ -114,6 +114,37 @@ export function takeCompanyState(cookies: AstroCookies): CompanyState | undefine
   }
 }
 
+const WORK_STATE_COOKIE = 'agenteca_work';
+/** What is remembered while Google or Microsoft says who the person is, and which of the two was asked. */
+export interface WorkState extends CompanyState {
+  provider: string;
+}
+export function setWorkState(cookies: AstroCookies, value: WorkState, request: Request): void {
+  cookies.set(WORK_STATE_COOKIE, JSON.stringify(value), {
+    path: '/auth',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: secure(request),
+    maxAge: 600,
+  });
+}
+/** Reads and forgets it. */
+export function takeWorkState(cookies: AstroCookies): WorkState | undefined {
+  const raw = cookies.get(WORK_STATE_COOKIE)?.value;
+  if (!raw) return undefined;
+  cookies.delete(WORK_STATE_COOKIE, { path: '/auth' });
+  try {
+    const { provider, state, nonce, verifier, next } = JSON.parse(raw) as Partial<WorkState>;
+    if (![provider, state, nonce, verifier].every((v) => typeof v === 'string' && v !== '')) return undefined;
+    return {
+      ...{ provider: provider!, state: state!, nonce: nonce!, verifier: verifier! },
+      next: safeNext(next),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 const SPACE_STATE_COOKIE = 'agenteca_space_github';
 /** What is remembered while GitHub says who links repositories to a space. */
 export interface SpaceGitHubState {
@@ -152,3 +183,8 @@ export const isSlug = (value: unknown): value is string =>
 
 /** Address that starts a sign-in with GitHub and comes back to `next`. */
 export const signInHref = (next: string): string => `/auth/github?${new URLSearchParams({ next })}`;
+/** The same with the account that a company gives its people. */
+export const workHref = (provider: string, next: string): string =>
+  `/auth/${provider}?${new URLSearchParams({ next })}`;
+/** Where the visitor chooses how to sign in; straight to GitHub on a site that has nothing else. */
+export const choiceHref = (next: string): string => `/auth/sign-in?${new URLSearchParams({ next })}`;

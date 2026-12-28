@@ -11,7 +11,7 @@ import {
 } from './api';
 import { refusalSentence } from './format';
 import type { I18n } from './i18n';
-import { signInHref } from './session';
+import { choiceHref } from './session';
 
 /**
  * The space of the address, for one of its people. Otherwise the answer to give: the sign-in, or the same
@@ -21,7 +21,7 @@ export async function openSpace(
   astro: Pick<AstroGlobal, 'locals' | 'params' | 'url' | 'redirect' | 'rewrite'>,
 ): Promise<{ space: Space; token: string } | Response> {
   const { token } = astro.locals;
-  if (!token) return astro.redirect(signInHref(astro.url.pathname), 303);
+  if (!token) return astro.redirect(choiceHref(astro.url.pathname), 303);
   try {
     return { space: await spacesApi.get(token, astro.params.slug ?? ''), token };
   } catch (e) {
@@ -209,10 +209,18 @@ export function spaceRefusal(error: unknown, i18n: I18n): string {
       return t('This invitation has expired, was already used or was withdrawn. Ask for a new one.');
     case 'INVITATION_FOR_ANOTHER':
       return t(
-        'This invitation is for another GitHub account than yours. Sign in with the right one, or ask for a new invitation.',
+        'This invitation is for another account than yours. Sign in with the right one, or ask for a new invitation.',
+      );
+    case 'ADDRESS_NOT_CHECKED':
+      return t(
+        'This invitation is for one address, and nothing proves that yours really belongs to your company. Ask for an invitation link without an address.',
+      );
+    case 'WORK_ACCOUNT_REQUIRED':
+      return t(
+        'Only an administrator signed in with their work account can open the space to their company.',
       );
     case 'LOGIN_REQUIRED':
-      return t('To invite an administrator, write the GitHub account of this person.');
+      return t('To invite an administrator, write the account of this person.');
     case 'TEAM_EXISTS':
       return t('The space already has a team with this name.');
     case 'TEAM_NOT_FOUND':

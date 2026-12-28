@@ -63,7 +63,7 @@ if (token && Astro.request.method === 'POST') {
     if (publishing && source) preview = await api.preview(token, { source }).catch(() => undefined);
   }
 }
-if (token && !preview) {
+if (token && !preview && !Astro.locals.user?.work) {
   try {
     repos = (await api.myRepositories(token)).items;
   } catch (e) {
@@ -144,7 +144,19 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
     }
 
     {
-      user && !preview && (
+      user?.work && (
+        <section class="panel guide-panel">
+          <h2>{t('Publishing needs a GitHub account')}</h2>
+          <p class="guide-sub">{t('You are signed in with a work account. GitHub proves that the repository is yours: sign out, then sign in with GitHub.')}</p>
+          <form method="post" action="/auth/logout" class="guide-foot">
+            <button class="button dark large" type="submit">{t('Sign out')}</button>
+          </form>
+        </section>
+      )
+    }
+
+    {
+      user && !user.work && !preview && (
         <form class="panel guide-panel" method="post">
           <h2>{t('Which repository do you want to publish?')}</h2>
           {reposProblem === 'reauth' ? (

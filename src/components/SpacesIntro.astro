@@ -1,5 +1,7 @@
 ---
-import { signInHref } from '../lib/session';
+import { cachedProviders } from '../lib/api';
+import { choiceHref } from '../lib/session';
+import { signInNames } from '../lib/ways';
 import Glyph from './Glyph.astro';
 import PackageIcon from './PackageIcon.astro';
 import SpaceMark from './SpaceMark.astro';
@@ -10,6 +12,7 @@ interface Props {
 }
 const { part } = Astro.props;
 const { t } = Astro.locals.i18n;
+const ways = signInNames(await cachedProviders(), Astro.locals.i18n);
 
 /** An example of space, looked at by three people. The words are those of the real pages. */
 const EYES = [
@@ -37,7 +40,7 @@ const RULES = [
   { label: t('Nothing from the public catalog'), more: t('People only install the extensions of the space.') },
 ];
 const steps = [
-  { title: t('Create your space'), text: [t('It carries the name of your company. You invite people with a link, and they sign in with their GitHub account.')] },
+  { title: t('Create your space'), text: [t('It carries the name of your company. You invite people with a link, and they sign in with {0}.', [ways])] },
   { title: t('Link your repositories'), text: [t('They are the places on GitHub, GitLab or Bitbucket where your company keeps its skills. Agenteca only reads them, and changes nothing there.')] },
   {
     title: t('Choose who sees what'),
@@ -56,8 +59,8 @@ const steps = [
         <h1 id="spaces-title">{t('The skills of your company, for your teams')}</h1>
         <p class="space-hero-lead">{t('Your teams find in one place what your company has made, and what you accept from the public catalog. Only the people you invite see what is yours.')}</p>
         <div class="page-action">
-          <a class="button large" href={signInHref('/spaces')} rel="nofollow">{t('Create a space')}</a>
-          <p>{t('Free. You sign in with GitHub, then you name the space.')}</p>
+          <a class="button large" href={choiceHref('/spaces')} rel="nofollow">{t('Create a space')}</a>
+          <p>{t('Free. You sign in with {0}, then you name the space.', [ways])}</p>
         </div>
       </div>
       <form class="eyes" autocomplete="off">
@@ -142,7 +145,7 @@ const steps = [
 
       <div class="space-invited">
         <h2>{t('Your company invited you?')}</h2>
-        <p>{t('Open the link you were sent, and sign in with GitHub.')}</p>
+        <p>{t('Open the link you were sent, and sign in with {0}.', [ways])}</p>
       </div>
     </div>
   )

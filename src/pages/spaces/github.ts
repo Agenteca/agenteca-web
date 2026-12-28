@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { ApiError, spacesApi } from '../../lib/api';
-import { isSlug, signInHref, siteUrl, takeSpaceGitHubState } from '../../lib/session';
+import { isSlug, choiceHref, siteUrl, takeSpaceGitHubState } from '../../lib/session';
 
 /**
  * Where GitHub sends people back: after it has said who they are (`code`), and after they have installed the
@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ url, request, cookies, locals, redirect })
     }).toString();
     return `/spaces/${saved.slug}/github${search ? `?${search}` : ''}`;
   };
-  if (!locals.token) return redirect(signInHref(page()), 303);
+  if (!locals.token) return redirect(choiceHref(page()), 303);
   if (query.get('error') === 'access_denied') return redirect(page({ problem: 'denied' }), 303);
   const code = query.get('code');
   if (!code || asked !== saved.state) return redirect(page({ problem: 'GITHUB_REFUSED' }), 303);

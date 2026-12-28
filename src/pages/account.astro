@@ -2,12 +2,13 @@
 import Base from '../layouts/Base.astro';
 import { api } from '../lib/api';
 import { refusalSentence } from '../lib/format';
-import { clearSession, signInHref } from '../lib/session';
+import { clearSession, choiceHref } from '../lib/session';
+import { PROVIDER_NAMES } from '../lib/ways';
 
 const i18n = Astro.locals.i18n;
 const { t, plural } = i18n;
 const { token, user } = Astro.locals;
-if (!token || !user) return Astro.redirect(signInHref('/account'), 303);
+if (!token || !user) return Astro.redirect(choiceHref('/account'), 303);
 
 let problem: string | undefined;
 if (Astro.request.method === 'POST') {
@@ -49,6 +50,17 @@ const packages = await api
             <p>
               <a href="https://github.com/settings/applications" rel="noopener noreferrer">{t('Open the GitHub settings')}</a>
             </p>
+          </div>
+        </section>
+      )}
+
+      {user.work && (
+        <section class="panel" aria-labelledby="work-account">
+          <div class="inner prose">
+            <h2 id="work-account">{t('Your work account')}</h2>
+            <p>{t('You sign in with {0}, as {1}, of {2}.', [PROVIDER_NAMES[user.work.provider], user.email, user.work.company])}</p>
+            <p>{t('Your computers ask you to sign in again after seven days, so that someone who leaves the company loses access.')}</p>
+            <p>{t('To publish an extension or give a review, sign in with GitHub: it is another account.')}</p>
           </div>
         </section>
       )}

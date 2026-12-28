@@ -188,7 +188,10 @@ export interface User {
   avatarUrl: string | null;
   /** In a private space, or allowed to create one. */
   spaces?: boolean;
+  /** Signed in with the account that a company gives them, and which company, in words. */
+  work?: { provider: WorkProvider; company: string } | null;
 }
+export type WorkProvider = 'google' | 'microsoft';
 
 /** The company that installed this site for itself, and its own legal pages. */
 export interface Company {
@@ -201,6 +204,8 @@ export interface Providers {
   github: { clientId: string; authorizeUrl: string } | null;
   company?: Company | null;
   password: boolean;
+  /** Sign-in with the account that any company gives its people. */
+  work?: Record<WorkProvider, boolean> | null;
   /** The server has private spaces for companies. */
   spaces?: boolean;
   /** Anyone signed in can create one: they are then presented to every visitor. */
@@ -521,6 +526,16 @@ export const api = {
     verifier: string;
     nonce: string;
   }): Promise<{ token: string; user: User }> => call('/api/v1/auth/company', { method: 'POST', body }),
+  /** Page of Google or Microsoft where the person signs in with their work account. */
+  startWithWork: (
+    provider: WorkProvider,
+    body: { state: string; nonce: string; challenge: string },
+  ): Promise<{ url: string }> => call(`/api/v1/auth/work/${provider}/start`, { method: 'POST', body }),
+  signInWithWork: (
+    provider: WorkProvider,
+    body: { code: string; verifier: string; nonce: string },
+  ): Promise<{ token: string; user: User }> =>
+    call(`/api/v1/auth/work/${provider}`, { method: 'POST', body }),
   /** Signs in the computer that shows this code. */
   activate: (token: string, code: string): Promise<unknown> =>
     call('/api/v1/auth/device/answer', { method: 'POST', token, body: { code, agree: true } }),
@@ -691,6 +706,8 @@ export interface Space {
   publicCatalog: CatalogRule;
   /** The space of the company that installed this site: its people and their roles come from its directory. */
   company?: boolean;
+  /** The company whose people join by themselves. Told to the administrators only. */
+  door?: { company: string; yours: boolean } | null;
   createdAt: string;
 }
 
@@ -777,6 +794,10 @@ export interface SpaceMember extends Owner {
   teams: SpaceTeamRef[] | null;
   /** What the directory of the company says, and when it last did. Told to the administrators only. */
   email?: string | null;
+  /** False for an address that the administrator of any company could have written. */
+  emailChecked?: boolean;
+  /** The company of their work account, in words. */
+  work?: string | null;
   seenAt?: string | null;
 }
 
@@ -786,6 +807,8 @@ export interface SpaceInvitation {
   note: string | null;
   /** The only GitHub account that can use it. */
   login: string | null;
+  /** The address of the only work account that can use it. */
+  email?: string | null;
   teams: SpaceTeamRef[];
   invitedBy: string | null;
   createdAt: string;
@@ -796,13 +819,22 @@ const inSpace = (slug: string, rest = ''): string => `/api/v1/spaces/${encodeURI
 
 /** Private spaces of companies: always with the session of the visitor, so never kept by the site. */
 export const spacesApi = {
-  list: (token: string): Promise<{ items: Space[]; canCreate: boolean }> => call('/api/v1/spaces', { token }),
+  /** `open`: those that the person can join, because they are open to their company. */
+  list: (
+    token: string,
+  ): Promise<{ items: Space[]; canCreate: boolean; open?: Array<Pick<Space, 'slug' | 'name'>> }> =>
+    call('/api/v1/spaces', { token }),
   create: (token: string, name: string): Promise<Space> =>
     call('/api/v1/spaces', { method: 'POST', token, body: { name } }),
   get: (token: string, slug: string): Promise<Space> => call(inSpace(slug), { token }),
   rename: (token: string, slug: string, name: string): Promise<Space> =>
     call(inSpace(slug), { method: 'PATCH', token, body: { name } }),
   remove: (token: string, slug: string): Promise<unknown> => call(inSpace(slug), { method: 'DELETE', token }),
+  /** Lets the people of the company of this administrator join by themselves, or no longer. */
+  setDoor: (token: string, slug: string, open: boolean): Promise<Space> =>
+    call(inSpace(slug, '/door'), { method: 'PUT', token, body: { open } }),
+  joinOpen: (token: string, slug: string): Promise<Space> =>
+    call(inSpace(slug, '/join'), { method: 'POST', token }),
 
   /** `as`: what this person sees (for the administrators). */
   extensions: (token: string, slug: string, as?: number): Promise<{ items: SpaceExtension[] }> =>
@@ -896,7 +928,7 @@ export const spacesApi = {
   invite: (
     token: string,
     slug: string,
-    body: { role: SpaceRole; note?: string; login?: string; teams?: number[] },
+    body: { role: SpaceRole; note?: string; login?: string; email?: string; teams?: number[] },
   ): Promise<SpaceInvitation & { token: string }> =>
     call(inSpace(slug, '/invitations'), { method: 'POST', token, body }),
   withdraw: (token: string, slug: string, id: number): Promise<unknown> =>
@@ -905,7 +937,12 @@ export const spacesApi = {
   lookAtInvitation: (
     invitation: string,
   ): Promise<
-    Pick<SpaceInvitation, 'invitedBy' | 'role' | 'expiresAt'> & { space: string; reserved: boolean }
+    Pick<SpaceInvitation, 'invitedBy' | 'role' | 'expiresAt'> & {
+      space: string;
+      reserved: boolean;
+      /** The kind of the account it is for. */
+      reservedFor?: 'github' | 'work' | null;
+    }
   > => call('/api/v1/space-invitations/look', { method: 'POST', body: { token: invitation } }),
   join: (token: string, invitation: string): Promise<Space> =>
     call('/api/v1/space-invitations/accept', { method: 'POST', token, body: { token: invitation } }),

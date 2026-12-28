@@ -2,9 +2,12 @@
 import Base from '../layouts/Base.astro';
 import { cachedProviders } from '../lib/api';
 import { PUBLISHER } from '../lib/publisher';
+import { workNames, workProviders } from '../lib/ways';
 
 const { t } = Astro.locals.i18n;
 const providers = await cachedProviders();
+/** Where people sign in with the account of their company; nothing where it is not set up. */
+const work = workProviders(providers).length > 0 ? workNames(providers, Astro.locals.i18n) : undefined;
 const CONTACT = 'agenteca@proton.me';
 ---
 
@@ -91,6 +94,12 @@ const CONTACT = 'agenteca@proton.me';
             )
           }
         </p>
+        {work && (
+          <>
+            <p>{t('You can also sign in with the account that your company gives you, at {0}. Agenteca then keeps your name, your work address, the number of your account there and the name of your company. It asks for nothing else: neither your mail, nor your files, nor your contacts.', [work])}</p>
+            <p>{t('These accounts are for the private spaces. They are never linked to a GitHub account, even with the same address.')}</p>
+          </>
+        )}
         <ul>
           <li>{t('The extensions you add, your reviews and your reports are linked to your account. Reviews are public, with your login.')}</li>
           <li>{t('To check that you maintain a repository, the GitHub access given at sign-in is kept in memory for one hour at most, never written down.')}</li>
@@ -111,7 +120,8 @@ const CONTACT = 'agenteca@proton.me';
               <li>{t('From the repositories, Agenteca keeps the names, the descriptions, the list of files and the result of the security check. The text of the files is read, then erased.')}</li>
               <li>{t('The reading key given by the company is kept encrypted, and only used to read these repositories.')}</li>
               <li>{t('On GitHub there is no key: Agenteca keeps the GitHub name of the person who linked the repositories, and checks at each reading that they still administer them.')}</li>
-              <li>{t('The people of a space see each other with their GitHub name and picture.')}</li>
+              <li>{t('The people of a space see each other with their name and picture.')}</li>
+              {work && <li>{t('The administrators of a space also see the work address and the company of those who sign in with a work account. When they remove one of them, a code made from the number of the account stays until the space is deleted, so that this person does not come back without an invitation.')}</li>}
               <li>{t('Unlinking a repository or deleting the space erases what was read from it, and its key.')}</li>
             </ul>
           </section>
@@ -135,6 +145,7 @@ const CONTACT = 'agenteca@proton.me';
         <ul>
           <li>{t('Your account and what is linked to it: until you delete it.')}</li>
           <li>{t('A session: 12 hours. The GitHub access given at sign-in: one hour, in memory only.')}</li>
+          {work && <li>{t('Sign-in with a work account: your computers have to ask you again after seven days.')}</li>}
           <li>{t('The server log (sign-ins, publications, moderation): a file of limited size, whose oldest entries are erased first.')}</li>
           <li>{t('Your network address: a few minutes, in memory only, so that one program cannot overload the site. It is never written down.')}</li>
           <li>{t('Backups of the database: 14 days.')}</li>
@@ -159,7 +170,7 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'The site only sets the cookies it needs: your session while you are signed in, a short-lived one during the GitHub sign-in, your language and your theme. No advertising, no audience measurement, no tracking. Profile pictures are loaded from GitHub.',
+              'The site only sets the cookies it needs: your session while you are signed in, a short-lived one during the sign-in, your language and your theme. No advertising, no audience measurement, no tracking. Profile pictures are loaded from GitHub.',
             )
           }
         </p>

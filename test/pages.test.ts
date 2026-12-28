@@ -1748,7 +1748,10 @@ describe('my account', () => {
   it('asks to sign in first', async () => {
     const r = await page('/account');
     expect(r.status).toBe(303);
-    expect(r.headers.get('location')).toContain('/auth/github');
+    expect(r.headers.get('location')).toBe('/auth/sign-in?next=%2Faccount');
+    // Nothing to choose here: straight to GitHub.
+    const choice = await page('/auth/sign-in?next=%2Faccount');
+    expect(choice.headers.get('location')).toBe('/auth/github?next=%2Faccount');
   });
 
   it('explains what deleting the account does, asks for a confirmation, then signs out', async () => {

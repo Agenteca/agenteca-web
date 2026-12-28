@@ -1,9 +1,10 @@
 ---
 import SpaceMark from '../components/SpaceMark.astro';
 import Base from '../layouts/Base.astro';
-import { ApiError, spacesApi } from '../lib/api';
-import { signInHref, siteUrl } from '../lib/session';
+import { ApiError, cachedProviders, spacesApi } from '../lib/api';
+import { choiceHref, signInHref, siteUrl } from '../lib/session';
 import { invitationIn, spaceRefusal } from '../lib/spaces';
+import { workNames, workProviders } from '../lib/ways';
 
 /**
  * Where an invitation link leads. The invitation is after the `#` of the link, which browsers keep to
@@ -20,7 +21,7 @@ let invitation = invitationIn(Astro.cookies.get(COOKIE)?.value ?? '');
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   if (form.get('action') === 'join') {
-    if (!token) return Astro.redirect(signInHref('/join'), 303);
+    if (!token) return Astro.redirect(choiceHref('/join'), 303);
     try {
       const space = await spacesApi.join(token, invitation ?? '');
       Astro.cookies.delete(COOKIE, { path: '/join' });
@@ -54,6 +55,10 @@ const offer =
         return undefined;
       })
     : undefined;
+const providers = await cachedProviders();
+const work = workProviders(providers).length > 0;
+/** Reserved for a GitHub account, or nothing else to sign in with: there is no choice to make. */
+const github = !work || offer?.reservedFor === 'github';
 ---
 
 <Base title={t('Join a private space')} current="spaces">
@@ -70,7 +75,12 @@ const offer =
       offer ? (
         <>
           <p>
-            {offer.reserved && t('This invitation is reserved for one GitHub account: sign in with that one.')} {t('The people of the space see your GitHub name and picture.')} <a href="/privacy">{t('Privacy')}</a>
+            {offer.reservedFor === 'work'
+              ? t('This invitation is reserved for one work address: sign in with that account, at {0}.', [workNames(providers, i18n)])
+              : offer.reserved && t('This invitation is reserved for one GitHub account: sign in with that one.')}{' '}
+            {work
+              ? t('The people of the space see your name and your picture. Its administrators also see your work address and your company, if you sign in with a work account.')
+              : t('The people of the space see your GitHub name and picture.')} <a href="/privacy">{t('Privacy')}</a>
           </p>
           <form method="post" class="space-end">
             {user ? (
@@ -80,7 +90,7 @@ const offer =
               </>
             ) : (
               <>
-                <a class="button dark" href={signInHref('/join')} rel="nofollow">{t('Sign in with GitHub')}</a>
+                <a class="button dark" href={github ? signInHref('/join') : choiceHref('/join')} rel="nofollow">{github ? t('Sign in with GitHub') : t('Sign in')}</a>
                 <span class="muted">{t('You come back here afterwards.')}</span>
               </>
             )}

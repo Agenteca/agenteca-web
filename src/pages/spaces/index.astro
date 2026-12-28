@@ -5,23 +5,29 @@ import SpaceMark from '../../components/SpaceMark.astro';
 import SpacesIntro from '../../components/SpacesIntro.astro';
 import { ApiError, cachedProviders, type Space, spacesApi } from '../../lib/api';
 import { failureSentence } from '../../lib/format';
-import { signInHref } from '../../lib/session';
+import { choiceHref, isSlug } from '../../lib/session';
 import { spaceRefusal } from '../../lib/spaces';
 
 const i18n = Astro.locals.i18n;
 const { t, plural } = i18n;
-const { token } = Astro.locals;
+const { token, user } = Astro.locals;
 /** A visitor reads what a space is before signing in, where anyone can create one. */
 const intro = !token && Astro.request.method === 'GET' && (await cachedProviders())?.spacesOpen;
-if (!token && !intro) return Astro.redirect(signInHref('/spaces'), 303);
+if (!token && !intro) return Astro.redirect(choiceHref('/spaces'), 303);
 
 const done = Astro.url.searchParams.get('done');
 const notice = done === 'deleted' ? t('The space was deleted.') : done === 'left' ? t('You left the space.') : undefined;
 let problem: string | undefined;
 let name = '';
 if (token && Astro.request.method === 'POST') {
-  name = String((await Astro.request.formData()).get('name') ?? '').trim();
+  const form = await Astro.request.formData();
+  const joined = form.get('join');
+  name = String(form.get('name') ?? '').trim();
   try {
+    if (isSlug(joined)) {
+      const space = await spacesApi.joinOpen(token, joined);
+      return Astro.redirect(`/spaces/${space.slug}?done=joined`, 303);
+    }
     const space = await spacesApi.create(token, name);
     return Astro.redirect(`/spaces/${space.slug}/repositories?done=created`, 303);
   } catch (e) {
@@ -31,9 +37,10 @@ if (token && Astro.request.method === 'POST') {
 }
 let items: Space[] = [];
 let canCreate = false;
+let open: Array<Pick<Space, 'slug' | 'name'>> = [];
 let failure: string | undefined;
 try {
-  if (token) ({ items, canCreate } = await spacesApi.list(token));
+  if (token) ({ items, canCreate, open = [] } = await spacesApi.list(token));
   if (Astro.locals.company && items.length === 1) return Astro.redirect(`/spaces/${items[0]!.slug}`, 303);
 } catch (e) {
   if (e instanceof ApiError && e.code === 'SPACES_OFF') return Astro.rewrite('/404');
@@ -85,9 +92,31 @@ try {
         )
       }
       {
-        !failure && items.length === 0 && !canCreate && (
-          <p>{t('You are not in any space. To join the one of your company, open the invitation link you were sent.')}</p>
+        open.length > 0 && (
+          <>
+            <h2>{t('Open to your company')}</h2>
+            <ul class="space-list space-open">
+              {open.map((s) => (
+                <li>
+                  <SpaceMark name={s.name} />
+                  <div><b>{s.name}</b></div>
+                  <form method="post">
+                    <input type="hidden" name="join" value={s.slug} />
+                    <button class="button" type="submit" aria-label={t('Join the space “{0}”', [s.name])}>{t('Join')}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            <p class="space-note">{t('You come in as a member. The administrators of the space see your work address and your company.')}</p>
+          </>
         )
+      }
+      {
+        !failure && items.length === 0 && open.length === 0 && (user?.work ? (
+          <p>{t('No space is open to the people of {0} yet. If your company already has one, ask its administrator to open it to you, or to send you an invitation link.', [user.work.company])}</p>
+        ) : !canCreate && (
+          <p>{t('You are not in any space. To join the one of your company, open the invitation link you were sent.')}</p>
+        ))
       }
       {
         canCreate && (

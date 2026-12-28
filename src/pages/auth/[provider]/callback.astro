@@ -1,0 +1,62 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { api, ApiError, cachedProviders } from '../../../lib/api';
+import { choiceHref, safeNext, setSession, takeWorkState, workHref } from '../../../lib/session';
+import { isWorkProvider, PROVIDER_NAMES, workProviders } from '../../../lib/ways';
+
+/** Google or Microsoft sends the visitor back here with a one-time code: it becomes a session. */
+const { t } = Astro.locals.i18n;
+const { provider } = Astro.params;
+if (!isWorkProvider(provider) || !workProviders(await cachedProviders()).includes(provider)) return Astro.rewrite('/404');
+const name = PROVIDER_NAMES[provider];
+const params = Astro.url.searchParams;
+const saved = takeWorkState(Astro.cookies);
+const code = params.get('code');
+const error = params.get('error');
+let next = saved?.next ?? '/';
+let problem: string;
+let status = 400;
+/** The account itself is refused: another one, or another way. */
+let refused = false;
+if (error === 'unavailable') {
+  next = safeNext(params.get('next'));
+  problem = t('{0} does not answer. Try again in a few minutes.', [name]);
+  status = 502;
+} else if (error) {
+  refused = true;
+  problem = t('{0} did not let you in. Either you stopped there, or your company has to allow Agenteca first: ask the people who manage its accounts.', [name]);
+} else if (!code || !saved || saved.provider !== provider || saved.state !== params.get('state'))
+  problem = t('This sign-in link is not valid any more. Start again.');
+else {
+  try {
+    const session = await api.signInWithWork(provider, { code, verifier: saved.verifier, nonce: saved.nonce });
+    setSession(Astro.cookies, session.token, Astro.request);
+    return Astro.redirect(next, 303);
+  } catch (e) {
+    const why = e instanceof ApiError ? e.code : undefined;
+    refused = why === 'WORK_ACCOUNT_REQUIRED';
+    problem =
+      why === 'WORK_ACCOUNT_REQUIRED'
+        ? t('This is a personal {0} account. Use the one that your company gives you, or sign in with GitHub.', [name])
+        : why === 'DIRECTORY_UNAVAILABLE'
+          ? t('{0} does not answer. Try again in a few minutes.', [name])
+          : t('{0} did not confirm who you are. Try again.', [name]);
+  }
+}
+Astro.response.status = status;
+---
+
+<Base title={t('Sign-in failed')}>
+  <section class="wrap space-title-band" slot="band" aria-labelledby="failed-title">
+    <div>
+      <h1 id="failed-title">{t('Sign-in failed')}</h1>
+    </div>
+  </section>
+  <div class="wrap space">
+    <div class="notice danger" role="alert"><p>{problem}</p></div>
+    <p class="space-inline">
+      <a class="button" href={workHref(provider, next)} rel="nofollow">{refused ? t('Use another account') : t('Try again')}</a>
+      <a href={choiceHref(next)} rel="nofollow">{t('Sign in another way')}</a>
+    </p>
+  </div>
+</Base>

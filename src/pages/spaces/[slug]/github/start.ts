@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createHash, randomBytes } from 'node:crypto';
 import { ApiError, spacesApi } from '../../../../lib/api';
-import { isSlug, setSpaceGitHubState, signInHref, siteUrl } from '../../../../lib/session';
+import { isSlug, setSpaceGitHubState, choiceHref, siteUrl } from '../../../../lib/session';
 
 /**
  * Sends an administrator of a space to GitHub, which says who they are there. Nothing is linked by it: they
@@ -11,7 +11,7 @@ export const GET: APIRoute = async ({ params, url, request, cookies, locals, red
   const { slug } = params;
   if (!isSlug(slug)) return redirect('/spaces', 302);
   const page = `/spaces/${slug}/github`;
-  if (!locals.token) return redirect(signInHref(page), 302);
+  if (!locals.token) return redirect(choiceHref(page), 302);
   let authorize: URL;
   try {
     const { authorizeUrl, clientId } = await spacesApi.github(locals.token, slug);

@@ -1,7 +1,8 @@
 ---
 import Layout from '../../../layouts/Space.astro';
-import { ApiError, spacesApi } from '../../../lib/api';
+import { ApiError, cachedProviders, spacesApi } from '../../../lib/api';
 import { openSpace, spaceRefusal } from '../../../lib/spaces';
+import { PROVIDER_NAMES, workNames, workProviders } from '../../../lib/ways';
 
 const i18n = Astro.locals.i18n;
 const { t } = i18n;
@@ -20,6 +21,11 @@ if (Astro.request.method === 'POST') {
       await spacesApi.rename(token, space.slug, name);
       return Astro.redirect(`/spaces/${space.slug}/settings?done=renamed`, 303);
     }
+    if (form.get('action') === 'door') {
+      const who = form.get('door');
+      if (who === 'company' || who === 'invited') await spacesApi.setDoor(token, space.slug, who === 'company');
+      return Astro.redirect(`/spaces/${space.slug}/settings?done=door`, 303);
+    }
     if (form.get('action') === 'delete') {
       if (form.get('confirm') === 'yes') {
         await spacesApi.remove(token, space.slug);
@@ -32,11 +38,17 @@ if (Astro.request.method === 'POST') {
     Astro.response.status = e instanceof ApiError ? e.status : 500;
   }
 }
-const renamed = Astro.url.searchParams.get('done') === 'renamed' && !problem;
+const done = problem ? null : Astro.url.searchParams.get('done');
+const renamed = done === 'renamed';
+const providers = await cachedProviders();
+const work = Astro.locals.user?.work;
+/** Opened by another administrator, for a company that is not the one of the visitor: kept unless they change it. */
+const theirs = space.door && !space.door.yours ? space.door.company : undefined;
 ---
 
 <Layout space={space} title={t('Settings of the space')} current="settings">
   {renamed && <div class="notice ok" role="status"><p>{t('The new name is saved.')}</p></div>}
+  {done === 'door' && <div class="notice ok" role="status"><p>{space.door ? t('The people of {0} can now join the space by themselves.', [space.door.company]) : t('People now join the space with an invitation only.')}</p></div>}
   {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
   <form method="post" class="space-panel space-field">
     <label for="name">{t('Name of the company or the team')}</label>
@@ -48,6 +60,47 @@ const renamed = Astro.url.searchParams.get('done') === 'renamed' && !problem;
       <small>{t('The address of the space stays the same.')}</small>
     </div>
   </form>
+  {
+    workProviders(providers).length > 0 && (work || space.door ? (
+      <form method="post" class="space-panel">
+        <fieldset class="space-field space-door">
+          <legend>{t('Who can join')}</legend>
+          <div>
+            <label class="space-option">
+              <input type="radio" name="door" value="invited" checked={!space.door} />
+              <span>{t('Only the people invited with a link')}</span>
+            </label>
+            {theirs && (
+              <label class="space-option">
+                <input type="radio" name="door" value="same" checked />
+                <span>{t('Also everyone who has a work account of {0}', [theirs])}</span>
+              </label>
+            )}
+            {work && (
+              <label class="space-option">
+                <input type="radio" name="door" value="company" checked={space.door?.yours} />
+                <span>
+                  {t('Also everyone who has a work account of {0}', [work.company])}
+                  <small>{t('They sign in with {0} and find the space in their list. They come in as members: they only see what you show to everyone.', [PROVIDER_NAMES[work.provider]])}</small>
+                </span>
+              </label>
+            )}
+            <small>{t('Someone you remove does not come back by themselves. Those who are already in the space stay, whatever you choose here.')}</small>
+          </div>
+        </fieldset>
+        <div class="space-end">
+          <button class="button secondary" type="submit" name="action" value="door">{t('Save')}</button>
+        </div>
+      </form>
+    ) : (
+      <div class="space-panel space-field">
+        <span>{t('Who can join')}</span>
+        <div>
+          <p>{t('Only the people invited with a link. To let everyone in your company join by themselves, an administrator has to sign in with their work account, at {0}.', [workNames(providers, i18n)])}</p>
+        </div>
+      </div>
+    ))
+  }
   <form method="post" class="space-panel space-field space-danger">
     <span>{t('Delete the space')}</span>
     <div>

@@ -3,10 +3,11 @@ import CommandLine from '../../../components/CommandLine.astro';
 import Glyph from '../../../components/Glyph.astro';
 import PersonMark from '../../../components/PersonMark.astro';
 import Layout from '../../../layouts/Space.astro';
-import { ApiError, type SpaceInvitation, type SpaceMember, spacesApi, type SpaceTeam } from '../../../lib/api';
+import { ApiError, cachedProviders, type SpaceInvitation, type SpaceMember, spacesApi, type SpaceTeam } from '../../../lib/api';
 import { failureSentence, formatDate, timeAgo } from '../../../lib/format';
 import { siteUrl } from '../../../lib/session';
 import { openSpace, spaceRefusal } from '../../../lib/spaces';
+import { workNames, workProviders } from '../../../lib/ways';
 
 const i18n = Astro.locals.i18n;
 const { t, locale } = i18n;
@@ -16,12 +17,15 @@ if (opened instanceof Response) return opened;
 const { space, token } = opened;
 const admin = space.role === 'admin';
 const here = `/spaces/${space.slug}/people`;
+const providers = await cachedProviders();
+/** People can also sign in here with the account that their company gives them. */
+const work = !space.company && workProviders(providers).length > 0;
 
 let problem: string | undefined;
 /** Shown once: the server keeps only a fingerprint of it. */
 /** What was typed to invite someone, given back after a refusal. */
 let typed: { role: 'admin' | 'member'; note: string; login: string; teams: number[] } | undefined;
-let link: { address: string; until: string; note: string | null; login: string | null } | undefined;
+let link: { address: string; until: string; note: string | null; login: string | null; email?: string | null } | undefined;
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = String(form.get('action') ?? '');
@@ -35,9 +39,11 @@ if (Astro.request.method === 'POST') {
         login: String(form.get('login') ?? '').trim().replace(/^(https?:\/\/)?github\.com\/|^@/i, '').replace(/\/$/, ''),
         teams: form.getAll('teams').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0),
       });
-      const made = await spacesApi.invite(token, space.slug, { role, teams, ...(note ? { note } : {}), ...(login ? { login } : {}) });
+      // The name of a GitHub account never holds an @: this is the address of a work account.
+      const account = !login ? {} : work && login.includes('@') ? { email: login } : { login };
+      const made = await spacesApi.invite(token, space.slug, { role, teams, ...(note ? { note } : {}), ...account });
       typed = undefined;
-      link = { address: `${siteUrl(Astro.request)}/join#${made.token}`, until: made.expiresAt, note: made.note ?? made.login, login: made.login };
+      link = { address: `${siteUrl(Astro.request)}/join#${made.token}`, until: made.expiresAt, note: made.note ?? made.login ?? made.email ?? null, login: made.login, email: made.email };
     } else {
       if (action === 'promote') await spacesApi.setRole(token, space.slug, id, 'admin');
       else if (action === 'demote') await spacesApi.setRole(token, space.slug, id, 'member');
@@ -112,7 +118,7 @@ const lead = space.company
       <div class="notice ok space-link" role="status">
         <p><strong>{link.note ? t('The invitation for {0} is ready.', [link.note]) : t('The invitation is ready.')}</strong></p>
         <p>{t('Send this link yourself: Agenteca sends no email. It works for one person, until {0}, and is not shown again.', [formatDate(link.until, locale)])}</p>
-        {link.login ? <p>{t('Only the GitHub account {0} can use it.', [link.login])}</p> : <p>{t('Anyone who has this link can use it: send it to this person only.')}</p>}
+        {link.login ? <p>{t('Only the GitHub account {0} can use it.', [link.login])}</p> : link.email ? <p>{t('Only the work account {0} can use it.', [link.email])}</p> : <p>{t('Anyone who has this link can use it: send it to this person only.')}</p>}
         <CommandLine id="invitation-link" command={link.address} />
       </div>
     )
@@ -139,7 +145,7 @@ const lead = space.company
                   <div>
                     <b>{nameOf(m)}</b>
                     {m.login && m.login !== m.name && <small>{m.login}</small>}
-                    {m.email && m.email !== nameOf(m) && !m.email.endsWith('@directory.invalid') && <small>{m.email}</small>}
+                    {m.email && m.email !== nameOf(m) && !m.email.endsWith('@directory.invalid') && <small>{m.email}{m.work && !m.emailChecked && ` ${t('(address not confirmed)')}`}</small>}
                     {admin && m.role === 'member' && (
                       <small>
                         <a class="space-look" href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={t('See what {0} sees', [nameOf(m)])}><Glyph name="eye" />{t('See what they see')}</a>
@@ -196,8 +202,8 @@ const lead = space.company
               {invitations.map((i) => (
                 <tr>
                   <td>
-                    {i.note ?? i.login ?? '—'}
-                    {i.login ? <small>{t('for the GitHub account {0} only', [i.login])}</small> : <small>{t('for anyone who has the link')}</small>}
+                    {i.note ?? i.login ?? i.email ?? '—'}
+                    {i.login ? <small>{t('for the GitHub account {0} only', [i.login])}</small> : i.email ? <small>{t('for the work account {0} only', [i.email])}</small> : <small>{t('for anyone who has the link')}</small>}
                     {i.invitedBy && <small>{t('invited by {0}', [i.invitedBy])}</small>}
                   </td>
                   <td data-label={t('Role')}>
@@ -226,6 +232,13 @@ const lead = space.company
     )
   }
   {
+    admin && space.door && (
+      <p class="space-note">
+        {t('The people of {0} can also join by themselves, as members.', [space.door.company])} <a href={`/spaces/${space.slug}/settings`}>{t('Change')}</a>
+      </p>
+    )
+  }
+  {
     admin && !space.company && (
       <>
         <h2 id="invite">{t('Invite a person')}</h2>
@@ -239,10 +252,14 @@ const lead = space.company
             </div>
           </div>
           <div class="space-field">
-            <label for="login">{t('Their GitHub account')}</label>
+            <label for="login">{work ? t('Their account') : t('Their GitHub account')}</label>
             <div>
               <input type="text" id="login" name="login" value={typed?.login} maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" />
-              <small>{t('The account this person signs in with: only it can use the link. Left empty, anyone who has the link can join. Required for an administrator.')}</small>
+              <small>
+                {work
+                  ? t('Their name on GitHub, or their work address at {0}: only this account can use the link. Left empty, anyone who has the link can join. Required for an administrator.', [workNames(providers, i18n)])
+                  : t('The account this person signs in with: only it can use the link. Left empty, anyone who has the link can join. Required for an administrator.')}
+              </small>
             </div>
           </div>
           <fieldset class="space-field">
