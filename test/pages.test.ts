@@ -755,6 +755,16 @@ describe('page catalogue', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
+  it('lists every extension once an order is chosen, those shown above included', async () => {
+    const { doc } = await page('/?sort=installs');
+    expect((doc.getElementById('sort') as HTMLSelectElement).value).toBe('installs');
+    expect(doc.querySelectorAll('.feature-card')).toHaveLength(1);
+    expect([...doc.querySelectorAll('.grid .card h3 a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/packages/1',
+      '/packages/2',
+    ]);
+  });
+
   it('filters by words and by tool, and keeps the choices', async () => {
     const { doc, dom } = await page('/?q=relecture&tool=cursor');
     expect((doc.getElementById('q') as HTMLInputElement).value).toBe('relecture');

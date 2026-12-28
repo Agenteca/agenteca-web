@@ -51,8 +51,11 @@ try {
 }
 /** Two lines of professions: the others are on their own page. */
 const HOME_COLLECTIONS = 8;
-/** Those shown above, as good to start with, are not shown twice on the page. */
-const above = new Set(featured.map((p) => p.id));
+/**
+ * Those shown above, as good to start with, are not shown twice on the page. Once the visitor chose an
+ * order, the list has them all: without them, the most installed one could be missing.
+ */
+const above = new Set(sort === 'relevance' ? featured.map((p) => p.id) : []);
 const listed = result?.items.filter((p) => !above.has(p.id)) ?? [];
 const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 const choices = { q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort };
