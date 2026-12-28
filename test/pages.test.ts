@@ -1844,6 +1844,8 @@ describe('legal notice', () => {
     expect(body).toContain('Installer une extension est votre décision et votre responsabilité.');
     expect(body).toContain('soumises au droit français');
     expect(body).toContain('Il est tenu par Cédric Vibey, un particulier');
+    // Nothing about private spaces while nobody can create one.
+    expect(body).not.toContain('Espaces privés');
     expect(doc.querySelector('main a[href="mailto:agenteca@proton.me"]')).not.toBeNull();
     expect(doc.querySelector('.site-footer a[aria-current="page"]')!.getAttribute('href')).toBe('/terms');
     expect(await a11y(dom)).toEqual([]);

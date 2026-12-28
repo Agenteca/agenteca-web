@@ -1,9 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
+import { cachedProviders } from '../lib/api';
 import { PUBLISHER } from '../lib/publisher';
 
 const { t } = Astro.locals.i18n;
 const CONTACT = 'agenteca@proton.me';
+const providers = await cachedProviders();
 ---
 
 <Base title={t('Terms of use')} description={t('The rules for using Agenteca and for publishing extensions in it.')} current="terms">
@@ -16,7 +18,7 @@ const CONTACT = 'agenteca@proton.me';
         )
       }
     </p>
-    <p>{t('Last updated: 13 December 2026.')}</p>
+    <p>{t('Last updated: 28 December 2026.')}</p>
   </div>
 
   <div class="wrap">
@@ -75,6 +77,23 @@ const CONTACT = 'agenteca@proton.me';
           }
         </p>
       </section>
+
+      {
+        providers?.spacesOpen && (
+          <section aria-labelledby="spaces">
+            <h2 id="spaces">{t('Private spaces')}</h2>
+            <p>{t('The person who creates a private space does so for their company, and must have the right to: to link its repositories, and to invite its people. A space is free.')}</p>
+            <p>{t('What the repositories contain stays the property of the company. Agenteca reads it only to run the space, and gives it only to the people that the administrators of the space choose.')}</p>
+            <p>{t('The administrators of the space answer for what they show in it, and to whom. There too, the scan only catches known tricks.')}</p>
+            <p>
+              {t('For the list of its people and their teams, the company decides and Agenteca acts on its instructions: it uses this data only to run the space, keeps it secret and protected, passes it on to no one but its host, warns the company if it leaks, helps it answer the people concerned, and erases it with the space.')} <a href="/privacy#spaces">{t('Privacy')}</a>
+            </p>
+            <p>
+              {t('Your repositories stay where they are, and remain the reference. A company that prefers to keep everything on its own servers can install Agenteca there, free of charge:')} <a href="https://github.com/Agenteca/agenteca-ee">github.com/Agenteca/agenteca-ee</a>
+            </p>
+          </section>
+        )
+      }
 
       <section aria-labelledby="reviews">
         <h2 id="reviews">{t('Reviews')}</h2>

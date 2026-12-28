@@ -596,6 +596,16 @@ describe('when anyone can create a private space', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
+  it('the terms of use say who answers for a space and for the data of its people', async () => {
+    const { doc, dom } = await page('/terms');
+    const section = doc.querySelector('section[aria-labelledby=spaces]')!;
+    expect(text(section)).toContain('must have the right to');
+    expect(text(section)).toContain('Agenteca acts on its instructions');
+    expect(section.querySelector('a[href="/privacy#spaces"]')).not.toBeNull();
+    expect(section.querySelector('a[href="https://github.com/Agenteca/agenteca-ee"]')).not.toBeNull();
+    expect(await a11y(dom)).toEqual([]);
+  });
+
   it('the pages of a space still ask to sign in, and nothing is created without an account', async () => {
     for (const path of PAGES) expect((await page(path)).status, path).toBe(303);
     const sent = await fetch(`${base}/spaces`, {
