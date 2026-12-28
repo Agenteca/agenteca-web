@@ -27,6 +27,3 @@ export function companyAnswer(pathname: string, method: string, signedIn: boolea
   }
   return 'missing';
 }
-
-/** Name of the server on the computers of its people: that of the company, as in the address of its space. */
-export const serverName = (slug: string): string => slug.replace(/-[0-9a-f]{8}$/, '');

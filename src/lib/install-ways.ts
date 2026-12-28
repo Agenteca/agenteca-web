@@ -54,8 +54,8 @@ export interface InstallTarget {
   /** Of a private space: the person has to be signed in. What is typed to find it in an editor. */
   space?: {
     search: string;
-    /** On the site of a company: its address, and the name it takes on the computers. */
-    server?: { url: string; name: string };
+    /** On the site of a company: its address. */
+    server?: string;
   };
 }
 
@@ -65,6 +65,8 @@ export const MCP_URL = `${SITE}/mcp`;
 export const CLAUDE_CONNECTOR = 'https://claude.ai/directory/agenteca';
 const CLI = 'npm install -g @agenteca/cli';
 const MCP = 'npx -y @agenteca/mcp';
+/** The ways that go by the Agenteca view of an editor. */
+const IN_A_VIEW: ReadonlySet<string> = new Set(['editor', 'cursor', 'junie']);
 /** Signs in without having installed the command line. */
 const LOGIN = 'npx -y @agenteca/cli login';
 
@@ -446,32 +448,43 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
           },
         }),
   });
-  if (space?.server) for (const way of ways) way.steps.splice(1, 0, companyStep(way, space.server, t));
+  if (space?.server)
+    for (const way of ways) way.steps.splice(way.id === 'app' ? 2 : 1, 0, companyStep(way, space.server, t));
   else if (space) for (const way of ways) way.steps.splice(1, 0, signInStep(way, t));
   return ways;
 }
 
-/** The same on the site of a company, which nothing on the computer knows yet. */
-function companyStep(way: InstallWay, server: { url: string; name: string }, t: I18n['t']): InstallStep {
+/**
+ * The same on the site of a company, which nothing on the computer knows yet. The link to the app carries
+ * its address: there, it comes after.
+ */
+function companyStep(way: InstallWay, server: string, t: I18n['t']): InstallStep {
   const ahub = way.steps[0]?.parts.some((p) => p.commands?.includes(CLI)) ? 'ahub' : 'npx -y @agenteca/cli';
+  const how: InstallPart =
+    way.id === 'app'
+      ? {
+          text: t(
+            'The first time, the app shows the address of a site and sends nothing yet. Check that it is this one, then choose “Sign in”:',
+          ),
+          commands: [server],
+        }
+      : IN_A_VIEW.has(way.id)
+        ? {
+            text: t(
+              'In the Agenteca view, choose “Sign in”. Under “Site of your company”, enter this address:',
+            ),
+            commands: [server],
+          }
+        : { text: t('In a terminal:'), commands: [`${ahub} login ${server}`] };
   return {
     title: t('Connect your computer to this site'),
     once: true,
     parts: [
-      {
-        text: t('In a terminal, one after the other:'),
-        commands: [
-          `${ahub} registry add ${server.url} --name ${server.name}`,
-          `${ahub} login --registry ${server.name}`,
-        ],
-      },
+      how,
       {
         text: t('A code appears: enter it here.'),
         links: [{ href: '/activate', label: t('Sign in a computer') }],
       },
-      ...(way.id === 'app' || way.id === 'editor'
-        ? [{ text: t('For this step only, Node.js 22 or later is needed.') }]
-        : []),
     ],
   };
 }
@@ -486,7 +499,7 @@ function signInStep(way: InstallWay, t: I18n['t']): InstallStep {
             text: t('In the app, open Settings and choose “Sign in”, with the account you use on this site.'),
           },
         ]
-      : ['editor', 'cursor', 'junie'].includes(way.id)
+      : IN_A_VIEW.has(way.id)
         ? [{ text: t('In the Agenteca view, choose “Sign in”, with the account you use on this site.') }]
         : [{ text: t('In a terminal, with the account you use on this site:'), commands: [typed] }];
   return { title: t('Sign in to your space'), once: true, parts };

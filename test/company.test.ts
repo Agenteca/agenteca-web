@@ -1,6 +1,6 @@
 import type { AstroCookies } from 'astro';
 import { describe, expect, it } from 'vitest';
-import { companyAnswer, serverName } from '../src/lib/company.js';
+import { companyAnswer } from '../src/lib/company.js';
 import { createI18n } from '../src/lib/i18n.js';
 import { installWays } from '../src/lib/install-ways.js';
 import { setCompanyState, takeCompanyState } from '../src/lib/session.js';
@@ -34,11 +34,6 @@ describe('the site of a company', () => {
     expect(companyAnswer('/spaces/acme/people', 'POST', true)).toBe('page');
   });
 
-  it('names the server as the company', () => {
-    expect(serverName('acme-sas-0123abcd')).toBe('acme-sas');
-    expect(serverName('acme')).toBe('acme');
-  });
-
   it('remembers a sign-in once, and comes back to a page of the site only', () => {
     const jar = new Map<string, string>();
     const cookies = {
@@ -63,17 +58,33 @@ describe('the site of a company', () => {
       tools: ['claude', 'cursor'] as const,
       installCommand: 'ahub add quote@acme-0123abcd',
       vscodeLink: 'vscode://x',
-      space: { search: 'quote', server: { url: 'https://agenteca.acme.test', name: 'acme' } },
+      appLink: 'agenteca://open?package=x',
+      space: { search: 'quote', server: 'https://agenteca.acme.test' },
     };
     const ways = installWays(target, createI18n('en'));
     expect(ways.length).toBeGreaterThan(4);
-    for (const way of ways) {
-      const step = way.steps[1]!;
-      expect(step.once, way.id).toBe(true);
-      const commands = step.parts.flatMap((p) => p.commands ?? []);
-      expect(commands[0]).toMatch(/ registry add https:\/\/agenteca\.acme\.test --name acme$/);
-      expect(commands[1]).toMatch(/ login --registry acme$/);
-    }
+    const typed = Object.fromEntries(
+      ways.map((way) => {
+        const step = way.steps.find((s) => s.title === 'Connect your computer to this site')!;
+        expect(step.once, way.id).toBe(true);
+        expect(step.parts.at(-1)?.links?.[0]?.href, way.id).toBe('/activate');
+        return [way.id, step.parts.flatMap((p) => p.commands ?? [])];
+      }),
+    );
+    // One command, or nothing to type but the address: the app and the editors need no terminal.
+    expect(typed).toEqual({
+      claude: ['ahub login https://agenteca.acme.test'],
+      cursor: ['https://agenteca.acme.test'],
+      app: ['https://agenteca.acme.test'],
+      terminal: ['ahub login https://agenteca.acme.test'],
+      editor: ['https://agenteca.acme.test'],
+      mcp: ['npx -y @agenteca/cli login https://agenteca.acme.test'],
+    });
+    // The link to the app gives it the address: it comes first.
+    const app = ways.find((w) => w.id === 'app')!.steps.map((s) => s.title);
+    expect(app.indexOf('Open the extension in it')).toBeLessThan(
+      app.indexOf('Connect your computer to this site'),
+    );
     const links = ways.flatMap((w) => w.steps.flatMap((s) => s.parts.flatMap((p) => p.links ?? [])));
     expect(links.find((l) => l.action === 'download-app')?.href).toBe('https://agenteca.org/download');
   });

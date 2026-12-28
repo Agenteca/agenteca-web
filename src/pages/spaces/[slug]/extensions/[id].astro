@@ -9,7 +9,6 @@ import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
 import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
-import { serverName } from '../../../../lib/company';
 import { installWays } from '../../../../lib/install-ways';
 import { siteUrl } from '../../../../lib/session';
 import { audienceIn, choiceOf, openSpace, spaceRefusal } from '../../../../lib/spaces';
@@ -48,8 +47,10 @@ try {
 const e = extension;
 const blocked = e.scan === 'blocked';
 const { programs, services } = whatRuns(e.contents);
+/** On the site of a company, the app and VS Code are told where to sign in: they do not know it yet. */
+const server = space.company ? siteUrl(Astro.request) : undefined;
 /** `ahub`, the app and the editors know it by the same reference. */
-const link = new URLSearchParams({ package: e.reference });
+const link = new URLSearchParams({ package: e.reference, ...(server ? { server } : {}) });
 const ways =
   !blocked && e.tools.length > 0
     ? installWays(
@@ -60,10 +61,7 @@ const ways =
           installCommand: `ahub add ${e.reference}`,
           appLink: `agenteca://open?${link}`,
           vscodeLink: `vscode://agenteca.agenteca/open?${link}`,
-          space: {
-            search: e.name,
-            ...(space.company ? { server: { url: siteUrl(Astro.request), name: serverName(space.slug) } } : {}),
-          },
+          space: { search: e.name, server },
         },
         i18n,
       )
