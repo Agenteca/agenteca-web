@@ -15,7 +15,14 @@ const listed = (names: string[], { locale }: I18n): string =>
   new Intl.ListFormat(HTML_LANG[locale], { type: 'disjunction' }).format(names);
 /** "GitHub, Google or Microsoft": every way to sign in here. */
 export const signInNames = (providers: Providers | undefined, i18n: I18n): string =>
-  listed(['GitHub', ...workProviders(providers).map((p) => PROVIDER_NAMES[p])], i18n);
+  listed(
+    [
+      // Said too while the server does not answer: it is the one that every site has had.
+      ...(providers && !providers.github && workProviders(providers).length > 0 ? [] : ['GitHub']),
+      ...workProviders(providers).map((p) => PROVIDER_NAMES[p]),
+    ],
+    i18n,
+  );
 /** "Google or Microsoft": the work accounts only. */
 export const workNames = (providers: Providers | undefined, i18n: I18n): string =>
   listed(

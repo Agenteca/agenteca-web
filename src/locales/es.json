@@ -1070,7 +1070,7 @@
   "The button copies the text of the skill: paste it in the page, click “Commit changes…”, then confirm.": "El botón copia el texto de la habilidad: pégalo en la página, haz clic en «Commit changes…» y confirma.",
   "The carrier is looking for it. I will write to you tomorrow before noon with an answer.": "El transportista lo está buscando. Te escribiré mañana antes del mediodía con una respuesta.",
   "The catalog answered with an error ({0}).": "El catálogo respondió con un error ({0}).",
-  "The catalog can be read without an account. Choose the one you use here.": "El catálogo se consulta sin cuenta. Elige la que usas aquí.",
+  "The catalog can be read without an account. Choose how to sign in.": "El catálogo se consulta sin cuenta. Elige cómo iniciar sesión.",
   "The catalog is still empty. {0}Publish the first extension{1}.": "El catálogo aún está vacío. {0}Publica la primera extensión{1}.",
   "The catalog is temporarily unreachable.": "El catálogo no está accesible en este momento.",
   "The catalog refused the request ({0}).": "El catálogo rechazó la solicitud ({0}).",

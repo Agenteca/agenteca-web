@@ -299,7 +299,10 @@ const legalLinks = company
               </details>
             ) : (
               !company && (ways ? (
-                <a class="button dark" href={choiceHref(Astro.url.pathname === '/auth/sign-in' ? (Astro.url.searchParams.get('next') ?? '/') : here)} rel="nofollow">{t('Sign in')}</a>
+                <a class="button dark" href={choiceHref(Astro.url.pathname === '/auth/sign-in' ? (Astro.url.searchParams.get('next') ?? '/') : here)} rel="nofollow" aria-label={t('Sign in')}>
+                  <Glyph name="person" />
+                  <span class="gh-label">{t('Sign in')}</span>
+                </a>
               ) : providers?.github && (
                 <a class="button dark" href={signInHref(here)} rel="nofollow" aria-label={t('Sign in with GitHub')}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

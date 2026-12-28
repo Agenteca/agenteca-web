@@ -1070,7 +1070,7 @@
   "The button copies the text of the skill: paste it in the page, click “Commit changes…”, then confirm.": "बटन स्किल का टेक्स्ट कॉपी करता है: उसे पेज में चिपकाएँ, “Commit changes…” पर क्लिक करें, फिर पुष्टि करें।",
   "The carrier is looking for it. I will write to you tomorrow before noon with an answer.": "ट्रांसपोर्टर उसे खोज रहा है। मैं कल दोपहर से पहले आपको जवाब लिखूँगा।",
   "The catalog answered with an error ({0}).": "कैटलॉग ने त्रुटि के साथ उत्तर दिया ({0})।",
-  "The catalog can be read without an account. Choose the one you use here.": "कैटलॉग देखने के लिए खाता ज़रूरी नहीं। चुनें कि आप यहाँ कौन सा खाता इस्तेमाल करते हैं।",
+  "The catalog can be read without an account. Choose how to sign in.": "कैटलॉग देखने के लिए खाता ज़रूरी नहीं। चुनें कि कैसे साइन इन करना है।",
   "The catalog is still empty. {0}Publish the first extension{1}.": "कैटलॉग अभी खाली है। {0}पहला एक्सटेंशन प्रकाशित करें{1}।",
   "The catalog is temporarily unreachable.": "कैटलॉग तक फ़िलहाल पहुँच नहीं हो पा रही।",
   "The catalog refused the request ({0}).": "कैटलॉग ने अनुरोध अस्वीकार किया ({0})।",

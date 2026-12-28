@@ -164,11 +164,16 @@ async function a11y({ dom }: Page): Promise<string[]> {
 
 describe('the ways to sign in', () => {
   it('are named in the language of the page, only those that are set up', () => {
-    const both = { github: null, password: false, work: { google: true, microsoft: true } };
+    const both = {
+      github: { clientId: 'x', authorizeUrl: 'x' },
+      password: false,
+      work: { google: true, microsoft: true },
+    };
     expect(signInNames(both, createI18n('fr'))).toBe('GitHub, Google ou Microsoft');
     expect(workNames(both, createI18n('en'))).toBe('Google or Microsoft');
     const one = { ...both, work: { google: false, microsoft: true } };
     expect(signInNames(one, createI18n('en'))).toBe('GitHub or Microsoft');
+    expect(signInNames({ ...both, github: null }, createI18n('en'))).toBe('Google or Microsoft');
     expect(workProviders({ ...both, work: null })).toEqual([]);
     expect(signInNames(undefined, createI18n('es'))).toBe('GitHub');
   });

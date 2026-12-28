@@ -1070,7 +1070,7 @@
   "The button copies the text of the skill: paste it in the page, click “Commit changes…”, then confirm.": "此按钮会复制技能文本：粘贴到页面中，点击“Commit changes…”，然后确认。",
   "The carrier is looking for it. I will write to you tomorrow before noon with an answer.": "承运商正在查找。我会在明天中午之前给您答复。",
   "The catalog answered with an error ({0}).": "目录返回了错误（{0}）。",
-  "The catalog can be read without an account. Choose the one you use here.": "浏览目录不需要账号。请选择你在这里使用的账号。",
+  "The catalog can be read without an account. Choose how to sign in.": "浏览目录不需要账号。请选择登录方式。",
   "The catalog is still empty. {0}Publish the first extension{1}.": "目录还是空的。{0}发布第一个扩展{1}。",
   "The catalog is temporarily unreachable.": "目录暂时无法访问。",
   "The catalog refused the request ({0}).": "目录拒绝了此请求（{0}）。",

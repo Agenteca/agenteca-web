@@ -5470,9 +5470,6 @@ ol.guide-steps {
 .space-list > li:hover > .glyph {
   color: var(--accent);
 }
-.sign-in-ways {
-  max-width: 820px;
-}
 .sign-in-ways p {
   margin: 4px 0 0;
   color: var(--muted);
@@ -5813,8 +5810,8 @@ fieldset.space-field > legend {
 .space-option:has(small) {
   align-items: flex-start;
 }
-.space-option:has(small) input {
-  margin-top: 5px;
+.space .space-option:has(small) input {
+  margin-top: 4px;
 }
 .space-teams {
   display: grid;
