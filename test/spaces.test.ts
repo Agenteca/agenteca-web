@@ -586,7 +586,9 @@ describe('when anyone can create a private space', () => {
     // The side of the companies has neither the links nor the search of the public catalog in its bar.
     expect(side(doc)).toBe('Company');
     expect(doc.querySelector('.site-nav, .mini-search')).toBeNull();
-    expect(doc.querySelector('.space-hero .button')!.getAttribute('href')).toBe('/auth/github?next=%2Fspaces');
+    expect(doc.querySelector('.space-hero .button')!.getAttribute('href')).toBe(
+      '/auth/github?next=%2Fspaces',
+    );
     expect(doc.querySelector('form[method=post]')).toBeNull();
     // Search engines read this page, and none of those behind it.
     expect(doc.querySelector('meta[name=robots]')).toBeNull();

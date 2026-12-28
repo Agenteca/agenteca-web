@@ -121,7 +121,7 @@ const requested = query.get('done') === 'requested';
           </>
         )}
         {accounts.some((a) => !a.suspended) && useful.length === 0 && (
-          <p>{t('You administer none of the repositories shared with Agenteca on GitHub. Someone who does can link them: invite this person as an administrator of the space.')}</p>
+          <p>{space.company ? t('You administer none of the repositories shared with Agenteca on GitHub. Someone who does can link them, if the directory also makes them an administrator here.') : t('You administer none of the repositories shared with Agenteca on GitHub. Someone who does can link them: invite this person as an administrator of the space.')}</p>
         )}
         {useful.length > 1 && (
           <div class="space-field">

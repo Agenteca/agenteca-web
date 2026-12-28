@@ -58,7 +58,7 @@ const notices: Record<string, string> = {
   promote: t('This person is now an administrator of the space.'),
   demote: t('This person is no longer an administrator of the space. The invitations they made and nobody used no longer work.'),
   remove: space.company
-    ? t('This person no longer has access: their account here is erased, and their computers are signed out.')
+    ? t('This person is signed out everywhere, and their account here is erased. They can only come back if the directory still lets them in.')
     : t('This person no longer has access to the space.'),
   withdraw: t('The invitation was withdrawn: its link no longer works.'),
 };

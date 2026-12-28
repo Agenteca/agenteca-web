@@ -2984,14 +2984,19 @@ a.plain-link:hover {
   .footer-bottom nav {
     margin-left: 0;
   }
+  /* The page says the name of the company again just below. */
+  .logo-company {
+    display: none;
+  }
   /* The picture is enough beside the menu; the name stays for screen readers. */
-  .user-menu summary > .avatar + span {
+  .user-menu summary > .avatar + span,
+  .user-menu summary > .person-mark + span {
     position: absolute;
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
   }
-  .user-menu summary:has(> .avatar) {
+  .user-menu summary:has(> .avatar, > .person-mark) {
     padding: 2px;
   }
 }
@@ -5336,7 +5341,7 @@ ol.guide-steps {
   max-width: 30ch;
   padding-left: 12px;
   overflow: hidden;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
   color: var(--muted);
   font-weight: 550;
   text-overflow: ellipsis;
@@ -5368,7 +5373,7 @@ ol.guide-steps {
 .company-door .button {
   margin-top: 10px;
 }
-.company-code {
+.space-field input.company-code {
   max-width: 14ch;
   font-family: var(--mono);
   font-size: 1.25rem;
@@ -5526,6 +5531,10 @@ ol.guide-steps {
   height: 38px;
   border-radius: 50%;
   object-fit: cover;
+}
+.user-menu summary > .person-mark {
+  width: 32px;
+  height: 32px;
 }
 span.person-mark {
   background: color-mix(in srgb, var(--tone) 16%, var(--surface));

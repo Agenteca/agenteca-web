@@ -243,7 +243,7 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
             </label>
           ))
         }
-        <small>{t('Your server must be reachable from the internet. The other git servers are not read yet.')}</small>
+        <small>{space.company ? t('The machine where this site is installed must be able to reach it. The other git servers are not read yet.') : t('Your server must be reachable from the internet. The other git servers are not read yet.')}</small>
       </div>
     </fieldset>
     {
