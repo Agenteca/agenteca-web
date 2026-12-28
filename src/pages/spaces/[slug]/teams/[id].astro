@@ -1,4 +1,5 @@
 ---
+import GroupField from '../../../../components/GroupField.astro';
 import PersonMark from '../../../../components/PersonMark.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtension, type SpaceMember, spacesApi, type SpaceTeam } from '../../../../lib/api';
@@ -17,6 +18,7 @@ const here = `${back}/${id}`;
 
 let problem: string | undefined;
 let name: string | undefined;
+let group: string | undefined;
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = form.get('action');
@@ -36,6 +38,11 @@ if (Astro.request.method === 'POST') {
       await spacesApi.changeTeam(token, space.slug, id, { name });
       return Astro.redirect(`${here}?done=renamed`, 303);
     }
+    if (action === 'group') {
+      group = String(form.get('group') ?? '').trim();
+      await spacesApi.changeTeam(token, space.slug, id, { group: group || null });
+      return Astro.redirect(`${here}?done=${group ? 'group' : 'no-group'}`, 303);
+    }
     if (action === 'delete') {
       if (form.get('confirm') === 'yes') {
         await spacesApi.deleteTeam(token, space.slug, id);
@@ -52,12 +59,15 @@ const notices: Record<string, string> = {
   created: t('The team is ready. Now tick its people.'),
   people: t('The people of the team are saved. What they see changes at once.'),
   renamed: t('The new name is saved.'),
+  group: t('The team is now this group of the directory.'),
+  'no-group': t('The team no longer follows a group. Its people stay: you now choose them yourself.'),
 };
 const notice = problem ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
 
 let team: SpaceTeam | undefined;
 let members: SpaceMember[] = [];
 let extensions: SpaceExtension[] = [];
+let groups: Array<{ name: string; memberCount: number }> = [];
 try {
   const [teams, people, all] = await Promise.all([
     spacesApi.teams(token, space.slug),
@@ -66,6 +76,7 @@ try {
   ]);
   team = teams.items.find((one) => one.id === id);
   members = people.items;
+  if (space.company) groups = (await spacesApi.groups(token, space.slug)).items;
   extensions = all.items.filter((e) => e.audience?.teams.some((one) => one.id === id));
 } catch {
   // The catalog does not answer: the list of the teams says it.
@@ -73,7 +84,10 @@ try {
 }
 if (!team) return Astro.rewrite('/404');
 const inTeam = (m: SpaceMember) => m.teams?.some((one) => one.id === id) ?? false;
-const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
+const nameOf = (m: SpaceMember) => m.name ?? m.login ?? m.email ?? '—';
+/** Its people are those of a group of the directory: they are only shown. */
+const follows = Boolean(team.group);
+const shown = follows ? members.filter(inTeam) : members;
 ---
 
 <Layout space={space} title={team.name} lead={t('The people of this team see the extensions chosen for it, and those shown to everyone in the space.')} current="teams" inside>
@@ -81,29 +95,33 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
   {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
 
   <h2>{t('People of the team')}</h2>
-  <form method="post" action={here}>
+  {follows && <p>{t('This team is the group “{0}” of the directory: its people come and go with it, at their next sign-in.', [team.group])}</p>}
+  {follows && shown.length === 0 && <p class="muted">{t('Nobody in this group has signed in yet.')}</p>}
+  <form method="post" action={here} hidden={shown.length === 0}>
     {members.filter(inTeam).map((m) => <input type="hidden" name="before" value={m.userId} />)}
     <div class="table-scroll">
       <table class="space-table">
         <thead>
           <tr>
-            <th scope="col" class="tick"><span class="visually-hidden">{t('In the team')}</span></th>
+            {!follows && <th scope="col" class="tick"><span class="visually-hidden">{t('In the team')}</span></th>}
             <th scope="col">{t('Person')}</th>
             <th scope="col">{t('Role')}</th>
           </tr>
         </thead>
         <tbody>
           {
-            members.map((m) => (
+            shown.map((m) => (
               <tr>
-                <td class="tick">
-                  <input type="checkbox" id={`person-${m.userId}`} name="people" value={m.userId} checked={inTeam(m)} />
-                </td>
+                {!follows && (
+                  <td class="tick">
+                    <input type="checkbox" id={`person-${m.userId}`} name="people" value={m.userId} checked={inTeam(m)} />
+                  </td>
+                )}
                 <td>
                   <div class="space-item">
                     <PersonMark name={nameOf(m)} picture={m.avatarUrl} />
                     <div>
-                      <label for={`person-${m.userId}`}><b>{nameOf(m)}</b></label>
+                      {follows ? <b>{nameOf(m)}</b> : <label for={`person-${m.userId}`}><b>{nameOf(m)}</b></label>}
                       {m.login && m.login !== m.name && <small>{m.login}</small>}
                     </div>
                   </div>
@@ -118,10 +136,16 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
         </tbody>
       </table>
     </div>
-    <div class="space-end">
-      <button class="button" type="submit" name="action" value="people">{t('Save the team')}</button>
-      <span class="muted">{t('Someone is missing? Invite them first, on the page “People”.')} <a href={`/spaces/${space.slug}/people#invite`}>{t('Invite a person')}</a></span>
-    </div>
+    {!follows && (
+      <div class="space-end">
+        <button class="button" type="submit" name="action" value="people">{t('Save the team')}</button>
+        {space.company ? (
+          <span class="muted">{t('Someone is missing? They appear here once they have signed in.')}</span>
+        ) : (
+          <span class="muted">{t('Someone is missing? Invite them first, on the page “People”.')} <a href={`/spaces/${space.slug}/people#invite`}>{t('Invite a person')}</a></span>
+        )}
+      </div>
+    )}
   </form>
 
   <h2>{t('Extensions chosen for this team')}</h2>
@@ -148,6 +172,15 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
       </span>
     </div>
   </form>
+  {space.company && (
+    <form method="post" action={here} class="space-panel">
+      <GroupField groups={groups} value={group ?? team.group ?? ''} />
+      <div class="space-end">
+        <button class="button secondary" type="submit" name="action" value="group">{t('Save the group')}</button>
+        <span class="muted">{t('A group replaces the people of the team. Left empty, you choose them yourself.')}</span>
+      </div>
+    </form>
+  )}
   <form method="post" action={here} class="space-panel space-field space-danger">
     <span>{t('Delete the team')}</span>
     <div>

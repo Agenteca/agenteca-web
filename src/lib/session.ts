@@ -82,6 +82,38 @@ export function takeOAuthState(cookies: AstroCookies): { state: string; next: st
   }
 }
 
+const COMPANY_STATE_COOKIE = 'agenteca_company';
+/** What is remembered while the directory of the company says who the person is. */
+export interface CompanyState {
+  state: string;
+  /** Written by the directory in the identity it gives: it cannot be the one of another sign-in. */
+  nonce: string;
+  verifier: string;
+  next: string;
+}
+export function setCompanyState(cookies: AstroCookies, value: CompanyState, request: Request): void {
+  cookies.set(COMPANY_STATE_COOKIE, JSON.stringify(value), {
+    path: '/auth/company',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: secure(request),
+    maxAge: 600,
+  });
+}
+/** Reads and forgets it. */
+export function takeCompanyState(cookies: AstroCookies): CompanyState | undefined {
+  const raw = cookies.get(COMPANY_STATE_COOKIE)?.value;
+  if (!raw) return undefined;
+  cookies.delete(COMPANY_STATE_COOKIE, { path: '/auth/company' });
+  try {
+    const { state, nonce, verifier, next } = JSON.parse(raw) as Partial<CompanyState>;
+    if (![state, nonce, verifier].every((v) => typeof v === 'string' && v !== '')) return undefined;
+    return { state: state!, nonce: nonce!, verifier: verifier!, next: safeNext(next) };
+  } catch {
+    return undefined;
+  }
+}
+
 const SPACE_STATE_COOKIE = 'agenteca_space_github';
 /** What is remembered while GitHub says who links repositories to a space. */
 export interface SpaceGitHubState {

@@ -1,0 +1,23 @@
+---
+/**
+ * On the site of a company: the group of its directory that a team is. The directory only says the groups
+ * of the people who have signed in, so any other can be typed.
+ */
+interface Props {
+  groups: Array<{ name: string; memberCount: number }>;
+  value?: string;
+}
+const { t, plural } = Astro.locals.i18n;
+const { groups, value } = Astro.props;
+---
+
+<div class="space-field">
+  <label for="group">{t('Group of the directory')} <span class="optional">{t('(optional)')}</span></label>
+  <div>
+    <input type="text" id="group" name="group" value={value} maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" list="groups" />
+    <datalist id="groups">
+      {groups.map((g) => <option value={g.name}>{plural(g.memberCount, '{0} person|{0} people')}</option>)}
+    </datalist>
+    <small>{t('The team is then this group: its people come and go with it, at their next sign-in. Write it as the directory does; it suggests the groups of the people who have already signed in.')}</small>
+  </div>
+</div>

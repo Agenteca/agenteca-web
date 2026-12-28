@@ -8,7 +8,7 @@ const { t } = i18n;
 const opened = await openSpace(Astro);
 if (opened instanceof Response) return opened;
 const { space, token } = opened;
-if (space.role !== 'admin') return Astro.redirect(`/spaces/${space.slug}`, 303);
+if (space.role !== 'admin' || space.company) return Astro.redirect(`/spaces/${space.slug}`, 303);
 
 let problem: string | undefined;
 let name = space.name;

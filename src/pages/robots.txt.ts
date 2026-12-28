@@ -2,7 +2,11 @@ import type { APIRoute } from 'astro';
 import { siteUrl } from '../lib/session';
 
 /** Search engines: everything public, not the pages of an account; where the sitemap is. */
-export const GET: APIRoute = ({ request }) => {
+export const GET: APIRoute = ({ request, locals }) => {
+  if (locals.company)
+    return new Response('User-agent: *\nDisallow: /\n', {
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
   const site = siteUrl(request);
   const body = [
     'User-agent: *',

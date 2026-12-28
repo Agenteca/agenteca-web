@@ -1,4 +1,5 @@
 ---
+import GroupField from '../../../../components/GroupField.astro';
 import PersonMark from '../../../../components/PersonMark.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, spacesApi, type SpaceTeam } from '../../../../lib/api';
@@ -15,11 +16,14 @@ const here = `/spaces/${space.slug}/teams`;
 
 let problem: string | undefined;
 let name = '';
+let group = '';
 if (Astro.request.method === 'POST') {
-  name = String((await Astro.request.formData()).get('name') ?? '').trim();
+  const form = await Astro.request.formData();
+  name = String(form.get('name') ?? '').trim();
+  group = String(form.get('group') ?? '').trim();
   try {
-    const team = await spacesApi.createTeam(token, space.slug, name);
-    return Astro.redirect(`${here}/${team.id}?done=created`, 303);
+    const team = await spacesApi.createTeam(token, space.slug, name, group);
+    return Astro.redirect(`${here}/${team.id}?done=${group ? 'group' : 'created'}`, 303);
   } catch (e) {
     problem = spaceRefusal(e, i18n);
     Astro.response.status = e instanceof ApiError ? e.status : 500;
@@ -28,9 +32,11 @@ if (Astro.request.method === 'POST') {
 const deleted = Astro.url.searchParams.get('done') === 'deleted' && !problem;
 
 let items: SpaceTeam[] = [];
+let groups: Array<{ name: string; memberCount: number }> = [];
 let failure: string | undefined;
 try {
   items = (await spacesApi.teams(token, space.slug)).items;
+  if (space.company) groups = (await spacesApi.groups(token, space.slug)).items;
 } catch (e) {
   failure = failureSentence(e, i18n);
   Astro.response.status = 502;
@@ -58,7 +64,10 @@ try {
                 <td>
                   <div class="space-item">
                     <PersonMark name={team.name} />
-                    <a class="space-title" href={`${here}/${team.id}`}>{team.name}</a>
+                    <div>
+                      <a class="space-title" href={`${here}/${team.id}`}>{team.name}</a>
+                      {team.group && <small>{t('Group of the directory: {0}', [team.group])}</small>}
+                    </div>
                   </div>
                 </td>
                 <td data-label={t('People')}>{team.memberCount}</td>
@@ -82,9 +91,10 @@ try {
               <small>{t('For example Sales or Customer service. Its people and the administrators see this name.')}</small>
             </div>
           </div>
+          {space.company && <GroupField groups={groups} value={group} />}
           <div class="space-end">
             <button class="button" type="submit">{t('Create the team')}</button>
-            <span class="muted">{t('You then choose its people.')}</span>
+            <span class="muted">{space.company ? t('Without a group, you then choose its people yourself.') : t('You then choose its people.')}</span>
           </div>
         </form>
       </>

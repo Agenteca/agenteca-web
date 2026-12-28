@@ -26,7 +26,8 @@ const tabs = [
   ...(space.role === 'admin'
     ? [
         { key: 'teams', href: `${at}/teams`, label: t('Teams') },
-        { key: 'settings', href: `${at}/settings`, label: t('Settings') },
+        // The name and the end of the space of a company are in the hands of those who installed the site.
+        ...(space.company ? [] : [{ key: 'settings', href: `${at}/settings`, label: t('Settings') }]),
       ]
     : []),
 ];

@@ -12,6 +12,7 @@ export const GET: APIRoute = async ({ url, request, cookies, redirect }) => {
   let authorize: URL;
   try {
     const providers = await api.providers();
+    if (providers.company) return redirect(`/auth/company?${new URLSearchParams({ next })}`, 302);
     if (!providers.github) return redirect('/auth/github/callback?error=disabled', 302);
     authorize = new URL(providers.github.authorizeUrl);
     authorize.searchParams.set('client_id', providers.github.clientId);

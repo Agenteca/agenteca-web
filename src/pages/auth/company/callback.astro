@@ -1,0 +1,49 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { api, ApiError } from '../../../lib/api';
+import { setSession, takeCompanyState } from '../../../lib/session';
+
+/** The directory of the company sends the visitor back here with a one-time code: it becomes a session. */
+const { t } = Astro.locals.i18n;
+const { company } = Astro.locals;
+if (!company) return Astro.rewrite('/404');
+const params = Astro.url.searchParams;
+const saved = takeCompanyState(Astro.cookies);
+const code = params.get('code');
+const error = params.get('error');
+let problem: string;
+let status = 400;
+if (error === 'unavailable') {
+  problem = t('The sign-in service of {0} does not answer. Try again in a few minutes.', [company.name]);
+  status = 502;
+} else if (error) problem = t('The sign-in service of {0} did not let you in. If you think you should have access, ask the people who manage it.', [company.name]);
+else if (!code || !saved || saved.state !== params.get('state')) problem = t('This sign-in link is not valid any more. Start again.');
+else {
+  try {
+    const session = await api.signInWithCompany({ code, verifier: saved.verifier, nonce: saved.nonce });
+    setSession(Astro.cookies, session.token, Astro.request);
+    return Astro.redirect(saved.next, 303);
+  } catch (e) {
+    const why = e instanceof ApiError ? e.code : undefined;
+    problem =
+      why === 'ACCOUNT_NOT_ALLOWED'
+        ? t('This account is not one of {0}. Sign in with your work account.', [company.name])
+        : why === 'DIRECTORY_UNAVAILABLE'
+          ? t('The sign-in service of {0} does not answer. Try again in a few minutes.', [company.name])
+          : t('The sign-in service of {0} did not confirm who you are. Try again.', [company.name]);
+  }
+}
+Astro.response.status = status;
+---
+
+<Base title={t('Sign-in failed')}>
+  <section class="wrap space-title-band" slot="band" aria-labelledby="failed-title">
+    <div>
+      <h1 id="failed-title">{t('Sign-in failed')}</h1>
+    </div>
+  </section>
+  <div class="wrap space">
+    <div class="notice danger" role="alert"><p>{problem}</p></div>
+    <p><a class="button" href={`/auth/company?${new URLSearchParams({ next: saved?.next ?? '/' })}`} rel="nofollow">{t('Try again')}</a></p>
+  </div>
+</Base>

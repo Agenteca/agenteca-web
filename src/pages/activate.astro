@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import { api, ApiError } from '../lib/api';
+import { refusalSentence } from '../lib/format';
+
+/** On the site of a company: signs in the computer where `ahub`, the app or an editor shows a code. */
+const i18n = Astro.locals.i18n;
+const { t } = i18n;
+const { token, user, company } = Astro.locals;
+if (!company || !token || !user) return Astro.rewrite('/404');
+
+let problem: string | undefined;
+let code = '';
+if (Astro.request.method === 'POST') {
+  code = String((await Astro.request.formData()).get('code') ?? '').trim().slice(0, 20);
+  try {
+    await api.activate(token, code);
+    return Astro.redirect('/activate?done=yes', 303);
+  } catch (e) {
+    const why = e instanceof ApiError ? e.code : undefined;
+    problem =
+      why === 'CODE_INVALID' || why === 'VALIDATION'
+        ? t('This code is not right, or no longer works. Check it, or ask for a new one on your computer.')
+        : why === 'RATE_LIMITED'
+          ? t('Too many codes tried. Try again in fifteen minutes.')
+          : refusalSentence(e, i18n);
+    Astro.response.status = e instanceof ApiError ? e.status : 500;
+  }
+}
+const done = Astro.url.searchParams.get('done') === 'yes' && !problem;
+---
+
+<Base title={t('Sign in a computer')} current="spaces">
+  <section class="wrap space-title-band" slot="band" aria-labelledby="activate-title">
+    <div>
+      <h1 id="activate-title">{t('Sign in a computer')}</h1>
+      <p>{t('It will install the extensions that you see here, with your account: {0}.', [user.name ?? user.email])}</p>
+    </div>
+  </section>
+  <div class="wrap space">
+    {
+      done ? (
+        <>
+          <div class="notice ok" role="status"><p>{t('It is done. Go back to your computer: it goes on by itself in a few seconds.')}</p></div>
+          <p><a href="/">{t('Open the catalog')}</a></p>
+        </>
+      ) : (
+        <>
+          {problem && <div class="notice danger" role="alert"><p>{problem}</p></div>}
+          <form method="post" action="/activate" class="space-panel">
+            <div class="space-field">
+              <label for="code">{t('Code shown on your computer')}</label>
+              <div>
+                <input type="text" id="code" name="code" value={code} class="company-code" maxlength="20" required autofocus autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" />
+                <small>{t('Only enter a code that you have just asked for yourself. If someone sent it to you, do not: they would have access in your name.')}</small>
+              </div>
+            </div>
+            <div class="space-end">
+              <button class="button" type="submit">{t('Sign in this computer')}</button>
+            </div>
+          </form>
+        </>
+      )
+    }
+  </div>
+</Base>

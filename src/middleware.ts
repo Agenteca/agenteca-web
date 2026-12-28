@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
-import { api, ApiError, cacheSeconds, whenCatalogChanges } from './lib/api';
+import { api, ApiError, cachedProviders, cacheSeconds, whenCatalogChanges } from './lib/api';
+import { companyAnswer } from './lib/company';
 import { createI18n, parseLocale, pickLocale } from './lib/i18n';
 import { pageKey, Pages } from './lib/pages';
 import { clearSession, sameOrigin, SESSION_COOKIE } from './lib/session';
@@ -68,7 +69,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const response = await pages.get(token ? undefined : pageKey(context), next);
+  context.locals.company = (await cachedProviders())?.company ?? undefined;
+  let write = next;
+  if (context.locals.company) {
+    const { pathname, search } = context.url;
+    const answer = companyAnswer(pathname, context.request.method, context.locals.user !== undefined);
+    if (answer === 'home') return context.redirect('/spaces', 303);
+    if (answer === 'sign-in')
+      return context.redirect(`/auth/company?${new URLSearchParams({ next: pathname + search })}`, 303);
+    if (answer === 'door' && pathname !== '/')
+      return context.redirect(`/?${new URLSearchParams({ next: pathname, ended: '' })}`, 303);
+    if (answer === 'door') write = () => next(`/company${search}`);
+    if (answer === 'missing') write = () => next('/404');
+  }
+
+  const response = await pages.get(token ? undefined : pageKey(context), write);
   response.headers.set('content-language', locale);
   response.headers.append('vary', 'Accept-Language, Cookie');
   if (context.locals.user) response.headers.set('cache-control', 'private, no-store');

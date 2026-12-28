@@ -9,6 +9,7 @@ import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
 import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
+import { serverName } from '../../../../lib/company';
 import { installWays } from '../../../../lib/install-ways';
 import { siteUrl } from '../../../../lib/session';
 import { audienceIn, choiceOf, openSpace, spaceRefusal } from '../../../../lib/spaces';
@@ -59,7 +60,10 @@ const ways =
           installCommand: `ahub add ${e.reference}`,
           appLink: `agenteca://open?${link}`,
           vscodeLink: `vscode://agenteca.agenteca/open?${link}`,
-          space: { search: e.name },
+          space: {
+            search: e.name,
+            ...(space.company ? { server: { url: siteUrl(Astro.request), name: serverName(space.slug) } } : {}),
+          },
         },
         i18n,
       )

@@ -4,6 +4,8 @@ declare namespace App {
     /** Visitor signed in, if any, and their API session token. */
     user: import('./lib/api').User | undefined;
     token: string | undefined;
+    /** Set on the site that a company installed for itself: its people alone enter. */
+    company: import('./lib/api').Company | undefined;
     /** Theme chosen with the switch; without it, the system preference applies. */
     theme: 'light' | 'dark' | undefined;
   }

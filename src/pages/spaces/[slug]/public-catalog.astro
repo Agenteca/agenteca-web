@@ -89,8 +89,8 @@ let failure: string | undefined;
 try {
   [catalog, found, packs] = await Promise.all([
     spacesApi.publicCatalog(token, space.slug, locale),
-    admin && q ? api.search({ q, pageSize: 20, lang: locale }).then((r) => r.items) : [],
-    admin ? api.collections().then((r) => r.items) : [],
+    admin && q && !space.company ? api.search({ q, pageSize: 20, lang: locale }).then((r) => r.items) : [],
+    admin && !space.company ? api.collections().then((r) => r.items) : [],
   ]);
 } catch (e) {
   failure = failureSentence(e, i18n);
@@ -104,11 +104,13 @@ const rule = catalogRuleIn(typed?.get('rule')) ?? catalog?.space ?? undefined;
 const ruleOf = (team: { id: number; rule: CatalogRule | null }): CatalogRule | null =>
   typed ? (catalogRuleIn(typed.get(`team-${team.id}`)) ?? null) : team.rule;
 const listed = rule === 'accepted' || teams.some((team) => ruleOf(team) === 'accepted');
-const RULES: Array<{ rule: CatalogRule; label: string; more: string }> = [
+/** The site of a company does not have the public catalog, to choose in it: all of it, or nothing. */
+const EVERY_RULE: Array<{ rule: CatalogRule; label: string; more: string }> = [
   { rule: 'everything', label: t('The whole public catalog'), more: t('Everyone chooses for themselves, as without a space.') },
   { rule: 'accepted', label: t('Only the extensions we have accepted'), more: t('You choose them below, one by one or by whole packs.') },
   { rule: 'nothing', label: t('Nothing from the public catalog'), more: t('People only install the extensions of this space.') },
 ];
+const RULES = EVERY_RULE.filter((one) => one.rule !== 'accepted' || !space.company);
 /** The list is ticked by the administrators, and only read by the others. */
 const List = admin ? 'form' : 'div';
 const lead = admin
@@ -165,9 +167,9 @@ const lead = admin
           </div>
         </form>
 
-        <h2 id="accepted">{t('Accepted extensions')}</h2>
+        {!space.company && <h2 id="accepted">{t('Accepted extensions')}</h2>}
         {accepted.length > 0 && !listed && <p class="muted">{t('This list is not used at the moment: no choice above limits people to it.')}</p>}
-        {accepted.length === 0 && (
+        {accepted.length === 0 && !space.company && (
           <p class={listed ? 'notice warning' : 'muted'}>
             {listed ? t('The list is empty: these people cannot install anything from the public catalog yet.') : t('None yet.')}
           </p>
@@ -225,7 +227,7 @@ const lead = admin
     )
   }
   {
-    !failure && admin && (
+    !failure && admin && !space.company && (
       <>
         <h2 id="add">{t('Accept other extensions')}</h2>
         <form class="space-field" method="get" action={`${here}#add`} role="search" aria-label={t('Search the public catalog')}>

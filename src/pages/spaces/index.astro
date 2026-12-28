@@ -34,6 +34,7 @@ let canCreate = false;
 let failure: string | undefined;
 try {
   if (token) ({ items, canCreate } = await spacesApi.list(token));
+  if (Astro.locals.company && items.length === 1) return Astro.redirect(`/spaces/${items[0]!.slug}`, 303);
 } catch (e) {
   if (e instanceof ApiError && e.code === 'SPACES_OFF') return Astro.rewrite('/404');
   failure = failureSentence(e, i18n);

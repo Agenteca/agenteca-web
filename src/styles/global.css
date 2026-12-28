@@ -5331,6 +5331,50 @@ ol.guide-steps {
   color: var(--muted);
   font-size: 1.05rem;
 }
+/* The site that a company installed for itself: its name beside the logo, and its way in. */
+.logo-company {
+  max-width: 30ch;
+  padding-left: 12px;
+  overflow: hidden;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.company-door {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding-top: 72px;
+  padding-bottom: 96px;
+}
+.company-door h1 {
+  margin: 6px 0 0;
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.company-door p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.12rem;
+}
+.company-door .company-ended {
+  color: var(--text);
+}
+.company-door .button {
+  margin-top: 10px;
+}
+.company-code {
+  max-width: 14ch;
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 .space {
   padding-top: 30px;
   padding-bottom: 72px;

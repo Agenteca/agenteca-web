@@ -1,0 +1,22 @@
+---
+import SpaceMark from '../components/SpaceMark.astro';
+import Base from '../layouts/Base.astro';
+import { safeNext } from '../lib/session';
+
+/** What someone who is not signed in sees of the site of a company: whose it is, and the way in. */
+const { t } = Astro.locals.i18n;
+const { company } = Astro.locals;
+if (!company) return Astro.rewrite('/404');
+const next = safeNext(Astro.url.searchParams.get('next'));
+const ended = Astro.url.searchParams.has('ended');
+---
+
+<Base title={company.name} description={t('The skills and extensions of {0} for AI assistants.', [company.name])}>
+  <section class="wrap company-door" slot="band" aria-labelledby="company-title">
+    <SpaceMark name={company.name} />
+    <h1 id="company-title">{company.name}</h1>
+    <p>{t('Here are the skills that your company has made for AI assistants. Sign in with your work account to see yours.')}</p>
+    {ended && <p class="company-ended" role="status">{t('Your session has ended: sign in again, then start over.')}</p>}
+    <a class="button large" href={`/auth/company?${new URLSearchParams({ next })}`} rel="nofollow">{t('Sign in')}</a>
+  </section>
+</Base>

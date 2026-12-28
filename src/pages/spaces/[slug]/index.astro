@@ -65,7 +65,7 @@ try {
   all = (await spacesApi.extensions(token, space.slug, as)).items;
   if (as !== undefined) {
     const one = (await spacesApi.members(token, space.slug)).items.find((m) => m.userId === as);
-    person = one?.name ?? one?.login ?? '—';
+    person = one?.name ?? one?.login ?? one?.email ?? '—';
     theirCatalog = await spacesApi.publicCatalog(token, space.slug, locale, as);
   } else if (admin && all.length === 0) linked = (await spacesApi.sources(token, space.slug)).items.length;
   else if (admin) teams = (await spacesApi.teams(token, space.slug)).items;

@@ -190,8 +190,16 @@ export interface User {
   spaces?: boolean;
 }
 
+/** The company that installed this site for itself, and its own legal pages. */
+export interface Company {
+  name: string;
+  legalUrl: string | null;
+  privacyUrl: string | null;
+}
+
 export interface Providers {
   github: { clientId: string; authorizeUrl: string } | null;
+  company?: Company | null;
   password: boolean;
   /** The server has private spaces for companies. */
   spaces?: boolean;
@@ -501,6 +509,17 @@ export const api = {
   providers: (): Promise<Providers> => call('/api/v1/auth/providers'),
   signInWithGitHub: (code: string, redirectUri: string): Promise<{ token: string; user: User }> =>
     call('/api/v1/auth/github', { method: 'POST', body: { code, redirectUri } }),
+  /** Page of the directory of the company where the person signs in. */
+  startWithCompany: (body: { state: string; nonce: string; challenge: string }): Promise<{ url: string }> =>
+    call('/api/v1/auth/company/start', { method: 'POST', body }),
+  signInWithCompany: (body: {
+    code: string;
+    verifier: string;
+    nonce: string;
+  }): Promise<{ token: string; user: User }> => call('/api/v1/auth/company', { method: 'POST', body }),
+  /** Signs in the computer that shows this code. */
+  activate: (token: string, code: string): Promise<unknown> =>
+    call('/api/v1/auth/device/answer', { method: 'POST', token, body: { code, agree: true } }),
   signOut: (token: string): Promise<unknown> => call('/api/v1/auth/logout', { method: 'POST', token }),
   me: (token: string): Promise<User> => call('/api/v1/me', { token }),
   /** Deletes the account of the session; its packages too when `deletePackages` is true. */
@@ -621,6 +640,8 @@ export interface SpaceTeam extends SpaceTeamRef {
   memberCount: number;
   /** Shown to this team in particular, besides what everyone sees. */
   extensionCount: number;
+  /** The group of the directory of the company that this team is: nobody chooses its people here. */
+  group?: string | null;
 }
 /** The administrators see everything; `teams`: the people of these teams too. */
 export interface SpaceAudience {
@@ -664,6 +685,8 @@ export interface Space {
   memberCount: number;
   /** What this person can install from the public catalog. */
   publicCatalog: CatalogRule;
+  /** The space of the company that installed this site: its people and their roles come from its directory. */
+  company?: boolean;
   createdAt: string;
 }
 
@@ -748,6 +771,9 @@ export interface SpaceMember extends Owner {
   joinedAt: string;
   /** Told to the administrators only. */
   teams: SpaceTeamRef[] | null;
+  /** What the directory of the company says, and when it last did. Told to the administrators only. */
+  email?: string | null;
+  seenAt?: string | null;
 }
 
 export interface SpaceInvitation {
@@ -847,13 +873,16 @@ export const spacesApi = {
 
   teams: (token: string, slug: string): Promise<{ items: SpaceTeam[] }> =>
     call(inSpace(slug, '/teams'), { token }),
-  createTeam: (token: string, slug: string, name: string): Promise<SpaceTeam> =>
-    call(inSpace(slug, '/teams'), { method: 'POST', token, body: { name } }),
+  createTeam: (token: string, slug: string, name: string, group?: string): Promise<SpaceTeam> =>
+    call(inSpace(slug, '/teams'), { method: 'POST', token, body: { name, ...(group ? { group } : {}) } }),
+  /** Groups of the directory of the company that the people who signed in are in. */
+  groups: (token: string, slug: string): Promise<{ items: Array<{ name: string; memberCount: number }> }> =>
+    call(inSpace(slug, '/groups'), { token }),
   changeTeam: (
     token: string,
     slug: string,
     id: number,
-    body: { name?: string; add?: number[]; remove?: number[] },
+    body: { name?: string; group?: string | null; add?: number[]; remove?: number[] },
   ): Promise<SpaceTeam> => call(inSpace(slug, `/teams/${id}`), { method: 'PATCH', token, body }),
   deleteTeam: (token: string, slug: string, id: number): Promise<unknown> =>
     call(inSpace(slug, `/teams/${id}`), { method: 'DELETE', token }),

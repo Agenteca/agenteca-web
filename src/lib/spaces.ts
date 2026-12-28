@@ -227,6 +227,8 @@ export function spaceRefusal(error: unknown, i18n: I18n): string {
       return t('Something is missing or was not copied well. Check what you typed.');
     case 'NOT_FOUND':
       return t('It is no longer there: someone else may have just removed it.');
+    case 'DIRECTORY_MANAGED':
+      return t('The directory of the company decides this: change it there.');
     case 'SESSION_REQUIRED':
       return t('Sign in again, then start over.');
     default:

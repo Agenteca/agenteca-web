@@ -52,10 +52,15 @@ export interface InstallTarget {
   appLink?: string;
   vscodeLink: string;
   /** Of a private space: the person has to be signed in. What is typed to find it in an editor. */
-  space?: { search: string };
+  space?: {
+    search: string;
+    /** On the site of a company: its address, and the name it takes on the computers. */
+    server?: { url: string; name: string };
+  };
 }
 
-export const MCP_URL = 'https://agenteca.org/mcp';
+const SITE = 'https://agenteca.org';
+export const MCP_URL = `${SITE}/mcp`;
 /** The hosted server in the connector directory of Claude (community connector, published on 26 December 2026). */
 export const CLAUDE_CONNECTOR = 'https://claude.ai/directory/agenteca';
 const CLI = 'npm install -g @agenteca/cli';
@@ -335,7 +340,12 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
             {
               text: t('For Windows and Linux. Nothing to type, and Node.js is not needed.'),
               links: [
-                { href: '/download', label: t('Download the app'), primary: true, action: 'download-app' },
+                {
+                  href: space?.server ? `${SITE}/download` : '/download',
+                  label: t('Download the app'),
+                  primary: true,
+                  action: 'download-app',
+                },
               ],
             },
           ],
@@ -436,8 +446,34 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
           },
         }),
   });
-  if (space) for (const way of ways) way.steps.splice(1, 0, signInStep(way, t));
+  if (space?.server) for (const way of ways) way.steps.splice(1, 0, companyStep(way, space.server, t));
+  else if (space) for (const way of ways) way.steps.splice(1, 0, signInStep(way, t));
   return ways;
+}
+
+/** The same on the site of a company, which nothing on the computer knows yet. */
+function companyStep(way: InstallWay, server: { url: string; name: string }, t: I18n['t']): InstallStep {
+  const ahub = way.steps[0]?.parts.some((p) => p.commands?.includes(CLI)) ? 'ahub' : 'npx -y @agenteca/cli';
+  return {
+    title: t('Connect your computer to this site'),
+    once: true,
+    parts: [
+      {
+        text: t('In a terminal, one after the other:'),
+        commands: [
+          `${ahub} registry add ${server.url} --name ${server.name}`,
+          `${ahub} login --registry ${server.name}`,
+        ],
+      },
+      {
+        text: t('A code appears: enter it here.'),
+        links: [{ href: '/activate', label: t('Sign in a computer') }],
+      },
+      ...(way.id === 'app' || way.id === 'editor'
+        ? [{ text: t('For this step only, Node.js 22 or later is needed.') }]
+        : []),
+    ],
+  };
 }
 
 /** Once, before installing from a private space: it has to know who asks. */

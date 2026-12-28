@@ -4,7 +4,7 @@ import Glyph from '../../../components/Glyph.astro';
 import PersonMark from '../../../components/PersonMark.astro';
 import Layout from '../../../layouts/Space.astro';
 import { ApiError, type SpaceInvitation, type SpaceMember, spacesApi, type SpaceTeam } from '../../../lib/api';
-import { failureSentence, formatDate } from '../../../lib/format';
+import { failureSentence, formatDate, timeAgo } from '../../../lib/format';
 import { siteUrl } from '../../../lib/session';
 import { openSpace, spaceRefusal } from '../../../lib/spaces';
 
@@ -57,7 +57,9 @@ if (Astro.request.method === 'POST') {
 const notices: Record<string, string> = {
   promote: t('This person is now an administrator of the space.'),
   demote: t('This person is no longer an administrator of the space. The invitations they made and nobody used no longer work.'),
-  remove: t('This person no longer has access to the space.'),
+  remove: space.company
+    ? t('This person no longer has access: their account here is erased, and their computers are signed out.')
+    : t('This person no longer has access to the space.'),
   withdraw: t('The invitation was withdrawn: its link no longer works.'),
 };
 const notice = problem || link ? undefined : notices[Astro.url.searchParams.get('done') ?? ''];
@@ -71,7 +73,7 @@ let stopped = false;
 try {
   members = (await spacesApi.members(token, space.slug)).items;
   if (admin) {
-    invitations = (await spacesApi.invitations(token, space.slug)).items;
+    if (!space.company) invitations = (await spacesApi.invitations(token, space.slug)).items;
     teams = (await spacesApi.teams(token, space.slug)).items;
     if (notice && ['demote', 'remove'].includes(Astro.url.searchParams.get('done') ?? ''))
       stopped = (await spacesApi.sources(token, space.slug)).items.some((s) => s.problem === 'PERSON_LOST');
@@ -83,10 +85,15 @@ try {
 const roleName = (role: 'admin' | 'member') => (role === 'admin' ? t('Administrator') : t('Member'));
 /** The space must keep an administrator: this one cannot leave it. */
 const lastAdmin = admin && members.filter((m) => m.role === 'admin').length === 1;
-const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
+const nameOf = (m: SpaceMember) => m.name ?? m.login ?? m.email ?? '—';
+const lead = space.company
+  ? admin
+    ? t('Everyone signs in with their work account. The directory of the company says who can come in, who administers the space and who is in which group: change it there, and it applies at the next sign-in.')
+    : t('These people see in the catalog what is shown to them. The administrators see everything, link the repositories and choose who sees what.')
+  : t('These people see in the catalog what is shown to them. The administrators see everything, link the repositories, choose who sees what and invite people.');
 ---
 
-<Layout space={space} title={t('People')} lead={t('These people see in the catalog what is shown to them. The administrators see everything, link the repositories, choose who sees what and invite people.')} current="people">
+<Layout space={space} title={t('People')} lead={lead} current="people">
   {notice && <div class="notice ok" role="status"><p>{notice}</p></div>}
   {
     stopped && (
@@ -118,6 +125,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
           <th scope="col">{t('Role')}</th>
           {teams.length > 0 && <th scope="col">{t('Teams')}</th>}
           <th scope="col">{t('In the space since')}</th>
+          {admin && space.company && <th scope="col">{t('Last sign-in')}</th>}
           {admin && <th scope="col"><span class="visually-hidden">{t('Actions')}</span></th>}
         </tr>
       </thead>
@@ -131,6 +139,7 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
                   <div>
                     <b>{nameOf(m)}</b>
                     {m.login && m.login !== m.name && <small>{m.login}</small>}
+                    {m.email && m.email !== nameOf(m) && !m.email.endsWith('@directory.invalid') && <small>{m.email}</small>}
                     {admin && m.role === 'member' && (
                       <small>
                         <a class="space-look" href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={t('See what {0} sees', [nameOf(m)])}><Glyph name="eye" />{t('See what they see')}</a>
@@ -142,14 +151,19 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
               <td data-label={t('Role')}>{roleName(m.role)}</td>
               {teams.length > 0 && <td data-label={t('Teams')}>{m.teams?.map((team) => team.name).join(', ') || '—'}</td>}
               <td class="when" data-label={t('In the space since')}>{formatDate(m.joinedAt, locale)}</td>
+              {admin && space.company && (
+                <td class="when" data-label={t('Last sign-in')}>{m.seenAt ? timeAgo(m.seenAt, locale) : t('Account of the installation')}</td>
+              )}
               {admin && (
                 <td class="act">
-                  {m.userId !== user?.id && (
+                  {m.userId !== user?.id && (!space.company || m.seenAt) && (
                     <form method="post" class="row-actions">
                       <input type="hidden" name="id" value={m.userId} />
-                      <button class="button secondary small" type="submit" name="action" value={m.role === 'admin' ? 'demote' : 'promote'}>
-                        {m.role === 'admin' ? t('Make a member') : t('Make an administrator')}
-                      </button>
+                      {!space.company && (
+                        <button class="button secondary small" type="submit" name="action" value={m.role === 'admin' ? 'demote' : 'promote'}>
+                          {m.role === 'admin' ? t('Make a member') : t('Make an administrator')}
+                        </button>
+                      )}
                       <button class="button secondary small" type="submit" name="action" value="remove" aria-label={t('Remove {0} from the space', [nameOf(m)])}>
                         {t('Remove')}
                       </button>
@@ -207,7 +221,12 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
   }
 
   {
-    admin && (
+    admin && space.company && (
+      <p class="space-note">{t('Someone leaves the company? Close their account in its directory, then remove them here: they are signed out at once. Without that, they are within a few days.')}</p>
+    )
+  }
+  {
+    admin && !space.company && (
       <>
         <h2 id="invite">{t('Invite a person')}</h2>
         {problem && typed && <div class="notice danger" role="alert"><p>{problem}</p></div>}
@@ -262,9 +281,9 @@ const nameOf = (m: SpaceMember) => m.name ?? m.login ?? '—';
 
   {!admin && space.teams.length > 0 && <p class="space-note">{t('Your teams: {0}.', [space.teams.map((team) => team.name).join(', ')])}</p>}
 
-  <h2>{t('Leave this space')}</h2>
+  {!space.company && <h2>{t('Leave this space')}</h2>}
   {
-    lastAdmin ? (
+    space.company ? undefined : lastAdmin ? (
       <p class="muted">{t('You are its only administrator: to leave it, first make someone else an administrator. If nobody needs it any more, delete it in its settings.')}</p>
     ) : (
       <form method="post" class="space-leave">
