@@ -13,11 +13,15 @@ const code = params.get('code');
 const error = params.get('error');
 let problem: string;
 let status = 400;
+/** The account itself is refused: trying again only helps with another one. */
+let another = false;
 if (error === 'unavailable') {
   problem = t('The sign-in service of {0} does not answer. Try again in a few minutes.', [company.name]);
   status = 502;
-} else if (error) problem = t('The sign-in service of {0} did not let you in. If you think you should have access, ask the people who manage it.', [company.name]);
-else if (!code || !saved || saved.state !== params.get('state')) problem = t('This sign-in link is not valid any more. Start again.');
+} else if (error) {
+  another = true;
+  problem = t('The sign-in service of {0} did not let you in. If you think you should have access, ask the people who manage it.', [company.name]);
+} else if (!code || !saved || saved.state !== params.get('state')) problem = t('This sign-in link is not valid any more. Start again.');
 else {
   try {
     const session = await api.signInWithCompany({ code, verifier: saved.verifier, nonce: saved.nonce });
@@ -25,9 +29,10 @@ else {
     return Astro.redirect(saved.next, 303);
   } catch (e) {
     const why = e instanceof ApiError ? e.code : undefined;
+    another = why === 'ACCOUNT_NOT_ALLOWED';
     problem =
       why === 'ACCOUNT_NOT_ALLOWED'
-        ? t('This account is not one of {0}. Sign in with your work account.', [company.name])
+        ? t('This account cannot come in here. Sign in with your work account; if you already have, ask the people who manage the accounts of {0} for access.', [company.name])
         : why === 'DIRECTORY_UNAVAILABLE'
           ? t('The sign-in service of {0} does not answer. Try again in a few minutes.', [company.name])
           : t('The sign-in service of {0} did not confirm who you are. Try again.', [company.name]);
@@ -44,6 +49,6 @@ Astro.response.status = status;
   </section>
   <div class="wrap space">
     <div class="notice danger" role="alert"><p>{problem}</p></div>
-    <p><a class="button" href={`/auth/company?${new URLSearchParams({ next: saved?.next ?? '/' })}`} rel="nofollow">{t('Try again')}</a></p>
+    <p><a class="button" href={`/auth/company?${new URLSearchParams({ next: saved?.next ?? '/', ...(another ? { another: '1' } : {}) })}`} rel="nofollow">{another ? t('Use another account') : t('Try again')}</a></p>
   </div>
 </Base>

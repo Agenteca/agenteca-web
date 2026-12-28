@@ -510,8 +510,12 @@ export const api = {
   signInWithGitHub: (code: string, redirectUri: string): Promise<{ token: string; user: User }> =>
     call('/api/v1/auth/github', { method: 'POST', body: { code, redirectUri } }),
   /** Page of the directory of the company where the person signs in. */
-  startWithCompany: (body: { state: string; nonce: string; challenge: string }): Promise<{ url: string }> =>
-    call('/api/v1/auth/company/start', { method: 'POST', body }),
+  startWithCompany: (body: {
+    state: string;
+    nonce: string;
+    challenge: string;
+    another?: boolean;
+  }): Promise<{ url: string }> => call('/api/v1/auth/company/start', { method: 'POST', body }),
   signInWithCompany: (body: {
     code: string;
     verifier: string;
