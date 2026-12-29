@@ -76,7 +76,7 @@ const LOGIN = 'npx -y @agenteca/cli login';
  * Assistants whose directory is still looking at the Agenteca extension: shown as « Soon », with the
  * ways that need nobody's approval. Take one off this list the day its directory says yes.
  */
-export const AWAITING: ReadonlySet<Tool> = new Set<Tool>(['claude', 'antigravity', 'qoder', 'zcode']);
+export const AWAITING: ReadonlySet<Tool> = new Set<Tool>(['claude', 'antigravity', 'zcode']);
 const repo = (name: string) => `https://github.com/Agenteca/agenteca-${name}`;
 
 /** Most used first; the others keep the order of the catalog. */
