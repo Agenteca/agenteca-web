@@ -117,6 +117,8 @@ const inLanguage = (code: string): string => {
 };
 /** Someone signed in sees the page when they are in a space or can create one; a visitor, when anyone can. */
 const spaces = user ? user.spaces : providers?.spacesOpen;
+/** The visits of the team are not those of visitors. */
+const counted = providers?.visits === true && !company && user?.role !== 'admin';
 /** Two sides: the public catalog, and what a company has for itself. Each has its own bar. */
 const business = company !== undefined || (spaces && current === 'spaces');
 /** The side of the companies has the same coloured band as the home page, by night. */
@@ -394,5 +396,10 @@ const legalLinks = company
       import '../scripts/selection';
       import '../scripts/theme';
     </script>
+    {counted && (
+      <script>
+        import '../scripts/visits';
+      </script>
+    )}
   </body>
 </html>

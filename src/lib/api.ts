@@ -2,6 +2,7 @@
 
 import { Answers } from './answers.js';
 import type { Locale } from './i18n.js';
+import type { Click } from './visits.js';
 
 export type Tool =
   | 'claude'
@@ -210,6 +211,29 @@ export interface Providers {
   spaces?: boolean;
   /** Anyone signed in can create one: they are then presented to every visitor. */
   spacesOpen?: boolean;
+  /** The pages of the site say when they are seen, for the totals of `Visits`. */
+  visits?: boolean;
+}
+
+export interface PageCount {
+  page: string;
+  /** Name of the extension, when the page is the one of an extension. */
+  name: string | null;
+  count: number;
+}
+
+/** What people do on the site, in totals per day, for the administrators. */
+export interface Visits {
+  counting: boolean;
+  days: Array<{ day: string; visitors: number; pages: number; clicks: number; installs: number }>;
+  pages: PageCount[];
+  clicks: Array<{ click: Click; count: number }>;
+  installClicks: PageCount[];
+  from: Array<{ site: string; count: number }>;
+  installs: PageCount[];
+  tools: Array<{ tool: Tool; count: number }>;
+  accounts: { total: number; recent: number };
+  spaces: { total: number; recent: number };
 }
 
 export interface Repository {
@@ -614,6 +638,7 @@ export const api = {
     body: { reason: Report['reason']; details: string },
   ): Promise<unknown> => call(`/api/v1/packages/${id}/reports`, { method: 'POST', token, body }),
   reports: (token: string): Promise<{ items: Report[] }> => call('/api/v1/reports', { token }),
+  visits: (token: string, days: number): Promise<Visits> => call(`/api/v1/visits?days=${days}`, { token }),
   dismissReport: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/reports/${id}/dismiss`, { method: 'POST', token }),
   takeDown: (token: string, id: number, reason: string): Promise<unknown> =>

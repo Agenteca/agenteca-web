@@ -6489,3 +6489,49 @@ fieldset.space-field > legend {
     margin-top: 52px;
   }
 }
+
+/* The visits of the site, for the catalog team. */
+.visits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.visits h2 {
+  font-size: 1.15rem;
+  margin: 0 0 8px;
+}
+.visits-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.visits-periods [aria-current='page'] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+.visits-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 44px;
+  margin: 0;
+}
+.visits-totals dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.visits-totals dd {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+table.data .count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+table.data tbody th {
+  font-size: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
+}
