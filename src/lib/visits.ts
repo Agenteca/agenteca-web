@@ -55,6 +55,26 @@ export function clickName({ href, pressed, data = {} }: Used, page: string): Cli
   return 'other-site';
 }
 
+/** The two letters of the language of the browser, without its region. */
+export const languageCode = (tag: string | undefined): string | undefined =>
+  /^[a-z]{2}(?=$|-)/i.exec(tag ?? '')?.[0].toLowerCase();
+
+/**
+ * Someone has just searched this: not a page read again, nor the same words sorted or filtered otherwise.
+ * `kind`: how the page was reached (`PerformanceNavigationTiming.type`).
+ */
+export function newSearch(kind: string | undefined, referrer: string, address: string): boolean {
+  if (kind !== undefined && kind !== 'navigate') return false;
+  const words = (url: URL): string => (url.searchParams.get('q') ?? '').trim();
+  try {
+    const before = new URL(referrer);
+    const now = new URL(address);
+    return before.origin !== now.origin || words(before) !== words(now);
+  } catch {
+    return true;
+  }
+}
+
 /** The visitor asked sites not to follow them, or it is a program that drives the browser. */
 export const notCounted = (browser: {
   doNotTrack?: string | null;

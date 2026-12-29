@@ -5,7 +5,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { clickName, notCounted } from '../src/lib/visits.js';
+import { askable } from '../src/lib/requests.js';
+import { clickName, languageCode, newSearch, notCounted } from '../src/lib/visits.js';
 
 /** Runs the built site (dist/) against a fake API that counts the visits, or not. */
 const ENTRY = fileURLToPath(new URL('../dist/server/entry.mjs', import.meta.url));
@@ -15,11 +16,39 @@ const USERS: Record<string, unknown> = {
   octo: { ...person, id: 2, login: 'octo', name: 'Octo', role: 'reader' },
 };
 const PAGE = { page: '/packages/12', name: 'kyc-rules' };
+/** An extension of the catalog, as its list gives it. */
+const CARD = {
+  id: 1,
+  catalog: 'default',
+  name: 'code-review',
+  title: 'Know who a customer is',
+  source: 'acme/code-review#v1.2.0',
+  repository: 'acme/code-review',
+  description: 'Checks a file',
+  license: 'Apache-2.0',
+  tools: ['claude', 'cursor'],
+  tags: ['qualité'],
+  nativePlugin: false,
+  latestVersion: '1.2.0',
+  status: 'published',
+  statusReason: null,
+  scan: 'clean',
+  contents: { skills: 1, agents: 1, commands: 1, instructions: 1, hooks: 1, mcpServers: 1 },
+  owner: { login: 'acme-dev', name: 'Acme Dev', avatarUrl: null },
+  featured: true,
+  stars: 1234,
+  rating: { average: 4.5, count: 2 },
+  installs: 5678,
+  installCommand: 'ahub add acme/code-review#v1.2.0',
+  examples: ['Relis ma pull request avant la fusion.', 'Liste les failles de ce fichier.'],
+  createdAt: '2026-11-01T10:00:00.000Z',
+  updatedAt: '2026-11-10T10:00:00.000Z',
+};
 const REPORT = {
   counting: true,
   days: [
-    { day: '2026-12-28', visitors: 40, pages: 90, clicks: 11, installs: 3 },
-    { day: '2026-12-29', visitors: 1200, pages: 2100, clicks: 52, installs: 7 },
+    { day: '2026-12-28', visitors: 40, pages: 90, clicks: 11, installs: 3, missed: 0 },
+    { day: '2026-12-29', visitors: 1200, pages: 2100, clicks: 52, installs: 7, missed: 17 },
   ],
   pages: [
     { page: '/', name: null, count: 1500 },
@@ -31,6 +60,13 @@ const REPORT = {
   ],
   installClicks: [{ ...PAGE, count: 21 }],
   from: [],
+  languages: [{ language: 'fr', count: 31 }],
+  requests: [{ words: 'relire un contrat', count: 4, lastDay: '2026-12-29' }],
+  failures: [
+    { ...PAGE, tool: 'claude', reason: 'conflict', count: 2 },
+    { ...PAGE, tool: null, reason: 'unreachable', count: 1 },
+  ],
+  removals: [{ ...PAGE, tool: 'cursor', count: 1 }],
   installs: [{ ...PAGE, count: 8 }],
   tools: [{ tool: 'mistral', count: 8 }],
   accounts: { total: 14, recent: 5 },
@@ -86,6 +122,15 @@ beforeAll(async () => {
       asked.push(url.search);
       return send(200, REPORT);
     }
+    // Three searches: one that finds, one that finds close extensions only, one that finds nothing.
+    if (url.pathname === '/api/v1/packages') {
+      const words = url.searchParams.get('q');
+      const found = words && /contrat|@/.test(words) ? 0 : 1;
+      return send(200, {
+        ...{ items: found ? [CARD] : [], total: found, page: 1, pageSize: 20 },
+        ...(words === 'kyc maison' ? { partial: true } : {}),
+      });
+    }
     return send(404, { error: { code: 'NOT_FOUND', message: 'no' } });
   });
   await new Promise<void>((r) => api.listen(0, '127.0.0.1', r));
@@ -129,9 +174,16 @@ describe('visits of the site', () => {
     const counted = (await page(`${on}/privacy`)).text;
     expect(counted).toContain('Visits of the site');
     expect(counted).toContain('visits are counted without cookies');
+    for (const said of [
+      'Never the error message',
+      'unless you send them to us',
+      'without knowing who wrote them',
+    ])
+      expect(counted).toContain(said);
     expect(counted).not.toContain('no audience measurement');
     const not = (await page(`${off}/privacy`)).text;
     expect(not).not.toContain('Visits of the site');
+    expect(not).not.toContain('Requests for extensions');
     expect(not).toContain('no audience measurement');
   });
 
@@ -140,6 +192,14 @@ describe('visits of the site', () => {
     expect(status).toBe(200);
     expect(asked.at(-1)).toBe('?days=7');
     for (const said of ['1,240', '2,190', 'Open in the app', 'Download the app for Windows', 'kyc-rules'])
+      expect(text).toContain(said);
+    for (const said of [
+      'French 31',
+      'relire un contrat 4',
+      'kyc-rules, Claude Code, files already in the way 2',
+      'kyc-rules, its repository did not answer 1',
+      'kyc-rules, Cursor 1',
+    ])
       expect(text).toContain(said);
     expect(text).toContain('Nothing over this period.');
     const days = [...dom.window.document.querySelectorAll('tbody th')].map((e) => e.textContent);
@@ -157,6 +217,52 @@ describe('visits of the site', () => {
     expect(reader.status).toBe(403);
     expect(reader.text).not.toContain('Most seen pages');
     expect((await page(`${on}/moderation/visits`)).location).toContain('/auth/');
+  });
+});
+
+describe('a search that finds nothing', () => {
+  const search = async (words: string, where = on, more = '') => {
+    const { dom } = await page(`${where}/?q=${encodeURIComponent(words)}${more}`);
+    const { document } = dom.window;
+    return {
+      missed: document.querySelector('[data-missed]') !== null,
+      ask: document.querySelector<HTMLElement>('[data-ask]'),
+    };
+  };
+
+  it('is marked for the count, and offers to send its words', async () => {
+    for (const words of ['relire un contrat', 'kyc maison']) {
+      const { missed, ask } = await search(words);
+      expect(missed, words).toBe(true);
+      expect(ask?.dataset.ask, words).toBe(words);
+      // Shown by its script: without one, the button could do nothing.
+      expect(ask?.hidden).toBe(true);
+    }
+    expect(await search('kyc')).toEqual({ missed: false, ask: null });
+    expect(await search('')).toEqual({ missed: false, ask: null });
+    // The next pages of the same search are not another search.
+    expect((await search('kyc maison', on, '&page=2')).missed).toBe(false);
+  });
+
+  it('does not offer to send what can lead to a person, nor where nothing is counted', async () => {
+    expect(await search('jane@example.org')).toEqual({ missed: true, ask: null });
+    expect((await search('relire un contrat', off)).ask).toBeNull();
+    for (const words of ['relire un contrat', 'excel 2026', '合同审查']) expect(askable(words)).toBe(true);
+    for (const words of ['a', '!!', 'www.example.org', 'https://x.org', '06 12 34 56 78', 'x'.repeat(101)])
+      expect(askable(words), words).toBe(false);
+  });
+
+  it('counts once: not when the page is read again, nor when its list is sorted', () => {
+    const at = 'https://agenteca.org/?q=contrat';
+    expect(newSearch('navigate', 'https://agenteca.org/', at)).toBe(true);
+    expect(newSearch('navigate', '', at)).toBe(true);
+    expect(newSearch('navigate', 'https://news.example.org/?q=contrat', at)).toBe(true);
+    expect(newSearch('reload', 'https://agenteca.org/', at)).toBe(false);
+    expect(newSearch('back_forward', 'https://agenteca.org/', at)).toBe(false);
+    expect(newSearch('navigate', 'https://agenteca.org/?q=contrat&sort=recent', at)).toBe(false);
+    expect([languageCode('fr-CA'), languageCode('EN'), languageCode('fil'), languageCode(undefined)]).toEqual(
+      ['fr', 'en', undefined, undefined],
+    );
   });
 });
 

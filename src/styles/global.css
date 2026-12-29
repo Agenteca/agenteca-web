@@ -1219,6 +1219,26 @@ select,
   flex-wrap: wrap;
   margin-top: 0;
 }
+.ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 20px;
+}
+.ask[hidden] {
+  display: none;
+}
+.ask p {
+  margin: 0;
+}
+.ask p:empty {
+  display: none;
+}
+.empty .ask {
+  justify-content: center;
+  margin: 18px 0;
+}
 .not-found {
   margin: 26px 0 0;
   text-align: center;

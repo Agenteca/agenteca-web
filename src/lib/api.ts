@@ -225,11 +225,26 @@ export interface PageCount {
 /** What people do on the site, in totals per day, for the administrators. */
 export interface Visits {
   counting: boolean;
-  days: Array<{ day: string; visitors: number; pages: number; clicks: number; installs: number }>;
+  days: Array<{
+    day: string;
+    visitors: number;
+    pages: number;
+    clicks: number;
+    installs: number;
+    /** Searches that found nothing. */
+    missed: number;
+  }>;
   pages: PageCount[];
   clicks: Array<{ click: Click; count: number }>;
   installClicks: PageCount[];
   from: Array<{ site: string; count: number }>;
+  /** Two letters each. */
+  languages: Array<{ language: string; count: number }>;
+  /** What people asked for after a search that found nothing. */
+  requests: Array<{ words: string; count: number; lastDay: string }>;
+  /** `tool`: null when the installation failed before it was known. */
+  failures: Array<PageCount & { tool: Tool | null; reason: string }>;
+  removals: Array<PageCount & { tool: Tool | null }>;
   installs: PageCount[];
   tools: Array<{ tool: Tool; count: number }>;
   accounts: { total: number; recent: number };

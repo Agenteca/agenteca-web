@@ -1,12 +1,14 @@
 ---
+import AskExtension from '../components/AskExtension.astro';
 import CollectionGrid from '../components/CollectionGrid.astro';
 import FeatureCard from '../components/FeatureCard.astro';
 import PackageCard from '../components/PackageCard.astro';
 import ToolFan from '../components/ToolFan.astro';
 import UseCaseScenes from '../components/UseCaseScenes.astro';
 import Base from '../layouts/Base.astro';
-import { api, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, type Tool, TOOLS } from '../lib/api';
+import { api, cachedProviders, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, type Tool, TOOLS } from '../lib/api';
 import { failureSentence, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
+import { askable } from '../lib/requests';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -70,6 +72,9 @@ const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(nam
 const showcase = !filtered && page === 1;
 /** What nobody has made yet can be made with one's assistant: the guide starts from the request. */
 const create = `/guide?${new URLSearchParams({ with: 'assistant', task: q })}`;
+/** Nothing found, or nothing that has all the words: the site counts it, without the words. */
+const missed = q !== '' && page === 1 && result !== undefined && (result.total === 0 || result.partial === true);
+const ask = missed && askable(q) && (await cachedProviders())?.visits === true;
 const heading = q
   ? t('Results for "{0}"', [q])
   : tag
@@ -239,7 +244,7 @@ const crossed = q || tag ? 'nofollow' : undefined;
 
     {
       result && (
-        <section class="section" id="results" aria-labelledby="results-title">
+        <section class="section" id="results" aria-labelledby="results-title" data-missed={missed ? '' : undefined}>
           <div class="section-head">
             <div>
               <h2 id="results-title">{heading}</h2>
@@ -285,6 +290,7 @@ const crossed = q || tag ? 'nofollow' : undefined;
                       {t('Create this skill')}
                     </a>
                   </p>
+                  {ask && <AskExtension words={q} />}
                 </>
               )}
               <p>
@@ -305,6 +311,7 @@ const crossed = q || tag ? 'nofollow' : undefined;
                   </a>
                 </div>
               )}
+              {result.partial && ask && <AskExtension words={q} />}
               <ul class="grid">
                 {listed.map((p) => (
                   <li>

@@ -42,28 +42,50 @@ const CLICK_LABELS: Record<Click, string> = {
   'store-jetbrains': t('Our page on the JetBrains Marketplace'),
   'store-vscode': t('Our page on the VS Code Marketplace'),
 };
+const REASON_LABELS: Record<string, string> = {
+  unreachable: t('its repository did not answer'),
+  'not-found': t('version not found'),
+  invalid: t('extension not well made'),
+  security: t('stopped by our security check'),
+  conflict: t('files already in the way'),
+  unsupported: t('assistant not supported'),
+  internal: t('a defect of Agenteca'),
+};
+const languages = new Intl.DisplayNames([locale], { type: 'language' });
 const number = new Intl.NumberFormat(locale);
 const date = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const sum = (key: 'visitors' | 'pages' | 'clicks' | 'installs'): number => (visits?.days ?? []).reduce((n, d) => n + d[key], 0);
+const sum = (key: 'visitors' | 'pages' | 'clicks' | 'installs' | 'missed'): number => (visits?.days ?? []).reduce((n, d) => n + d[key], 0);
 /** A visitor counts once a day: someone who comes back the next day is counted again. */
 const totals = [
   { label: t('Visitors, day by day'), count: sum('visitors') },
   { label: t('Pages seen'), count: sum('pages') },
   { label: t('Clicks'), count: sum('clicks') },
+  { label: t('Searches without result'), count: sum('missed') },
   { label: t('Installs'), count: sum('installs') },
   { label: t('New accounts'), count: visits?.accounts.recent ?? 0 },
   { label: t('New private spaces'), count: visits?.spaces.recent ?? 0 },
 ];
 type Row = { label: string; href?: string; count: number };
 const pageRows = (rows: Visits['pages']): Row[] => rows.map((r) => ({ label: r.name ?? r.page, href: r.page, count: r.count }));
+/** The extension, the assistant when it is known, then what else there is to say. */
+const outcomeRows = (rows: Visits['removals'], more: (i: number) => string[] = () => []): Row[] =>
+  rows.map((r, i) => ({
+    label: [r.name ?? r.page, ...(r.tool ? [TOOL_LABELS[r.tool] ?? r.tool] : []), ...more(i)].join(', '),
+    href: r.page,
+    count: r.count,
+  }));
 const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = visits
   ? [
       { id: 'pages', title: t('Most seen pages'), first: t('Page'), rows: pageRows(visits.pages) },
       { id: 'clicks', title: t('Buttons and links used'), first: t('Button or link'), rows: visits.clicks.map((c) => ({ label: CLICK_LABELS[c.click] ?? c.click, count: c.count })) },
       { id: 'install-clicks', title: t('Where people clicked to install'), first: t('Page'), rows: pageRows(visits.installClicks) },
       { id: 'from', title: t('Sites people come from'), first: t('Site'), rows: visits.from.map((f) => ({ label: f.site, count: f.count })) },
+      { id: 'languages', title: t('Languages of the browsers'), first: t('Language'), rows: visits.languages.map((l) => ({ label: languages.of(l.language) ?? l.language, count: l.count })) },
+      { id: 'requests', title: t('Extensions people asked for'), first: t('Their words'), rows: visits.requests.map((x) => ({ label: x.words, count: x.count })) },
       { id: 'installs', title: t('Most installed extensions'), first: t('Extension'), rows: pageRows(visits.installs) },
       { id: 'tools', title: t('Installs by assistant'), first: t('Assistant'), rows: visits.tools.map((x) => ({ label: TOOL_LABELS[x.tool] ?? x.tool, count: x.count })) },
+      { id: 'failures', title: t('Installations that failed'), first: t('Extension, assistant and reason'), rows: outcomeRows(visits.failures, (i) => [REASON_LABELS[visits.failures[i]!.reason] ?? visits.failures[i]!.reason]) },
+      { id: 'removals', title: t('Extensions removed'), first: t('Extension and assistant'), rows: outcomeRows(visits.removals) },
     ]
   : [];
 ---
@@ -130,6 +152,7 @@ const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = 
                     <th scope="col" class="count">{t('Visitors')}</th>
                     <th scope="col" class="count">{t('Pages seen')}</th>
                     <th scope="col" class="count">{t('Clicks')}</th>
+                    <th scope="col" class="count">{t('Searches without result')}</th>
                     <th scope="col" class="count">{t('Installs')}</th>
                   </tr>
                 </thead>
@@ -140,6 +163,7 @@ const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = 
                       <td class="count">{number.format(d.visitors)}</td>
                       <td class="count">{number.format(d.pages)}</td>
                       <td class="count">{number.format(d.clicks)}</td>
+                      <td class="count">{number.format(d.missed)}</td>
                       <td class="count">{number.format(d.installs)}</td>
                     </tr>
                   ))}

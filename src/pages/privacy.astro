@@ -37,14 +37,16 @@ const CONTACT = 'agenteca@proton.me';
         <p>
           {
             t(
-              'When you install an extension with ahub, the app or an Agenteca plugin for your editor, the catalog receives the extension name, its version and the target tool. No identifier, no IP address kept, nothing about your project. These numbers are only used to show the number of installs. To turn it off: ahub config set install-count off.',
+              'When you install an extension with ahub, the app or an Agenteca plugin for your editor, the catalog receives the extension name, its version and the target tool. No identifier, no IP address kept, nothing about your project. These numbers are used to show the number of installs and to repair what does not work. To turn it off: ahub config set install-count off.',
             )
           }
         </p>
         <ul>
-          <li>{t('The first time, ahub explains this and sends nothing: counting starts with the next install.')}</li>
+          <li>{t('If the installation fails, the catalog also receives the reason, taken from a short list. Never the error message, which could hold the name of a folder.')}</li>
+          <li>{t('When you remove an extension, the catalog receives its name and the target tool.')}</li>
+          <li>{t('The first time, ahub explains this and sends nothing: counting starts the next time.')}</li>
           <li>{t('It is also off when the DO_NOT_TRACK variable is set, and in continuous integration.')}</li>
-          <li>{t('Only the catalog that lists the extension is told. The catalog keeps a total per extension, day and tool.')}</li>
+          <li>{t('Only the catalog that lists the extension is told. The catalog keeps a total per extension, day and tool, and per reason for the failures.')}</li>
           <li>
             {
               t(
@@ -63,7 +65,7 @@ const CONTACT = 'agenteca@proton.me';
               'When you search the catalog, on this site, with ahub, in your editor or through an assistant connected to the Agenteca MCP server (such as Claude, ChatGPT or Codex), the server receives your search words and the names of the extensions you read. It answers and records nothing: no log of searches, no profile.',
             )
           }
-          {providers?.visits && t('On this site, only the number of visits and clicks is counted (see “Visits of the site”).')}
+          {providers?.visits && t('On this site, the number of visits, clicks and searches without result is counted, without the words (see “Visits of the site”).')}
         </p>
         <p>
           {
@@ -78,11 +80,11 @@ const CONTACT = 'agenteca@proton.me';
         providers?.visits && (
           <section aria-labelledby="visits">
             <h2 id="visits">{t('Visits of the site')}</h2>
-            <p>{t('To know whether the site is useful, Agenteca counts its visits itself, without cookies and without another company: how many people come each day, the pages seen, the buttons used, and the name of the site people come from.')}</p>
+            <p>{t('To know whether the site is useful, Agenteca counts its visits itself, without cookies and without another company: how many people come each day, the pages seen, the buttons used, the language of the browser and the name of the site people come from.')}</p>
             <ul>
               <li>{t('Only totals per day are kept, for two years at most. Nothing says what one person did.')}</li>
               <li>{t('So that you count once a day, your network address and the type of your browser are turned into a code, kept in memory only. It is forgotten at the end of the day and never written down.')}</li>
-              <li>{t('Never counted: the words you type, the pages of your account and those inside a private space.')}</li>
+              <li>{t('Never counted: the words you type, unless you send them to us with “Ask for this extension”, the pages of your account and those inside a private space.')}</li>
               <li>{t('If your browser asks sites not to track you (Do Not Track or Global Privacy Control), your visits are not counted.')}</li>
             </ul>
           </section>
@@ -165,7 +167,8 @@ const CONTACT = 'agenteca@proton.me';
           <li>{t('The server log (sign-ins, publications, moderation): a file of limited size, whose oldest entries are erased first.')}</li>
           <li>{t('Your network address: a few minutes, in memory only, so that one program cannot overload the site. It is never written down.')}</li>
           <li>{t('Backups of the database: 14 days.')}</li>
-          <li>{t('Install counts: totals per extension, day and tool, with nothing that identifies you.')}</li>
+          <li>{t('Install counts: totals per extension, day and tool, with nothing that identifies you. Failures and removals: two years at most.')}</li>
+          {providers?.visits && <li>{t('Requests for extensions: one year at most, without knowing who wrote them.')}</li>}
         </ul>
       </section>
 

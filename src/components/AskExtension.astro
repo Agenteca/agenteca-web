@@ -1,0 +1,47 @@
+---
+/**
+ * After a search that finds nothing: the person can send its words, and only then does the catalog keep
+ * them. Without a script there is nothing to press.
+ */
+interface Props {
+  words: string;
+}
+const { words } = Astro.props;
+const { t } = Astro.locals.i18n;
+---
+
+<div class="ask" data-ask={words} hidden>
+  <button class="button secondary" type="button" data-ask-send>{t('Ask for this extension')}</button>
+  <p class="muted" data-ask-says>{t('Agenteca receives the words of your search, not your name.')}</p>
+  <p role="status" data-ask-answer data-thanks={t('Thank you. Your request helps to choose the next extensions.')} data-failed={t('Your request could not be sent. Try again later.')}></p>
+</div>
+
+<script>
+  for (const ask of document.querySelectorAll<HTMLElement>('[data-ask]')) {
+    const button = ask.querySelector<HTMLButtonElement>('[data-ask-send]')!;
+    const says = ask.querySelector<HTMLElement>('[data-ask-says]')!;
+    const answer = ask.querySelector<HTMLElement>('[data-ask-answer]')!;
+    ask.hidden = false;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      answer.textContent = '';
+      // Without the cookies: the request does not say who is signed in.
+      const sent = await fetch('/api/v1/requests', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ words: ask.dataset.ask }),
+      }).then(
+        (res) => res.ok,
+        () => false,
+      );
+      answer.textContent = (sent ? answer.dataset.thanks : answer.dataset.failed) ?? '';
+      if (!sent) {
+        button.disabled = false;
+        return;
+      }
+      button.hidden = true;
+      says.hidden = true;
+    });
+  }
+</script>
