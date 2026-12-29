@@ -68,6 +68,23 @@ describe('ways to install an extension', () => {
     expect(commands(list, 'claude')[0]).toBe('npm install -g @agenteca/cli');
   });
 
+  it('signs in to a private space with the account that the person has', () => {
+    const step = (work: boolean, id: string) =>
+      ways({ space: { search: 'pdf', work } })
+        .find((w) => w.id === id)!
+        .steps.find((s) => s.title === 'Sign in to your space')!;
+    expect(step(false, 'claude').parts).toHaveLength(1);
+    expect(step(false, 'claude').parts[0]!.commands).toEqual(['ahub login']);
+    // `ahub` would offer GitHub first to someone who signs in with Google or Microsoft.
+    expect(step(true, 'claude').parts[0]!.commands).toEqual(['ahub login --work']);
+    expect(step(true, 'mcp').parts[0]!.commands).toEqual(['npx -y @agenteca/cli login --work']);
+    for (const id of ['app', 'editor', 'cursor', 'claude']) {
+      const { parts } = step(true, id);
+      expect(parts.at(-1)!.links![0]!.href, id).toBe('/activate');
+      if (id !== 'claude') expect(parts[0]!.text, id).toContain('Sign in with my work account');
+    }
+  });
+
   it('shows only the assistants the extension works with', () => {
     expect(
       ways({ tools: ['codex'] })

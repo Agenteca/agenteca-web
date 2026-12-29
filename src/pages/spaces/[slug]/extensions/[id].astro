@@ -61,7 +61,7 @@ const ways =
           installCommand: `ahub add ${e.reference}`,
           appLink: `agenteca://open?${link}`,
           vscodeLink: `vscode://agenteca.agenteca/open?${link}`,
-          space: { search: e.name, server },
+          space: { search: e.name, server, work: Boolean(Astro.locals.user?.work) },
         },
         i18n,
       )

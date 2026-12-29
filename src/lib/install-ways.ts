@@ -56,6 +56,8 @@ export interface InstallTarget {
     search: string;
     /** On the site of a company: its address. */
     server?: string;
+    /** The person signs in with the Google or Microsoft account of their company, not with GitHub. */
+    work?: boolean;
   };
 }
 
@@ -450,7 +452,8 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
   });
   if (space?.server)
     for (const way of ways) way.steps.splice(way.id === 'app' ? 2 : 1, 0, companyStep(way, space.server, t));
-  else if (space) for (const way of ways) way.steps.splice(1, 0, signInStep(way, t));
+  else if (space)
+    for (const way of ways) way.steps.splice(1, 0, space.work ? workStep(way, t) : signInStep(way, t));
   return ways;
 }
 
@@ -478,6 +481,28 @@ function companyStep(way: InstallWay, server: string, t: I18n['t']): InstallStep
         : { text: t('In a terminal:'), commands: [`${ahub} login ${server}`] };
   return {
     title: t('Connect your computer to this site'),
+    once: true,
+    parts: [
+      how,
+      {
+        text: t('A code appears: enter it here.'),
+        links: [{ href: '/activate', label: t('Sign in a computer') }],
+      },
+    ],
+  };
+}
+
+/** Once, for someone whose account is the one of their company: `ahub` would offer GitHub first. */
+function workStep(way: InstallWay, t: I18n['t']): InstallStep {
+  const typed = way.steps[0]?.parts.some((p) => p.commands?.includes(CLI)) ? 'ahub login' : LOGIN;
+  const how: InstallPart =
+    way.id === 'app'
+      ? { text: t('In the app, open Settings and choose “Sign in”, then “Sign in with my work account”.') }
+      : IN_A_VIEW.has(way.id)
+        ? { text: t('In the Agenteca view, choose “Sign in”, then “Sign in with my work account”.') }
+        : { text: t('In a terminal:'), commands: [`${typed} --work`] };
+  return {
+    title: t('Sign in to your space'),
     once: true,
     parts: [
       how,
