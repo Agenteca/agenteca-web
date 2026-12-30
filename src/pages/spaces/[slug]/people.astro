@@ -148,7 +148,7 @@ const lead = space.company
                     {m.email && m.email !== nameOf(m) && !m.email.endsWith('@directory.invalid') && <small>{m.email}{m.work && !m.emailChecked && ` ${t('(address not confirmed)')}`}</small>}
                     {admin && m.role === 'member' && (
                       <small>
-                        <a class="space-look" href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={t('See what {0} sees', [nameOf(m)])}><Glyph name="eye" />{t('See what they see')}</a>
+                        <a class="space-look" href={`/spaces/${space.slug}?as=${m.userId}`} aria-label={`${t('See what they see')} (${nameOf(m)})`}><Glyph name="eye" />{t('See what they see')}</a>
                       </small>
                     )}
                   </div>
