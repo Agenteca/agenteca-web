@@ -3746,10 +3746,6 @@ a.who:hover {
   padding: 14px 0 22px;
   font-size: 0.92rem;
 }
-.signing {
-  margin: 14px 0 0;
-  font-size: 0.88rem;
-}
 @media (max-width: 980px) {
   .app-hero,
   .how,
