@@ -12,6 +12,8 @@ const latest = (file: string) => `${APP_RELEASES}/latest/download/${file}`;
 const REPOSITORY = 'https://github.com/Agenteca/agenteca-desktop';
 /** The hosted MCP server, as Glama lists and scores it. */
 const GLAMA_CONNECTOR = 'https://glama.ai/mcp/connectors/org.agenteca/agenteca';
+/** The same app, signed and updated by Microsoft; the page takes the language of the browser. */
+const MICROSOFT_STORE = 'https://apps.microsoft.com/detail/9N9VZLNL2TT5';
 const EXE = 'Agenteca-Setup.exe';
 const DEB = 'agenteca_amd64.deb';
 const APPIMAGE = 'Agenteca-x86_64.AppImage';
@@ -102,13 +104,16 @@ const onMac = [
               <a class="button big" href={latest(EXE)} download data-next="windows">
                 {t('Download for {0}', ['Windows'])}
               </a>
-              <a class="button big secondary" href="#systems">
-                {platform === 'windows' ? t('Other systems') : 'Linux, Mac'}
+              <a class="button big secondary" href={MICROSOFT_STORE} rel="noopener noreferrer">
+                Microsoft Store
               </a>
             </div>
             <p class="get-facts">{facts(EXE, t('Windows 10 or 11, 64-bit'))}</p>
             <p class="get-facts">
               <a href="#windows">{t('Windows shows a warning? Here is what to do.')}</a>
+            </p>
+            <p class="get-facts">
+              <a href="#systems">{platform === 'windows' ? t('Other systems') : 'Linux, Mac'}</a>
             </p>
           </div>
         )
@@ -193,6 +198,16 @@ const onMac = [
                   <li>{t('Follow the installer: the proposed choices are fine, with no administrator rights.')}</li>
                 </ol>
               )}
+              {s.id === 'windows' && (
+                <p>
+                  <Fragment
+                    set:html={t('Or take it from the {0}Microsoft Store{1}: Windows shows no warning, and the Store keeps the app up to date.', [
+                      `<a href="${MICROSOFT_STORE}" rel="noopener noreferrer">`,
+                      '</a>',
+                    ])}
+                  />
+                </p>
+              )}
               {s.id === 'ubuntu' && (
                 <ol>
                   <li>
@@ -266,6 +281,8 @@ const onMac = [
             <p>
               {t('Windows warns about every program it does not know yet, and ours does not have its certificate yet. Download it only from this page.')}
               {' '}
+              {t('Microsoft signs the version of its Store: Windows shows no warning for it.')}
+              {' '}
               <a href={`${APP_RELEASES}/latest`} rel="noopener noreferrer">{t('Release notes and SHA-256 checksums')}</a>
             </p>
           </div>
@@ -298,7 +315,11 @@ const onMac = [
         <details class="panel fold">
           <summary><h3>{t('How do updates work?')}</h3></summary>
           <div class="prose">
-            <p>{t('The app tells you when a new version is out and downloads nothing without your agreement. On Ubuntu and Debian, it opens this page. Your extensions have their own Updates tab.')}</p>
+            <p>
+              {t('The app tells you when a new version is out and downloads nothing without your agreement. On Ubuntu and Debian, it opens this page. Your extensions have their own Updates tab.')}
+              {' '}
+              {t('The Microsoft Store updates the version that comes from it.')}
+            </p>
           </div>
         </details>
         <details class="panel fold">

@@ -2048,6 +2048,13 @@ describe('download page', () => {
       'Version 0.4.2 · 116,1 Mo · Windows 10 ou 11, 64 bits',
     );
     expect(doc.querySelector('.get-app a[href="#windows"]')).not.toBeNull();
+    // The Microsoft Store is a choice of Windows only, next to the installer and in the steps.
+    const store = 'a[href="https://apps.microsoft.com/detail/9N9VZLNL2TT5"]';
+    expect(text(doc.querySelector(`.get-app ${store}`))).toBe('Microsoft Store');
+    expect(text(doc.querySelector(`#windows ${store}`)!.closest('p'))).toContain(
+      'Windows n’affiche pas d’avertissement',
+    );
+    expect(doc.querySelectorAll(`.system:not(#windows) ${store}`)).toHaveLength(0);
     expect([...doc.querySelectorAll('.system')].map((x) => x.id)).toEqual([
       'windows',
       'ubuntu',
@@ -2063,6 +2070,7 @@ describe('download page', () => {
       `${RELEASE}/agenteca_amd64.deb`,
       `${RELEASE}/Agenteca-x86_64.AppImage`,
     ]);
+    expect(linux.doc.querySelector('.get-app a[href*="apps.microsoft.com"]')).toBeNull();
     // Ubuntu or another distribution: the browser does not say which one.
     expect(linux.doc.querySelector('.system .badge')).toBeNull();
   });

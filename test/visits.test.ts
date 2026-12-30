@@ -284,6 +284,7 @@ describe('what a click is counted as', () => {
       },
       'download-windows',
     ],
+    [{ href: 'https://apps.microsoft.com/detail/9N9VZLNL2TT5' }, 'download-windows'],
     [
       { href: 'https://github.com/Agenteca/agenteca-desktop/releases/latest/download/agenteca_amd64.deb' },
       'download-linux',

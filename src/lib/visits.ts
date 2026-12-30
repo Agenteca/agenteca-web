@@ -48,6 +48,8 @@ export function clickName({ href, pressed, data = {} }: Used, page: string): Cli
   if (to.pathname.endsWith('.exe')) return 'download-windows';
   if (/\.(AppImage|deb|snap)$/.test(to.pathname)) return 'download-linux';
   const host = to.host.replace(/^www\./, '');
+  // The app for Windows, from the Microsoft Store.
+  if (host === 'apps.microsoft.com') return 'download-windows';
   if (host === 'marketplace.visualstudio.com' || host === 'open-vsx.org') return 'store-vscode';
   if (host === 'plugins.jetbrains.com') return 'store-jetbrains';
   if (['glama.ai', 'claude.ai', 'claude.com', 'chatgpt.com'].includes(host)) return 'assistant-directory';
