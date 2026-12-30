@@ -1263,7 +1263,6 @@ select,
 .package-hero {
   position: relative;
   border-bottom: 1px solid var(--border);
-  overflow: hidden;
 }
 .package-hero::before {
   content: '';
@@ -2520,6 +2519,86 @@ a.plain-link:hover {
   color: var(--muted);
   font-size: 0.9rem;
 }
+/* Sending a page to someone: a menu, or the same ways side by side. */
+.share-menu {
+  position: relative;
+  color: var(--text);
+}
+.share-menu summary {
+  list-style: none;
+}
+.share-menu summary::-webkit-details-marker {
+  display: none;
+}
+.share-menu .share-links {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  min-width: 190px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  z-index: 20;
+}
+.share-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.share-menu .share-links :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.92rem;
+  text-align: left;
+  text-decoration: none;
+}
+.share-menu .share-links :is(a, button):hover {
+  background: var(--surface-2);
+}
+.title-row > .share-menu {
+  margin-left: auto;
+}
+.title-row > .share-menu .share-links {
+  left: auto;
+  right: 0;
+}
+.share-now h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.share-now p {
+  margin: 4px 0 14px;
+}
+.share-now .share-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-now .share-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.share-now .share-links :is(a, button):hover {
+  border-color: var(--accent);
+}
 .app-then {
   margin: 12px 2px 0;
 }
@@ -2838,7 +2917,6 @@ a.plain-link:hover {
 .collection-hero {
   position: relative;
   border-bottom: 1px solid var(--border);
-  overflow: hidden;
 }
 .collection-hero::before {
   content: '';
@@ -2965,6 +3043,24 @@ a.plain-link:hover {
   }
   .title-row h1 {
     font-size: 1.6rem;
+  }
+  /* On its own line, under the title. */
+  .popular .share-menu {
+    flex-basis: 100%;
+  }
+  .title-row:has(> .share-menu) {
+    flex-wrap: wrap;
+  }
+  .title-row:has(> .share-menu) > .collection-icon + div {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .title-row > .share-menu {
+    flex-basis: 100%;
+  }
+  .title-row > .share-menu .share-links {
+    left: 0;
+    right: auto;
   }
   .icon.large {
     width: 60px;

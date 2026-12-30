@@ -2173,3 +2173,83 @@ describe('selections to install or share', () => {
     expect(text(one.doc.querySelector('.install [data-select="1"]'))).toContain('Ajouter à ma sélection');
   });
 });
+
+describe('sending a page to someone', () => {
+  const ways = (list: Element | null) =>
+    [...(list?.querySelectorAll('[data-share-with]') ?? [])].map((e) => (e as HTMLElement).dataset.shareWith);
+  const picture = (doc: Document) => doc.querySelector('meta[property="og:image"]')!.getAttribute('content');
+
+  it('offers the link and the networks, by plain links that load nothing from them', async () => {
+    const { doc, dom, html } = await page('/packages/1');
+    const menu = doc.querySelector('.popular .share-menu')!;
+    expect(text(menu.querySelector('summary'))).toBe('Partager');
+    expect(ways(menu.querySelector('.share-links'))).toEqual(['copy', 'linkedin', 'x', 'whatsapp', 'email']);
+    expect((menu.querySelector('[data-share-with=copy]') as HTMLElement).dataset.url).toBe(
+      `${base}/packages/1?lang=fr`,
+    );
+    // Without JavaScript, the button that copies is not shown; the links are.
+    expect(menu.querySelector('[data-share-with=copy]')!.closest('li')!.hasAttribute('hidden')).toBe(true);
+    const x = new URL(menu.querySelector('[data-share-with=x]')!.getAttribute('href')!);
+    expect(x.searchParams.get('text')).toBe(
+      '«\u00a0Relire du code avant de le partager\u00a0», une extension pour votre assistant IA',
+    );
+    expect(menu.querySelector('[data-share-with=linkedin]')!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(html).not.toMatch(/<(script|img|iframe|link)[^>]+(linkedin|x|twitter|whatsapp)\.com/);
+    expect(await a11y(dom)).toEqual([]);
+
+    const pack = await page('/collections/writing', 'en');
+    expect((pack.doc.querySelector('.title-row [data-share-with=copy]') as HTMLElement).dataset.url).toBe(
+      `${base}/collections/writing`,
+    );
+  });
+
+  it('proposes it to the author of a new extension, before anything else', async () => {
+    const { doc, dom } = await page('/packages/1?published=1', undefined, { cookie: ALICE });
+    const offer = doc.querySelector('.share-now')!;
+    expect(text(offer.querySelector('h2'))).toBe('Votre extension est dans le catalogue');
+    expect(ways(offer)).toEqual(['copy', 'linkedin', 'x', 'whatsapp', 'email']);
+    expect((offer.querySelector('[data-share-with=copy]') as HTMLElement).dataset.url).toBe(
+      `${base}/packages/1?lang=fr`,
+    );
+    expect(offer.compareDocumentPosition(doc.querySelector('.package-hero')!)).toBe(4);
+    expect(await a11y(dom)).toEqual([]);
+    expect((await page('/packages/1')).doc.querySelector('.share-now')).toBeNull();
+  });
+
+  it('does not offer it for an extension that others cannot open', async () => {
+    const { status, doc } = await page('/packages/8?published=1', undefined, { cookie: ALICE });
+    expect(status).toBe(200);
+    expect(doc.querySelector('[data-share-with]')).toBeNull();
+    expect(picture(doc)).toBe(`${base}/preview/fr/site.jpg`);
+  });
+
+  it('shows a picture of the page beside its link', async () => {
+    const { doc } = await page('/packages/1');
+    expect(picture(doc)).toBe(`${base}/preview/fr/packages/1.jpg`);
+    expect(doc.querySelector('meta[name="twitter:card"]')!.getAttribute('content')).toBe('summary_large_image');
+    expect(picture((await page('/collections/writing', 'hi')).doc)).toBe(
+      `${base}/preview/hi/collections/writing.jpg`,
+    );
+    expect(picture((await page('/')).doc)).toBe(`${base}/preview/fr/site.jpg`);
+    // A selection has the name that a visitor gave it: never drawn.
+    expect(picture((await page('/selection?p=1&title=Anything')).doc)).toBe(`${base}/preview/fr/site.jpg`);
+
+    for (const path of ['fr/packages/1', 'zh/collections/writing', 'es/site']) {
+      const res = await fetch(`${base}/preview/${path}.jpg`);
+      expect([res.status, res.headers.get('content-type')], path).toEqual([200, 'image/jpeg']);
+      expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
+      expect(res.headers.get('set-cookie')).toBeNull();
+      expect(Buffer.from(await res.arrayBuffer()).subarray(0, 3).toString('hex')).toBe('ffd8ff');
+    }
+  });
+
+  it('draws nothing of what is not public, even for someone who can read it', async () => {
+    const status = async (path: string, cookie?: string) =>
+      (await fetch(`${base}/preview/${path}.jpg`, cookie ? { headers: { cookie } } : {})).status;
+    expect((await page('/packages/8', undefined, { cookie: ALICE })).status).toBe(200);
+    expect(await status('fr/packages/8', ALICE)).toBe(404);
+    expect(await status('fr/packages/8', ROOT)).toBe(404);
+    for (const path of ['fr/packages/999', 'fr/packages/abc', 'xx/packages/1', 'fr/collections/nothing', 'xx/site'])
+      expect(await status(path), path).toBe(404);
+  });
+});

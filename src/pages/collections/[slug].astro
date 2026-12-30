@@ -1,9 +1,12 @@
 ---
 import CollectionIcon from '../../components/CollectionIcon.astro';
+import ShareMenu from '../../components/ShareMenu.astro';
 import Base from '../../layouts/Base.astro';
 import { api, ApiError, type CollectionDetail, type PackageItem } from '../../lib/api';
 import { authorship, collectionText, displayName, failureSentence, iconGradient, initials } from '../../lib/format';
 import { parseSelection } from '../../lib/selection';
+import { siteUrl } from '../../lib/session';
+import { sharedUrl } from '../../lib/share';
 
 /**
  * A profession: what to have done (the essentials are ticked) and the software to connect, sent
@@ -52,7 +55,7 @@ const by = (p: PackageItem): string => {
 };
 ---
 
-<Base title={text?.title ?? t('Pack not found')} description={text?.description || undefined} current="explore">
+<Base title={text?.title ?? t('Pack not found')} description={text?.description || undefined} preview={collection && `collections/${collection.slug}`} current="explore">
   {
     failure && (
       <div class="wrap page-head">
@@ -92,6 +95,10 @@ const by = (p: PackageItem): string => {
                 <h1 id="collection-title">{text.title}</h1>
                 {text.description && <p class="lead">{text.description}</p>}
               </div>
+              <ShareMenu
+                url={sharedUrl(`${siteUrl(Astro.request)}/collections/${collection.slug}`, locale)}
+                text={t('“{0}”, a pack for your AI assistant', [text.title])}
+              />
             </div>
           </div>
         </section>

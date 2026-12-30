@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.2.2",
+    "@napi-rs/canvas": "^1.2.1",
     "astro": "^7.5.3",
     "markdown-it": "^14.4.0"
   },

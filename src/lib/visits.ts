@@ -33,7 +33,7 @@ export function clickName({ href, pressed, data = {} }: Used, page: string): Cli
   if (data.installOpen !== undefined) return 'install';
   if (data.select !== undefined) return pressed === 'true' ? undefined : 'select';
   if (data.copy !== undefined) return 'copy';
-  if (data.share !== undefined) return 'share';
+  if (data.share !== undefined || data.shareWith !== undefined) return 'share';
   if (!href) return undefined;
   let to: URL;
   try {

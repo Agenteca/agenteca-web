@@ -211,6 +211,48 @@ export function setUpShare(): void {
   }
 }
 
+/** The ways to send a page (`ShareLinks`, `ShareMenu`): without this script, their links still work. */
+export function setUpShareLinks(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-share-with="copy"]')) {
+    if (!navigator.clipboard) continue;
+    button.closest('li')!.hidden = false;
+    const label = button.querySelector('span')!;
+    const text = label.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.url ?? '');
+        label.textContent = button.dataset.copied ?? text;
+        setTimeout(() => (label.textContent = text), 1500);
+      } catch {
+        // refused by the browser: the address bar still has the link
+      }
+    });
+  }
+  // The menu of a phone knows the apps of the person; the one of a computer knows little.
+  const phone = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  for (const menu of document.querySelectorAll<HTMLElement>('[data-share-menu]')) {
+    const details = menu.querySelector('details')!;
+    if (phone) {
+      const button = menu.querySelector<HTMLButtonElement>('button[data-share-with="phone"]')!;
+      button.hidden = false;
+      details.hidden = true;
+      button.addEventListener('click', () => {
+        // Closed without sending: nothing to say.
+        navigator.share({ title: button.dataset.text ?? '', url: button.dataset.url ?? '' }).catch(() => {});
+      });
+      continue;
+    }
+    document.addEventListener('click', (event) => {
+      if (!menu.contains(event.target as Node)) details.open = false;
+    });
+    menu.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !details.open) return;
+      details.open = false;
+      menu.querySelector('summary')!.focus();
+    });
+  }
+}
+
 /** `<button data-copy="id">` copies the text of the element, or the value of the field, with that id. */
 export function setUpCopyButtons(): void {
   const status = document.querySelector<HTMLElement>('[data-copy-status]');

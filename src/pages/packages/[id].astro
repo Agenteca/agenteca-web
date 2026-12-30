@@ -9,6 +9,8 @@ import PackageIcon from '../../components/PackageIcon.astro';
 import QualityPanel from '../../components/QualityPanel.astro';
 import RatingStars from '../../components/RatingStars.astro';
 import SelectButton from '../../components/SelectButton.astro';
+import ShareLinks from '../../components/ShareLinks.astro';
+import ShareMenu from '../../components/ShareMenu.astro';
 import ToolList from '../../components/ToolList.astro';
 import WhatItAdds from '../../components/WhatItAdds.astro';
 import Base from '../../layouts/Base.astro';
@@ -52,6 +54,7 @@ import { installWays } from '../../lib/install-ways';
 import { appLink as appLinkOf } from '../../lib/selection';
 import { catalogLimits } from '../../lib/spaces';
 import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
+import { sharedUrl } from '../../lib/share';
 
 const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
@@ -75,6 +78,9 @@ let reviews: ReviewPage | undefined;
 let reviewDraft: { rating: number; body: string } | undefined;
 /** Packages of the same repository the visitor may claim, after they asked to (nothing changed yet). */
 let claimable: Array<{ id: number; name: string }> | undefined;
+
+/** Its author comes from the form that publishes it. */
+const justPublished = Astro.request.method === 'GET' && params.has('published');
 
 // Maintainer action from this page: read the repository again.
 if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
@@ -137,8 +143,6 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
             : refusalSentence(e, i18n),
     };
   }
-} else if (params.get('published')) {
-  notice = { tone: 'ok', text: t('Your extension is in the catalog. Share its page, or install it to try it.') };
 }
 
 try {
@@ -204,6 +208,11 @@ if (canManage && pkg) {
 }
 const badgeUrl = pkg ? `${publicApiUrl(Astro.request)}/api/v1/packages/${pkg.id}/badge.svg` : '';
 const pageUrl = pkg ? `${siteUrl(Astro.request)}/packages/${pkg.id}` : '';
+/** What is sent to someone else: only for an extension that everyone can open. */
+const share =
+  pkg?.status === 'published'
+    ? { url: sharedUrl(pageUrl, locale), text: t('“{0}”, an extension for your AI assistant', [displayName(pkg)]) }
+    : undefined;
 const totalSize = detail ? detail.files.reduce((n, f) => n + f.size, 0) : 0;
 const scanTone = !detail ? 'ok' : detail.scanBlocked ? 'danger' : detail.findings.length > 0 ? 'warning' : 'ok';
 
@@ -282,7 +291,7 @@ const ways =
     : [];
 ---
 
-<Base title={pkg ? pageTitle(pkg) : t('Extension not found')} description={pkg?.description ?? undefined} current="explore">
+<Base title={pkg ? pageTitle(pkg) : t('Extension not found')} description={pkg?.description ?? undefined} preview={pkg?.status === 'published' ? `packages/${pkg.id}` : undefined} current="explore">
   {
     failure && (
       <div class="wrap page-head">
@@ -304,6 +313,15 @@ const ways =
   {
     pkg && (
       <>
+        {justPublished && share && (
+          <div class="wrap">
+            <section class="notice ok share-now" aria-labelledby="share-now-title">
+              <h2 id="share-now-title">{t('Your extension is in the catalog')}</h2>
+              <p>{t('Send its page to your colleagues, or post it: whoever opens the link can install it.')}</p>
+              <ShareLinks {...share} />
+            </section>
+          </div>
+        )}
         <section class="package-hero" style={`--tint:${iconGradient(pkg.name)}`}>
           <div class="wrap">
             <nav aria-label={t('Breadcrumb')}>
@@ -415,6 +433,7 @@ const ways =
                     <span>{t('Not rated yet')}</span>
                   )}
                 </a>
+                {share && <ShareMenu {...share} />}
               </div>
             </div>
 

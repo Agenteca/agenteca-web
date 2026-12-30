@@ -1,0 +1,42 @@
+---
+import { SHARE_TARGETS, shareHref, type ShareTarget } from '../lib/share';
+
+/** The ways to send a page: its link to copy, the networks, an e-mail. */
+interface Props {
+  /** Address to send, with its language. */
+  url: string;
+  /** What the message says before the link. */
+  text: string;
+}
+const { t } = Astro.locals.i18n;
+const { url, text } = Astro.props;
+const labels: Record<ShareTarget, string> = { linkedin: 'LinkedIn', x: 'X', whatsapp: 'WhatsApp', email: t('Email') };
+---
+
+<ul class="share-links">
+  <li hidden>
+    <button type="button" data-share-with="copy" data-url={url} data-copied={t('Link copied.')}>
+      <span aria-live="polite">{t('Copy the link')}</span>
+    </button>
+  </li>
+  {
+    SHARE_TARGETS.map((target) => (
+      <li>
+        <a
+          href={shareHref(target, url, text)}
+          data-share-with={target}
+          target={target === 'email' ? undefined : '_blank'}
+          rel={target === 'email' ? undefined : 'noopener noreferrer'}
+        >
+          {labels[target]}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<script>
+  import { setUpShareLinks } from '../scripts/install';
+
+  setUpShareLinks();
+</script>

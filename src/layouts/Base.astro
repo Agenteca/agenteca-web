@@ -3,6 +3,7 @@ import PersonMark from '../components/PersonMark.astro';
 import { MARK_JS } from '../lib/inline-script.mjs';
 import { cachedProviders } from '../lib/api';
 import { HTML_LANG, LOCALE_NAMES, LOCALES } from '../lib/i18n';
+import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from '../lib/preview';
 import { SELECTION_MAX } from '../lib/selection';
 import { choiceHref, signInHref, siteUrl } from '../lib/session';
 import { workProviders } from '../lib/ways';
@@ -14,6 +15,8 @@ interface Props {
   description?: string;
   /** The header sits on the coloured band of the home page, without the small search field. */
   hero?: boolean;
+  /** The picture shown beside a link to this page: `packages/1`, `collections/legal`. Else the one of the site. */
+  preview?: string;
   current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms' | 'support';
 }
 const { t, plural, locale } = Astro.locals.i18n;
@@ -22,6 +25,7 @@ const {
   title,
   description = t('Catalog of skills and extensions for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more.'),
   hero = false,
+  preview = 'site',
   current,
 } = Astro.props;
 const providers = await cachedProviders();
@@ -188,8 +192,20 @@ const legalLinks = company
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={`${site}/icon-512.png`} />
-    <meta name="twitter:card" content="summary" />
+    {
+      company ? (
+        <meta property="og:image" content={`${site}/icon-512.png`} />
+      ) : (
+        <>
+          <meta property="og:image" content={`${site}/preview/${locale}/${preview}.jpg`} />
+          <meta property="og:image:type" content="image/jpeg" />
+          <meta property="og:image:width" content={String(PREVIEW_WIDTH)} />
+          <meta property="og:image:height" content={String(PREVIEW_HEIGHT)} />
+          <meta property="og:image:alt" content={title} />
+        </>
+      )
+    }
+    <meta name="twitter:card" content={company ? 'summary' : 'summary_large_image'} />
     {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
     <script is:inline set:html={MARK_JS} />
   </head>

@@ -1,0 +1,25 @@
+---
+import ShareLinks from './ShareLinks.astro';
+
+/** "Share": the ways to send this page; on a phone, the share menu of the phone itself. */
+interface Props {
+  url: string;
+  text: string;
+}
+const { t } = Astro.locals.i18n;
+const { url, text } = Astro.props;
+---
+
+<div class="share-menu" data-share-menu>
+  <button class="button secondary small" type="button" hidden data-share-with="phone" data-url={url} data-text={text}>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+    {t('Share')}
+  </button>
+  <details>
+    <summary class="button secondary small">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+      {t('Share')}
+    </summary>
+    <ShareLinks url={url} text={text} />
+  </details>
+</div>

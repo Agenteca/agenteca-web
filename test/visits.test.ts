@@ -272,6 +272,8 @@ describe('what a click is counted as', () => {
     [{ data: { installOpen: '' }, href: '#install' }, 'install'],
     [{ data: { copy: 'cmd' } }, 'copy'],
     [{ data: { share: 'https://agenteca.org/' } }, 'share'],
+    [{ data: { shareWith: 'copy' } }, 'share'],
+    [{ data: { shareWith: 'x' }, href: 'https://x.com/intent/post' }, 'share'],
     [{ data: { select: '12' }, pressed: 'false' }, 'select'],
     [{ data: { select: '12' }, pressed: 'true' }, undefined],
     [{ href: 'agenteca://open?package=pdf@agenteca' }, 'open-app'],

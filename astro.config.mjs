@@ -35,4 +35,6 @@ export default defineConfig({
     },
   },
   devToolbar: { enabled: false },
+  // A compiled program: read from node_modules, not put in the pages.
+  vite: { ssr: { external: ['@napi-rs/canvas'] } },
 });

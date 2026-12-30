@@ -87,7 +87,7 @@ const contentsOf = (p: PackageItem): PackageItem['contents'] =>
   pack && p.choice?.connections === false ? { ...p.contents, mcpServers: 0 } : p.contents;
 ---
 
-<Base title={heading} description={names ? t('To install in one go: {0}', [names]) : undefined} current="explore">
+<Base title={heading} description={names ? t('To install in one go: {0}', [names]) : undefined} preview={pack && `collections/${pack.slug}`} current="explore">
   <div class="wrap page-head" data-selection-page>
     <h1>{heading}</h1>
     {
