@@ -2,7 +2,7 @@
 import FindingText from '../components/FindingText.astro';
 import Base from '../layouts/Base.astro';
 import { api, ApiError, type Preview, type Repository, type Tool, TOOLS } from '../lib/api';
-import { contentsLine, refusalSentence, timeAgo, TOOL_LABELS } from '../lib/format';
+import { contentsLine, installedHooks, refusalSentence, timeAgo, TOOL_LABELS } from '../lib/format';
 import { signInHref } from '../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -74,7 +74,7 @@ if (token && !preview && !Astro.locals.user?.work) {
 const asked = sourceFromInput(Astro.url.searchParams.get('url') ?? '').slice(0, 200);
 const here = asked ? `/publish?${new URLSearchParams({ url: `https://github.com/${asked}` })}` : '/publish';
 const findings = preview?.findings ?? [];
-const executes = preview ? preview.contents.hooks.length + preview.contents.mcpServers.length : 0;
+const executes = preview ? installedHooks(preview.contents).length + preview.contents.mcpServers.length : 0;
 const tagged = preview?.versions.some((v) => v.ref.startsWith('v') || /^\d/.test(v.version));
 const contents = preview
   ? contentsLine(
@@ -83,7 +83,7 @@ const contents = preview
         agents: preview.contents.agents.length,
         commands: preview.contents.commands.length,
         instructions: preview.contents.instructions.length,
-        hooks: preview.contents.hooks.length,
+        hooks: installedHooks(preview.contents).length,
         mcpServers: preview.contents.mcpServers.length,
       },
       i18n,

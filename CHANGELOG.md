@@ -15,6 +15,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- The page of an extension says which of its parts are not installed: the automations that start a program of the extension by themselves, which it counted among what runs, and the workflows, which only Claude Code has.
 - « Share » on the page of an extension and of a pack: copy the link, LinkedIn, X, WhatsApp or an e-mail, by plain links that load nothing from these companies; on a phone, its own share menu. Someone who has just published an extension is offered to send its page. A link to the site now shows a picture that names the extension or the pack and says what it does, in the language of the person who sends it; an extension that is not public has none.
 - « Ask for this extension », after a search that finds nothing or only close extensions: the person sends the words of the search if they choose to, without saying who they are. The pages also tell the server that a search found nothing, never with its words, and the two letters of the language of the browser. `/moderation/visits` shows these totals, the installations that failed and why, and the extensions that were removed.
 - When the server counts the visits (`AGENTECA_VISIT_COUNTS`), the public pages tell it that they are seen, which button is used and the name of the site the visitor comes from. No cookie, never the words of a search, and nothing from a browser that asks not to be tracked. The privacy page explains it, and the administrators read the totals on `/moderation/visits`.

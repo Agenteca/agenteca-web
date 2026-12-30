@@ -30,6 +30,7 @@ import {
   changedSentence,
   claimRefusal,
   contentsLine,
+  installedHooks,
   displayName,
   failureSentence,
   formatDate,
@@ -191,7 +192,8 @@ const tabLink = (name: string) => `${pageLink({ tab: name })}#tabs`;
 const fileLink = (path: string) => `${pageLink({ tab: 'files', file: path })}#tabs`;
 
 const c = detail?.contents;
-const executes = c ? c.hooks.length + c.mcpServers.length : 0;
+const hooks = c ? installedHooks(c) : [];
+const executes = c ? hooks.length + c.mcpServers.length : 0;
 const { programs, services } = c ? whatRuns(c) : { programs: 0, services: 0 };
 const scripts = detail ? scriptCount(detail.files) : 0;
 const isLatest = detail && pkg && detail.version === pkg.latestVersion;
@@ -991,7 +993,7 @@ const ways =
                         <p style="padding:14px 20px;margin:0">{t('It starts no program and connects to no online service.')}</p>
                       ) : (
                         <ul class="exec-list">
-                          {c.hooks.map((h) => (
+                          {hooks.map((h) => (
                             <li>
                               <span class="sign" aria-hidden="true">⚡</span>
                               <div>

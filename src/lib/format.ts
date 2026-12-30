@@ -494,6 +494,10 @@ export const isOpenSource = (license: string | null): boolean =>
     ),
   );
 
+/** The automations that are installed, at least in part: the others start a script of the extension. */
+export const installedHooks = (c: Pick<Contents, 'hooks'>): Contents['hooks'] =>
+  c.hooks.filter((h) => h.notInstalled !== 'all');
+
 /** What an extension starts on the computer (hooks, local MCP servers) and the online services it connects to. */
 export const whatRuns = (
   c: Pick<Contents, 'hooks' | 'mcpServers'>,
@@ -501,5 +505,5 @@ export const whatRuns = (
   const local = c.mcpServers.filter(
     (m) => m.command || !(m.url || (m.transport && m.transport !== 'stdio')),
   ).length;
-  return { programs: c.hooks.length + local, services: c.mcpServers.length - local };
+  return { programs: installedHooks(c).length + local, services: c.mcpServers.length - local };
 };

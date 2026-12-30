@@ -8,7 +8,7 @@ import WhatItAdds from '../../../../components/WhatItAdds.astro';
 import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
-import { formatDate, formatSize, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
+import { formatDate, formatSize, installedHooks, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
 import { installWays } from '../../../../lib/install-ways';
 import { siteUrl } from '../../../../lib/session';
 import { audienceIn, choiceOf, openSpace, spaceRefusal } from '../../../../lib/spaces';
@@ -151,7 +151,7 @@ const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
         <>
           <h3>{t('Programs and online services')}</h3>
           <ul class="space-plain">
-            {e.contents.hooks.map((h) => (
+            {installedHooks(e.contents).map((h) => (
               <li>
                 <b>{t('Automation "{0}"', [h.name])}</b> <small>{t('Starts by itself at these moments: {0}', [h.events.join(', ')])}</small>
               </li>

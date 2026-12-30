@@ -460,6 +460,18 @@ function mockApi(): Promise<Server> {
         readme: null,
       });
     }
+    if (p === '/api/v1/packages/9') return send(200, { ...PACKAGES[0], id: 9 });
+    if (p === '/api/v1/packages/9/versions') return send(200, { items: [version('1.2.0')] });
+    if (p === '/api/v1/packages/9/versions/1.2.0')
+      return send(200, {
+        ...DETAIL,
+        contents: {
+          ...CONTENTS,
+          hooks: [{ name: 'hooks', events: ['Stop'], notInstalled: 'all' }],
+          workflows: ['scan'],
+          mcpServers: [],
+        },
+      });
     if (p === '/api/v1/packages/2/versions/main/file')
       return send(403, { error: { code: 'SCAN_BLOCKED', message: 'no' } });
     return send(404, { error: { code: 'NOT_FOUND', message: 'introuvable' } });
@@ -920,6 +932,20 @@ describe('page paquet', () => {
     const two = await chips('/packages/2');
     expect(two[0]).toBe('! Bloquée par sécurité');
     expect(two).not.toContain('✓ Sécurité vérifiée');
+  });
+
+  it('says what will not be installed, and does not count it in what runs', async () => {
+    const { doc } = await page('/packages/9');
+    const adds = [...doc.querySelectorAll('.adds li')].map((li) => text(li));
+    expect(adds).toContainEqual(expect.stringMatching(/^– Non installés : ses automatismes/));
+    expect(adds).toContainEqual(expect.stringMatching(/^\+ 1 enchaînement .*Seul Claude Code/));
+    expect(adds.join()).not.toContain('1 automatisme');
+    expect(text(doc.querySelector('.trust'))).not.toContain('Peut lancer');
+    const security = (await page('/packages/9?tab=security')).doc;
+    expect(text(security.querySelector('.security'))).toContain('Elle ne lance aucun programme');
+    const before = [...(await page('/packages/1')).doc.querySelectorAll('.adds li')].map((li) => text(li));
+    expect(before).toContainEqual(expect.stringMatching(/^! 1 automatisme/));
+    expect(before.join()).not.toContain('Non installés');
   });
 
   it('lists the files and shows one, escaped', async () => {

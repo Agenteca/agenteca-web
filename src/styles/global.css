@@ -2670,6 +2670,10 @@ a.plain-link:hover {
   background: var(--warning-bg);
   color: var(--warning);
 }
+.adds .dot.neutral {
+  background: var(--surface);
+  color: var(--muted);
+}
 .adds p {
   margin: 2px 0 0;
   color: var(--muted);

@@ -164,7 +164,10 @@ export interface Contents {
   agents: string[];
   commands: string[];
   instructions: string[];
-  hooks: Array<{ name: string; events: string[] }>;
+  /** `notInstalled`: what ahub leaves out, since it starts a script of the extension by itself. */
+  hooks: Array<{ name: string; events: string[]; notInstalled?: 'all' | 'some' }>;
+  /** Installed for Claude Code only; absent from the answers of an older server. */
+  workflows?: string[];
   mcpServers: Array<{ name: string; transport?: string; command?: string; args?: string[]; url?: string }>;
 }
 

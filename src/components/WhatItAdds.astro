@@ -1,6 +1,6 @@
 ---
 import type { Contents } from '../lib/api';
-import { whatRuns } from '../lib/format';
+import { installedHooks, whatRuns } from '../lib/format';
 
 /** What the extension brings to the assistant, kind by kind, in everyday words. */
 interface Props {
@@ -14,7 +14,19 @@ const { contents: c, scripts } = Astro.props;
 
 /** More names than this are counted, not listed: the technical information has them all. */
 const MAX_NAMES = 6;
-const kinds: Array<{ count: number; title: string; text: string; names: string[]; runs?: boolean }> = [
+const hooks = installedHooks(c);
+const leftOut = c.hooks.filter((h) => h.notInstalled);
+const workflows = c.workflows ?? [];
+interface Kind {
+  count: number;
+  title: string;
+  text: string;
+  names: string[];
+  runs?: boolean;
+  /** The extension has it, but it is not installed. */
+  missing?: boolean;
+}
+const kinds: Kind[] = [
   {
     count: c.skills.length,
     title: plural(c.skills.length, '{0} skill|{0} skills'),
@@ -40,10 +52,16 @@ const kinds: Array<{ count: number; title: string; text: string; names: string[]
     names: c.instructions,
   },
   {
-    count: c.hooks.length,
-    title: plural(c.hooks.length, '{0} automation|{0} automations'),
+    count: workflows.length,
+    title: plural(workflows.length, '{0} workflow|{0} workflows'),
+    text: t('Workflows make several agents work in turn. Only Claude Code can run them: your other assistants do without.'),
+    names: workflows,
+  },
+  {
+    count: hooks.length,
+    title: plural(hooks.length, '{0} automation|{0} automations'),
     text: t('Automations run a command by themselves at given moments, for example after each change.'),
-    names: c.hooks.map((h) => h.name),
+    names: hooks.map((h) => h.name),
     runs: true,
   },
   {
@@ -59,6 +77,15 @@ const kinds: Array<{ count: number; title: string; text: string; names: string[]
     text: t('Scripts are small programs your assistant can run during a task you give it.'),
     names: [],
   },
+  {
+    count: leftOut.length,
+    title: t('Not installed: its automations'),
+    text: leftOut.some((h) => h.notInstalled === 'some')
+      ? t('Some of its automations start a program of the extension by themselves. Agenteca does not install those: what they do will not happen.')
+      : t('They start a program of the extension by themselves. Agenteca does not install them: what they do will not happen.'),
+    names: [],
+    missing: true,
+  },
 ].filter((k) => k.count > 0);
 ---
 
@@ -69,8 +96,8 @@ const kinds: Array<{ count: number; title: string; text: string; names: string[]
     {
       kinds.map((k) => (
         <li>
-          <span class={`dot ${k.runs ? 'warning' : 'accent'}`} aria-hidden="true">
-            {k.runs ? '!' : '+'}
+          <span class={`dot ${k.missing ? 'neutral' : k.runs ? 'warning' : 'accent'}`} aria-hidden="true">
+            {k.missing ? '–' : k.runs ? '!' : '+'}
           </span>
           <div>
             <strong>{k.title}</strong>
