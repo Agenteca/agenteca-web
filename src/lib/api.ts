@@ -136,6 +136,8 @@ export interface PackagePage {
   pageSize: number;
   /** Nothing does the whole of what was searched for: these are only the closest. */
   partial?: boolean;
+  /** What was searched instead of the request, which had a typing mistake. */
+  corrected?: string;
 }
 
 export interface VersionItem {

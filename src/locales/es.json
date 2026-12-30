@@ -712,6 +712,7 @@
   "No extension does this yet. Create it: your assistant writes it with you.": "Ninguna extensión hace esto todavía. Créala: tu asistente la escribe contigo.",
   "No extension found": "No se encontró ninguna extensión",
   "No extension in the catalog comes from this account.": "Ninguna extensión del catálogo procede de esta cuenta.",
+  "No extension mentions \"{0}\": this is the closest search.": "Ninguna extensión menciona «{0}»: esta es la búsqueda más parecida.",
   "No extension of the public catalog matches “{0}”.": "Ninguna extensión del catálogo público coincide con «{0}».",
   "No extension of this space matches “{0}”.": "Ninguna extensión de este espacio coincide con «{0}».",
   "No extension was found in this repository (no apm.yml, plugin or SKILL.md).": "No se encontró ninguna extensión en este repositorio (ni apm.yml, ni plugin, ni SKILL.md).",

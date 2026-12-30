@@ -76,7 +76,7 @@ const create = `/guide?${new URLSearchParams({ with: 'assistant', task: q })}`;
 const missed = q !== '' && page === 1 && result !== undefined && (result.total === 0 || result.partial === true);
 const ask = missed && askable(q) && (await cachedProviders())?.visits === true;
 const heading = q
-  ? t('Results for "{0}"', [q])
+  ? t('Results for "{0}"', [result?.corrected ?? q])
   : tag
     ? t('Extensions tagged "{0}"', [usageLabel(tag, i18n)])
     : tool
@@ -255,6 +255,9 @@ const crossed = q || tag ? 'nofollow' : undefined;
                     ? plural(result.total, '{0} extension for this search|{0} extensions for this search')
                     : plural(result.total, '{0} extension|{0} extensions')}
               </p>
+              {result.corrected && (
+                <p>{t('No extension mentions "{0}": this is the closest search.', [q])}</p>
+              )}
             </div>
             <form class="end filters" method="get" action="/#results">
               {q && <input type="hidden" name="q" value={q} />}

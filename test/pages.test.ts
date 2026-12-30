@@ -335,6 +335,8 @@ function mockApi(): Promise<Server> {
       if (q === 'beaucoup') return send(200, { items: [PACKAGES[0]], total: 60, page, pageSize });
       if (q === 'relire un poème')
         return send(200, { items: [PACKAGES[0]], total: 1, page, pageSize, partial: true });
+      if (q === 'powerpint')
+        return send(200, { items: [PACKAGES[0]], total: 1, page, pageSize, corrected: 'powerpoint' });
       const collection = url.searchParams.get('collection');
       if (collection)
         return send(200, {
@@ -803,6 +805,13 @@ describe('page catalogue', () => {
     );
     expect(await a11y(close.dom)).toEqual([]);
 
+    // A typing mistake: what was searched instead is said, and the field keeps what was typed.
+    const typed = await page('/?q=powerpint');
+    expect(text(typed.doc.querySelector('#results-title'))).toBe('Résultats pour « powerpoint »');
+    expect(text(typed.doc.querySelector('#results .section-head'))).toContain(
+      'Aucune extension ne parle de « powerpint » : voici la recherche la plus proche.',
+    );
+    expect(typed.doc.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('powerpint');
     const paged = await page('/?q=beaucoup&page=2');
     const nav = paged.doc.querySelector('nav[aria-label="Pages de résultats"]')!;
     expect(text(nav)).toContain('Page 2 sur 3');

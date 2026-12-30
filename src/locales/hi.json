@@ -712,6 +712,7 @@
   "No extension does this yet. Create it: your assistant writes it with you.": "अभी कोई एक्सटेंशन यह नहीं करता। इसे बनाएँ: आपका असिस्टेंट इसे आपके साथ लिखता है।",
   "No extension found": "कोई एक्सटेंशन नहीं मिला",
   "No extension in the catalog comes from this account.": "कैटलॉग का कोई भी एक्सटेंशन इस खाते से नहीं है।",
+  "No extension mentions \"{0}\": this is the closest search.": "किसी एक्सटेंशन में “{0}” नहीं मिला: यह सबसे मिलती-जुलती खोज है।",
   "No extension of the public catalog matches “{0}”.": "सार्वजनिक कैटलॉग का कोई एक्सटेंशन “{0}” से मेल नहीं खाता।",
   "No extension of this space matches “{0}”.": "इस स्पेस का कोई एक्सटेंशन “{0}” से मेल नहीं खाता।",
   "No extension was found in this repository (no apm.yml, plugin or SKILL.md).": "इस रिपॉज़िटरी में कोई एक्सटेंशन नहीं मिला (न apm.yml, न प्लगइन, न SKILL.md)।",

@@ -712,6 +712,7 @@
   "No extension does this yet. Create it: your assistant writes it with you.": "还没有扩展能做到这一点。自己创建吧：助手和你一起编写。",
   "No extension found": "未找到任何扩展",
   "No extension in the catalog comes from this account.": "目录中没有来自该账号的扩展。",
+  "No extension mentions \"{0}\": this is the closest search.": "没有扩展提到“{0}”，这是最接近的搜索。",
   "No extension of the public catalog matches “{0}”.": "公共目录中没有与“{0}”匹配的扩展。",
   "No extension of this space matches “{0}”.": "此空间中没有与“{0}”匹配的扩展。",
   "No extension was found in this repository (no apm.yml, plugin or SKILL.md).": "此仓库中没有找到扩展（没有 apm.yml、插件或 SKILL.md）。",
