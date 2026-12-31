@@ -596,6 +596,20 @@ describe('when anyone can create a private space', () => {
     expect(await a11y(dom)).toEqual([]);
   });
 
+  it('the link to this page shows a picture of its own, in each language', async () => {
+    const picture = (d: Document) => d.querySelector('meta[property="og:image"]')!.getAttribute('content');
+    expect(picture((await page('/spaces')).doc)).toBe(`${base}/preview/en/spaces.jpg`);
+    // What someone sees once signed in is never on a picture.
+    expect(picture((await page('/spaces', 'hugo')).doc)).toBe(`${base}/preview/en/site.jpg`);
+    const seen = new Set<string>();
+    for (const locale of ['en', 'fr', 'es', 'zh', 'hi']) {
+      const res = await fetch(`${base}/preview/${locale}/spaces.jpg`);
+      expect([res.status, res.headers.get('content-type')], locale).toEqual([200, 'image/jpeg']);
+      seen.add(Buffer.from(await res.arrayBuffer()).toString('base64'));
+    }
+    expect(seen.size).toBe(5);
+  });
+
   it('the terms of use say who answers for a space and for the data of its people', async () => {
     const { doc, dom } = await page('/terms');
     const section = doc.querySelector('section[aria-labelledby=spaces]')!;
