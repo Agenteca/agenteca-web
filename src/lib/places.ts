@@ -56,7 +56,7 @@ export const PLACES: Record<Tool, { project: Places; user: Places }> = {
       command: '.github/prompts/my-command.prompt.md',
       rule: '.github/instructions/my-rule.instructions.md',
       hooks: '.github/hooks/my-hook.json',
-      mcp: '.github/mcp.json',
+      mcp: '.mcp.json',
     },
     user: {
       skill: '~/.agents/skills/my-skill/SKILL.md',
