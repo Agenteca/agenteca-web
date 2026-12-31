@@ -12,8 +12,8 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 AGENTECA_API_URL=http://server:80
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json ./
+COPY package.json health.mjs ./
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/favicon.svg').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=15s --start-period=10s CMD node health.mjs "http://127.0.0.1:${PORT}/favicon.svg" dist/server/entry.mjs
 CMD ["node", "dist/server/entry.mjs"]

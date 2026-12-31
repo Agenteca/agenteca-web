@@ -66,6 +66,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- A site that no longer answers, without having stopped, is stopped by the health check of its image after two to three minutes, and Docker starts it again (with `init: true` and a restart policy, as in the deployment of agenteca-server).
 - Sorting the home page, by most installed for example, lists every extension: those shown above, as good to start with, were left out, sometimes the first of the list.
 - « Open in the app »: when the app is missing, Chromium-based browsers on Linux also get the message that says so. Their question (« Open xdg-open? ») was taken for the app. The message also explains that the AppImage does not open from these links.
 - An extension that no tool can install anything from no longer offers to install it: its page sends to the author's page, and it cannot join a selection from the catalog.
