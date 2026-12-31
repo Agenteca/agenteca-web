@@ -2029,7 +2029,7 @@ describe('the page at the address of the MCP server', () => {
       'claude mcp add --transport http agenteca https://agenteca.org/mcp',
       'codex mcp add agenteca --url https://agenteca.org/mcp',
       '{ "mcpServers": { "agenteca": { "url": "https://agenteca.org/mcp" } } }',
-      '{ "mcpServers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp", "tools": ["*"] } } }',
+      '{ "mcpServers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp" } } }',
       'claude mcp add agenteca -- npx -y @agenteca/mcp',
       'codex mcp add agenteca -- npx -y @agenteca/mcp',
       'npx -y @agenteca/mcp',
