@@ -16,6 +16,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- Who downloads the app from the window Install finds the extension on the page of the download, with the button that opens it in the app: they no longer have to find its page again.
+- On a phone, the button Install comes right under what the extension does, on the first screen for most of them, instead of under all the facts.
 - The page of an extension has one main heading: those of the README come one level below, for search engines and screen readers, with the space they had lost above and below.
 - Under the search field of the home page, four everyday tasks (review a contract, make a presentation…) open the extension that does them: on a phone, the first extension was two screens lower.
 - The page of a profession says, under each box, one thing to ask the assistant once the extension is installed, in the language of the reader.

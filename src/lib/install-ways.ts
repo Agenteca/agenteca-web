@@ -345,7 +345,10 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
               text: t('For Windows and Linux. Nothing to type, and Node.js is not needed.'),
               links: [
                 {
-                  href: space?.server ? `${SITE}/download` : '/download',
+                  // The page of the download keeps the extension, to open it from there.
+                  href: space?.server
+                    ? `${SITE}/download`
+                    : `/download${target.appLink && !space ? `?then=${encodeURIComponent(name)}` : ''}`,
                   label: t('Download the app'),
                   primary: true,
                   action: 'download-app',

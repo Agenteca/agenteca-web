@@ -20,7 +20,7 @@ const { part, id } = Astro.props;
       <a
         class={link.action === 'way' ? 'way-link' : `button small${link.primary ? '' : ' secondary'}`}
         href={link.href}
-        rel={link.href.startsWith('https:') && !link.action ? 'noopener noreferrer' : undefined}
+        rel={link.href.startsWith('https:') && !link.action ? 'noopener noreferrer' : link.action === 'download-app' ? 'nofollow' : undefined}
         data-app-open={link.action === 'open-app' ? '' : undefined}
         data-app-download={link.action === 'download-app' ? '' : undefined}
         data-way-link={link.action === 'way' ? link.href.replace('#install-', '') : undefined}

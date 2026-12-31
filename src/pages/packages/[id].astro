@@ -361,7 +361,7 @@ const ways =
                 <li aria-current="page">{displayName(pkg)}</li>
               </ol>
             </nav>
-            <div>
+            <div class="lede">
               <div class="title-row">
                 <PackageIcon name={pkg.name} size="large" />
                 <div>
@@ -398,6 +398,65 @@ const ways =
                   <p>{pkg.originalDescription}</p>
                 </details>
               )}
+            </div>
+
+            {detail && pkg.tools.length === 0 && (
+              <section class="panel install install-none" aria-labelledby="install-title">
+                <h2 id="install-title">{t('Not installable yet')}</h2>
+                <p class="install-fine">{t('Agenteca cannot install what this extension contains in any tool. Its author explains on their page how to use it.')}</p>
+                {repositoryUrl && (
+                  <a class="button secondary" href={repositoryUrl} rel="noopener noreferrer">
+                    {t('See the author’s page')}
+                  </a>
+                )}
+              </section>
+            )}
+            {detail && pkg.tools.length > 0 && limits.length > 0 && (
+              <section class="panel install install-none" aria-labelledby="install-title">
+                <h2 id="install-title">{t('Not accepted in your space')}</h2>
+                <p class="install-fine">
+                  {limits[0]!.rule === 'nothing'
+                    ? t('In “{0}”, nothing is installed from the public catalog. Ask an administrator of this space.', [limits[0]!.space.name])
+                    : t('“{0}” chose the extensions that its people can install, and this one is not among them. Ask an administrator of this space to accept it.', [limits[0]!.space.name])}
+                </p>
+                <a class="button secondary" href={`/spaces/${limits[0]!.space.slug}/public-catalog`}>
+                  {limits[0]!.rule === 'nothing' ? t('See the space') : t('See what is accepted')}
+                </a>
+              </section>
+            )}
+            {detail && pkg.tools.length > 0 && limits.length === 0 && !pkg.repositoryChanged && (
+              <section class="panel install" aria-labelledby="install-title">
+                <h2 id="install-title" class={isLatest ? 'visually-hidden' : undefined}>
+                  {isLatest ? t('Install') : t('Install version {0}', [detail.version])}
+                </h2>
+                <a class="button large" href="#install" data-install-open>
+                  {t('Install')}
+                </a>
+                <p class="install-fine">{t('Free. Nothing is installed without your agreement.')}</p>
+                {isLatest && appLink && (
+                  <div class="install-row app-row" data-app-zone>
+                    <span>{t('Already have the app?')}</span>
+                    <a href={appLink} data-app-open>
+                      {t('Open in the app')}
+                    </a>
+                    <p class="app-missing" data-app-missing hidden role="status">
+                      {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}{' '}
+                      <a href="/download">{t('Download the app')}</a>{' '}
+                      <span data-app-linux hidden>
+                        {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
+                      </span>
+                    </p>
+                  </div>
+                )}
+                {pkg.status === 'published' && (
+                  <div class="install-row select-row">
+                    <SelectButton id={pkg.id} name={displayName(pkg)} />
+                  </div>
+                )}
+              </section>
+            )}
+
+            <div class="glance">
               <ul class="trust" aria-label={t('At a glance')}>
                 {detail && (
                   <li>
@@ -464,62 +523,6 @@ const ways =
                 {share && <ShareMenu {...share} />}
               </div>
             </div>
-
-            {detail && pkg.tools.length === 0 && (
-              <section class="panel install install-none" aria-labelledby="install-title">
-                <h2 id="install-title">{t('Not installable yet')}</h2>
-                <p class="install-fine">{t('Agenteca cannot install what this extension contains in any tool. Its author explains on their page how to use it.')}</p>
-                {repositoryUrl && (
-                  <a class="button secondary" href={repositoryUrl} rel="noopener noreferrer">
-                    {t('See the author’s page')}
-                  </a>
-                )}
-              </section>
-            )}
-            {detail && pkg.tools.length > 0 && limits.length > 0 && (
-              <section class="panel install install-none" aria-labelledby="install-title">
-                <h2 id="install-title">{t('Not accepted in your space')}</h2>
-                <p class="install-fine">
-                  {limits[0]!.rule === 'nothing'
-                    ? t('In “{0}”, nothing is installed from the public catalog. Ask an administrator of this space.', [limits[0]!.space.name])
-                    : t('“{0}” chose the extensions that its people can install, and this one is not among them. Ask an administrator of this space to accept it.', [limits[0]!.space.name])}
-                </p>
-                <a class="button secondary" href={`/spaces/${limits[0]!.space.slug}/public-catalog`}>
-                  {limits[0]!.rule === 'nothing' ? t('See the space') : t('See what is accepted')}
-                </a>
-              </section>
-            )}
-            {detail && pkg.tools.length > 0 && limits.length === 0 && !pkg.repositoryChanged && (
-              <section class="panel install" aria-labelledby="install-title">
-                <h2 id="install-title" class={isLatest ? 'visually-hidden' : undefined}>
-                  {isLatest ? t('Install') : t('Install version {0}', [detail.version])}
-                </h2>
-                <a class="button large" href="#install" data-install-open>
-                  {t('Install')}
-                </a>
-                <p class="install-fine">{t('Free. Nothing is installed without your agreement.')}</p>
-                {isLatest && appLink && (
-                  <div class="install-row app-row" data-app-zone>
-                    <span>{t('Already have the app?')}</span>
-                    <a href={appLink} data-app-open>
-                      {t('Open in the app')}
-                    </a>
-                    <p class="app-missing" data-app-missing hidden role="status">
-                      {t('Nothing opened? The app is not installed yet, or is older than version 0.4.2: download it.')}{' '}
-                      <a href="/download">{t('Download the app')}</a>{' '}
-                      <span data-app-linux hidden>
-                        {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
-                      </span>
-                    </p>
-                  </div>
-                )}
-                {pkg.status === 'published' && (
-                  <div class="install-row select-row">
-                    <SelectButton id={pkg.id} name={displayName(pkg)} />
-                  </div>
-                )}
-              </section>
-            )}
           </div>
         </section>
 

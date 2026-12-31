@@ -1,9 +1,12 @@
 ---
+import OpenWaiting from '../components/OpenWaiting.astro';
 import Base from '../layouts/Base.astro';
-import { formatDate, formatSize } from '../lib/format';
+import { api } from '../lib/api';
+import { displayName, formatDate, formatSize } from '../lib/format';
 import { platformOf } from '../lib/platform';
 import { CLAUDE_CONNECTOR, MCP_URL } from '../lib/install-ways';
 import { APP_RELEASES, latestRelease } from '../lib/release';
+import { appLink } from '../lib/selection';
 
 const { t, locale } = Astro.locals.i18n;
 // The names of the packages have no version, so these links always give the latest release
@@ -20,7 +23,16 @@ const APPIMAGE = 'Agenteca-x86_64.AppImage';
 
 const platform = platformOf(Astro.request.headers.get('user-agent'));
 Astro.response.headers.append('vary', 'User-Agent');
-const release = await latestRelease();
+/** `?then=pdf`: the extension they were installing. Without it they would have to find its page again. */
+const then = Astro.url.searchParams.get('then') ?? '';
+const [release, wanted] = await Promise.all([
+  latestRelease(),
+  platform !== 'phone' && platform !== 'mac' && /^[\w.-]{1,100}$/.test(then)
+    ? api.packageNamed(then, undefined, locale).catch(() => undefined)
+    : undefined,
+]);
+const wantedLink = wanted && wanted.tools.length > 0 ? appLink([wanted]) : undefined;
+const waiting = wanted && wantedLink ? { name: displayName(wanted), href: wantedLink } : undefined;
 const size = (file: string) => (release?.sizes[file] ? formatSize(release.sizes[file], locale) : undefined);
 /** "Version 0.4.2 · 116 MB · Windows 10 or 11, 64-bit": what is known of it. */
 const facts = (file: string, system: string) =>
@@ -97,6 +109,7 @@ const onMac = [
               </a>
             </div>
             <p class="get-facts">{facts(DEB, t('64-bit'))}</p>
+            {waiting && <OpenWaiting {...waiting} />}
           </div>
         ) : (
           <div class="get-app">
@@ -115,6 +128,7 @@ const onMac = [
             <p class="get-facts">
               <a href="#systems">{platform === 'windows' ? t('Other systems') : 'Linux, Mac'}</a>
             </p>
+            {waiting && <OpenWaiting {...waiting} />}
           </div>
         )
       }
@@ -258,6 +272,7 @@ const onMac = [
                   </div>
                 </>
               )}
+              {'file' in s && waiting && <OpenWaiting {...waiting} />}
               {'file' in s && (
                 <a class:list={['button', { secondary: !first.includes(s.id) }]} href={latest(s.file)} download>
                   {t('Download')} <span class="file">{s.file}</span>
@@ -405,6 +420,8 @@ const onMac = [
 </Base>
 
 <script>
+  import { setUpAppLinks } from '../scripts/install';
+
   // Copy buttons of the commands.
   const status = document.querySelector<HTMLElement>('[data-copy-status]');
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
@@ -442,6 +459,8 @@ const onMac = [
       }
     });
   }
+
+  setUpAppLinks();
 
   // The download starts, and the page goes to what comes next.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1296,12 +1296,24 @@ select,
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 40px;
+  grid-template-rows: auto auto 1fr;
+  gap: 0 40px;
   padding-top: 22px;
   padding-bottom: 32px;
 }
 .package-hero .wrap > nav {
   grid-column: 1 / -1;
+  margin-bottom: 40px;
+}
+/* The card "Install" beside the presentation; on one column, between what it does and the facts. */
+.package-hero .lede,
+.package-hero .glance {
+  grid-column: 1;
+  min-width: 0;
+}
+.package-hero .install {
+  grid-column: 2;
+  grid-row: 2 / span 2;
 }
 .package-hero .crumbs {
   margin: 0;
@@ -3037,6 +3049,13 @@ a.plain-link:hover {
   .two-columns {
     grid-template-columns: minmax(0, 1fr);
   }
+  .package-hero .wrap > nav {
+    margin-bottom: 26px;
+  }
+  .package-hero .install {
+    grid-area: auto;
+    margin: 20px 0 6px;
+  }
   .files,
   .tech .files {
     grid-template-columns: minmax(0, 1fr);
@@ -3104,6 +3123,9 @@ a.plain-link:hover {
   }
   .title-row h1 {
     font-size: 1.6rem;
+  }
+  .package-hero .description {
+    font-size: 1.05rem;
   }
   /* On its own line, under the title. */
   .popular .share-menu {
@@ -3722,6 +3744,21 @@ a.who:hover {
 }
 .get-facts + .get-facts {
   margin-top: 4px;
+}
+.open-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 16px 0 0;
+}
+.system .open-waiting {
+  margin: 0;
+}
+.open-waiting a {
+  font-weight: 650;
+}
+.open-waiting .app-missing {
+  flex-basis: 100%;
 }
 /* The pictures of the app are always light, like a photo of its window. */
 .app-window {

@@ -2195,6 +2195,46 @@ describe('download page', () => {
   const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1.15';
   const PHONE = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/145.0.0.0 Mobile Safari/537.36';
 
+  it('keeps the extension that was being installed, to open it in the app from here', async () => {
+    const opens = async (path: string, userAgent: string) =>
+      [...(await page(path, 'fr', { userAgent })).doc.querySelectorAll('.open-waiting a')].map((a) => [
+        a.closest('.system')?.id ?? 'top',
+        text(a),
+        a.getAttribute('href'),
+      ]);
+    const link = [
+      'Ouvrir « Relire du code avant de le partager » dans l’application',
+      'agenteca://open?package=code-review%40agenteca',
+    ];
+    expect(await opens('/download?then=code-review', WINDOWS)).toEqual([
+      ['top', ...link],
+      ['windows', ...link],
+      ['ubuntu', ...link],
+      ['linux', ...link],
+    ]);
+    expect(await opens('/download?then=code-review', LINUX)).toHaveLength(4);
+    // The app does not exist there, or nothing was being installed, or it is unknown: the page as usual.
+    for (const [path, agent] of [
+      ['/download?then=code-review', MAC],
+      ['/download?then=code-review', PHONE],
+      ['/download', WINDOWS],
+      ['/download?then=no-such-extension', WINDOWS],
+      ['/download?then=%22%3E%3Cb%3E', WINDOWS],
+    ] as const)
+      expect(await opens(path, agent), path).toEqual([]);
+    const { doc, dom } = await page('/download?then=code-review', 'fr', { userAgent: WINDOWS });
+    expect(doc.querySelector('link[rel=canonical]')!.getAttribute('href')).toMatch(/\/download(\?lang=fr)?$/);
+    expect(await a11y(dom)).toEqual([]);
+    // The window "Install" leads there.
+    const from = (await page('/packages/code-review')).doc.querySelector(
+      '[data-panel=app] [data-app-download]',
+    )!;
+    expect([from.getAttribute('href'), from.getAttribute('rel')]).toEqual([
+      '/download?then=code-review',
+      'nofollow',
+    ]);
+  });
+
   it('puts the package of the visitor first, with its version and size', async () => {
     const { doc, headers, dom } = await page('/download', 'fr', { userAgent: WINDOWS });
     const main = doc.querySelector('.get-app .button')!;

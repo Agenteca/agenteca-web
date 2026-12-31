@@ -1,0 +1,20 @@
+---
+/** The extension someone was installing when they went to download the app: its button, once the app is there. */
+interface Props {
+  name: string;
+  href: string;
+}
+const { t } = Astro.locals.i18n;
+const { name, href } = Astro.props;
+---
+
+<div class="open-waiting" data-app-zone>
+  <span>{t('Once the app is installed:')}</span>
+  <a href={href} data-app-open>{t('Open “{0}” in the app', [name])}</a>
+  <p class="app-missing" data-app-missing hidden role="status">
+    {t('Nothing opened? Finish the installation of the app, then try again.')}{' '}
+    <span data-app-linux hidden>
+      {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
+    </span>
+  </p>
+</div>
