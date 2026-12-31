@@ -67,6 +67,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 ### Fixed
 
 - Someone who makes the text of the browser bigger gets the layout that has room for it: the bar at the top went out of the screen.
+- The bar at the top also stays in the screen for someone who widens the spaces of the text: it takes a second line. On a narrow window, « Sign in » shows its picture alone, and the menu replaces the links a little earlier.
 - The coloured end of the big titles, the grey text of the search fields and the links of the top bar are easier to read, in both themes.
 - The menus of the top bar close on Escape, which gives the focus back to their button, and on a click elsewhere.
 - Sentences that said more than the truth: the app “has no telemetry” though it counts installs, `ahub` “refuses” a content changed later (it keeps yours until you accept an update), and the text of the files of a private space is “erased” though the security check keeps the short passages it points out. The privacy page also says where the backups are copied.

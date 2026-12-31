@@ -364,10 +364,13 @@ textarea {
 .bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   min-height: 68px;
-  /* One line: what does not fit is hidden below (search field, then labels), never pushed to a second row. */
-  flex-wrap: nowrap;
+  /*
+   * One line: what does not fit is hidden below (search field, then labels). A second line is the last
+   * resort, for someone who widens the spaces of the text: nothing goes out of the screen.
+   */
+  flex-wrap: wrap;
 }
 .logo,
 .site-nav {
@@ -479,7 +482,8 @@ textarea {
   background: var(--surface-2);
 }
 .bar-end {
-  margin-left: auto;
+  flex: 1 1 0;
+  justify-content: flex-end;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -2965,14 +2969,20 @@ a.plain-link:hover {
     padding: 7px 9px;
   }
 }
-@media (max-width: 61.25em) {
-  .site-nav,
-  .mini-search {
+@media (max-width: 63.25em) {
+  .site-nav {
     display: none;
   }
   .nav-menu {
     display: block;
   }
+}
+@media (max-width: 42em) {
+  .gh-label {
+    display: none;
+  }
+}
+@media (max-width: 61.25em) {
   .footer-top {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -3092,9 +3102,6 @@ a.plain-link:hover {
     grid-column: 1 / -1;
     justify-content: flex-start;
   }
-  .gh-label {
-    display: none;
-  }
   /* On its own line: the two sides are the first thing to choose. */
   .bar:has(.views) {
     flex-wrap: wrap;
@@ -3111,6 +3118,7 @@ a.plain-link:hover {
   .views {
     order: 1;
     flex: 1 0 100%;
+    flex-wrap: wrap;
   }
   .footer-top {
     grid-template-columns: repeat(2, minmax(0, 1fr));
