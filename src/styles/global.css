@@ -264,8 +264,8 @@ textarea {
   position: absolute;
   left: 8px;
   top: 0;
-  /* Above the page, whatever the size of the text. */
-  transform: translateY(-100%);
+  /* Above the page, whatever the size of the text; the margin keeps its edge from showing as a thin line. */
+  transform: translateY(calc(-100% - 8px));
   background: var(--accent);
   color: var(--accent-contrast);
   padding: 8px 12px;
