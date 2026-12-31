@@ -16,6 +16,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- On a Mac, where the app does not exist, the window Install and the page of a selection no longer lead to it: they propose VS Code, whose extension needs no Node.js either.
 - Who downloads the app from the window Install finds the extension on the page of the download, with the button that opens it in the app: they no longer have to find its page again.
 - On a phone, the button Install comes right under what the extension does, on the first screen for most of them, instead of under all the facts.
 - The page of an extension has one main heading: those of the README come one level below, for search engines and screen readers, with the space they had lost above and below.

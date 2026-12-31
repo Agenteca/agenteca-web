@@ -2195,6 +2195,26 @@ describe('download page', () => {
   const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1.15';
   const PHONE = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/145.0.0.0 Mobile Safari/537.36';
 
+  it('never leads to the app on a Mac, where it does not exist', async () => {
+    for (const path of ['/packages/code-review', '/selection?p=1', '/selection?p=1&pack=writing']) {
+      const mac = await page(path, 'fr', { userAgent: MAC });
+      expect(mac.status, path).toBe(200);
+      const app =
+        '[data-app-download], [data-app-open], [data-way=app], option[value=app], a[href="#install-app"]';
+      expect([...mac.doc.querySelectorAll(app)].map(text), path).toEqual([]);
+      expect(mac.headers.get('vary'), path).toContain('User-Agent');
+      expect(await a11y(mac.dom), path).toEqual([]);
+      const windows = await page(path, 'fr', { userAgent: WINDOWS });
+      expect(windows.doc.querySelectorAll(app).length, path).toBeGreaterThan(1);
+    }
+    const { doc } = await page('/packages/code-review', 'fr', { userAgent: MAC });
+    expect(text(doc.querySelector('[data-panel=terminal]'))).toContain('Pas de Node.js ? Prenez VS Code');
+    expect([...doc.querySelectorAll('[data-panel=claude] .soon-ways a')].map(text)).toEqual([
+      'Avec VS Code',
+      'Avec le serveur MCP',
+    ]);
+  });
+
   it('keeps the extension that was being installed, to open it in the app from here', async () => {
     const opens = async (path: string, userAgent: string) =>
       [...(await page(path, 'fr', { userAgent })).doc.querySelectorAll('.open-waiting a')].map((a) => [

@@ -54,6 +54,7 @@ import {
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
 import { installWays } from '../../lib/install-ways';
+import { platformOf } from '../../lib/platform';
 import { appLink as appLinkOf } from '../../lib/selection';
 import { catalogLimits } from '../../lib/spaces';
 import { publicApiUrl, signInHref, siteUrl } from '../../lib/session';
@@ -301,6 +302,8 @@ const vscodeLink = pkg ? `vscode://agenteca.agenteca/open?${new URLSearchParams(
 const appLink = pkg ? appLinkOf([pkg]) : undefined;
 /** The spaces of the visitor whose choice does not allow it. */
 const limits = pkg ? await catalogLimits(token, [pkg.id], locale) : [];
+const platform = platformOf(Astro.request.headers.get('user-agent'));
+Astro.response.headers.append('vary', 'User-Agent');
 const ways =
   pkg && detail && pkg.tools.length > 0 && limits.length === 0
     ? installWays(
@@ -310,6 +313,7 @@ const ways =
           vscodeLink,
         },
         i18n,
+        platform,
       )
     : [];
 ---
@@ -433,7 +437,7 @@ const ways =
                   {t('Install')}
                 </a>
                 <p class="install-fine">{t('Free. Nothing is installed without your agreement.')}</p>
-                {isLatest && appLink && (
+                {isLatest && appLink && platform !== 'mac' && (
                   <div class="install-row app-row" data-app-zone>
                     <span>{t('Already have the app?')}</span>
                     <a href={appLink} data-app-open>

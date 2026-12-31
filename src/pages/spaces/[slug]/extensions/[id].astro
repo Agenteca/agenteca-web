@@ -10,6 +10,7 @@ import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
 import { formatDate, formatSize, installedHooks, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
 import { installWays } from '../../../../lib/install-ways';
+import { platformOf } from '../../../../lib/platform';
 import { siteUrl } from '../../../../lib/session';
 import { audienceIn, choiceOf, openSpace, spaceRefusal } from '../../../../lib/spaces';
 
@@ -64,6 +65,7 @@ const ways =
           space: { search: e.name, server, work: Boolean(Astro.locals.user?.work) },
         },
         i18n,
+        platformOf(Astro.request.headers.get('user-agent')),
       )
     : [];
 const everyTool = TOOLS.every((tool) => e.tools.includes(tool));

@@ -1,6 +1,7 @@
 import { TOOLS, type Tool } from './api.js';
 import { TOOL_LABELS } from './format.js';
 import type { I18n } from './i18n.js';
+import type { Platform } from './platform.js';
 
 /**
  * The ways to install one extension, as numbered steps: one way for each assistant it works with,
@@ -83,7 +84,13 @@ const repo = (name: string) => `https://github.com/Agenteca/agenteca-${name}`;
 const FIRST: readonly Tool[] = ['claude', 'codex', 'copilot', 'cursor', 'gemini', 'opencode'];
 export const WAYS_SHOWN = FIRST.length;
 
-export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): InstallWay[] {
+/** The app does not exist for the Mac: there, the extension of VS Code takes its place, which needs no Node.js either. */
+export function installWays(
+  target: InstallTarget,
+  { t }: Pick<I18n, 't'>,
+  platform: Platform = 'other',
+): InstallWay[] {
+  const mac = platform === 'mac';
   const { name, ref, space } = target;
   const search = space?.search ?? name;
   const spec = ref ? `${target.repository}#${ref}` : name;
@@ -96,7 +103,15 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
   });
   const needs = (): InstallPart => ({
     text: t('It needs Node.js 22 or later, and Git.'),
-    ...(ref ? {} : { links: [{ href: '#install-app', label: t('No Node.js? Use the app'), action: 'way' }] }),
+    ...(ref
+      ? {}
+      : {
+          links: [
+            mac
+              ? { href: '#install-editor', label: t('No Node.js? Use VS Code'), action: 'way' }
+              : { href: '#install-app', label: t('No Node.js? Use the app'), action: 'way' },
+          ],
+        }),
   });
   const approve = (label: string): InstallStep => ({
     title: t('Give your agreement'),
@@ -315,7 +330,9 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
 
   /** What to do until then: the app writes for these assistants too, and the MCP server works in them. */
   const instead: InstallLink[] = [
-    { href: '#install-app', label: t('With the Agenteca app'), action: 'way' },
+    mac
+      ? { href: '#install-editor', label: t('With VS Code'), action: 'way' }
+      : { href: '#install-app', label: t('With the Agenteca app'), action: 'way' },
     { href: '#install-mcp', label: t('With the MCP server'), action: 'way' },
   ];
 
@@ -331,7 +348,7 @@ export function installWays(target: InstallTarget, { t }: Pick<I18n, 't'>): Inst
       ...(AWAITING.has(tool) && !ref ? { soon: instead } : {}),
     }));
 
-  if (!ref)
+  if (!ref && !mac)
     ways.push({
       id: 'app',
       name: t('The Agenteca app'),

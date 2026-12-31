@@ -85,6 +85,8 @@ const forWhat = (p: PackageItem): string | null | undefined =>
 /** A pack leaves out the online services some extensions bring: the software is ticked apart. */
 const contentsOf = (p: PackageItem): PackageItem['contents'] =>
   pack && p.choice?.connections === false ? { ...p.contents, mcpServers: 0 } : p.contents;
+// What it proposes depends on the computer: there is no app for the Mac.
+Astro.response.headers.append('vary', 'User-Agent');
 ---
 
 <Base title={heading} description={names ? t('To install in one go: {0}', [names]) : undefined} preview={pack && `collections/${pack.slug}`} current="explore">

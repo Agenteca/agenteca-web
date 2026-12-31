@@ -1,5 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
+import { platformOf } from '../lib/platform';
 import { appLink, installAllCommand, packCommand, packEditorLink, type PickedPack } from '../lib/selection';
 import { siteUrl } from '../lib/session';
 import CommandLine from './CommandLine.astro';
@@ -14,45 +15,51 @@ interface Props {
 const { t } = Astro.locals.i18n;
 const { packages, pack } = Astro.props;
 const link = appLink(packages, pack?.slug);
+/** The app does not exist for the Mac. */
+const mac = platformOf(Astro.request.headers.get('user-agent')) === 'mac';
 const command = pack ? packCommand(pack) : installAllCommand(packages);
 const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.search}`;
 ---
 
 <PhoneNote title={pack?.title ?? t('Your selection')} pageUrl={pageUrl} />
-<div class="install-app">
-  <p class="hint app-intro">
-    {t('With the Agenteca app, on Windows and Linux: keep what you want, say yes once, and it is done.')}
-  </p>
-  <div class="app-actions" data-app-actions>
-    <a class="button" href="/download" data-app-download>{t('Download the app')}</a>
-    {
-      link && (
-        <a class="button secondary" href={link} data-app-open>
-          {packages.length === 1 ? t('Open in the app') : t('Open them all in the app')}
-        </a>
-      )
-    }
-  </div>
-  {
-    link && (
-      <>
-        <p class="hint app-missing" data-app-missing hidden role="status">
-          {t('Nothing opened? The app is not installed yet, or is older than version 0.5.0: download it.')}{' '}
-          <span data-app-linux hidden>
-            {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
-          </span>
-        </p>
-        <p class="hint app-then" data-app-then>
-          {t('Once the app is installed, come back here to open them in it.')}
-        </p>
-      </>
-    )
-  }
-</div>
+{
+  !mac && (
+    <div class="install-app">
+      <p class="hint app-intro">
+        {t('With the Agenteca app, on Windows and Linux: keep what you want, say yes once, and it is done.')}
+      </p>
+      <div class="app-actions" data-app-actions>
+        <a class="button" href="/download" data-app-download>{t('Download the app')}</a>
+        {
+          link && (
+            <a class="button secondary" href={link} data-app-open>
+              {packages.length === 1 ? t('Open in the app') : t('Open them all in the app')}
+            </a>
+          )
+        }
+      </div>
+      {
+        link && (
+          <>
+            <p class="hint app-missing" data-app-missing hidden role="status">
+              {t('Nothing opened? The app is not installed yet, or is older than version 0.5.0: download it.')}{' '}
+              <span data-app-linux hidden>
+                {t('On Linux, this link opens the app installed with the .deb package, or the AppImage (0.8.0 and later) once it is in your applications: it offers it when it starts.')}
+              </span>
+            </p>
+            <p class="hint app-then" data-app-then>
+              {t('Once the app is installed, come back here to open them in it.')}
+            </p>
+          </>
+        )
+      }
+    </div>
+  )
+}
 {
   pack && (
     <div class="install-terminal install-editor">
-      <h3>{t('Or in VS Code')}</h3>
+      <h3>{mac ? t('In VS Code') : t('Or in VS Code')}</h3>
       <p class="hint">
         <Fragment
           set:html={t('The {0} has a Packs tab, with this one in it.', [
@@ -67,7 +74,7 @@ const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.searc
   )
 }
 <div class="install-terminal">
-  <h3>{t('Or in a terminal')}</h3>
+  <h3>{mac && !pack ? t('In a terminal') : t('Or in a terminal')}</h3>
   <CommandLine id="cmd-all" command={command} />
   <p class="hint">
     <Fragment
