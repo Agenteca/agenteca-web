@@ -6,6 +6,7 @@ import {
   type CollectionFamily,
   type ContentCounts,
   type Finding,
+  type PackageItem,
   type PackageStatus,
   type Rating,
   type Report,
@@ -546,3 +547,10 @@ export const whatRuns = (
   ).length;
   return { programs: installedHooks(c).length + local, services: c.mcpServers.length - local };
 };
+
+/**
+ * The page of an extension: `/packages/pdf`. The number stays for another catalog than the public one, where
+ * the same name may exist, and for a name that would not read as one in an address.
+ */
+export const packagePath = (pkg: Pick<PackageItem, 'id' | 'name' | 'catalog'>): string =>
+  `/packages/${pkg.catalog === 'default' && /^(?=.*[a-z])[a-z0-9][a-z0-9._-]{0,99}$/.test(pkg.name) ? pkg.name : pkg.id}`;

@@ -1,6 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
-import { authorship, displayName, iconGradient } from '../lib/format';
+import { authorship, displayName, iconGradient, packagePath } from '../lib/format';
 import GitHubStars from './GitHubStars.astro';
 import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
@@ -22,7 +22,7 @@ const { author } = authorship(pkg);
     {pkg.tools.length > 0 && <SelectButton id={pkg.id} name={displayName(pkg)} compact />}
   </div>
   <div class="body">
-    <h3><a href={`/packages/${pkg.id}`}>{displayName(pkg)}</a></h3>
+    <h3><a href={packagePath(pkg)}>{displayName(pkg)}</a></h3>
     {
       (pkg.title || author) && (
         <span class="by">

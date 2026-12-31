@@ -214,10 +214,12 @@ function mockApi(): Promise<Server> {
     }
     if (p === '/api/v1/collections')
       return send(200, { items: [{ slug: 'office', title: 'Office', description: '', texts: {} }] });
-    const pkg = PUBLIC.find((x) => p.startsWith(`/api/v1/packages/${x.id}`));
+    const pkg = PUBLIC.find(
+      (x) => p.startsWith(`/api/v1/packages/${x.id}`) || p === `/api/v1/catalogs/default/packages/${x.name}`,
+    );
     if (pkg) {
       const version = { version: 'main', ref: 'main', commit: 'a'.repeat(40), indexedAt: pkg.updatedAt };
-      const rest = p.replace(`/api/v1/packages/${pkg.id}`, '');
+      const rest = p.replace(/^\/api\/v1\/(catalogs\/default\/packages\/[^/]+|packages\/\d+)/, '');
       if (rest === '') return send(200, pkg);
       if (rest === '/versions') return send(200, { items: [{ ...version, scan: 'clean' }] });
       if (rest === '/versions/main')
@@ -661,14 +663,14 @@ describe('installing', () => {
   it('from the public catalog follows the choice of the space', async () => {
     rule = 'accepted';
     accepted = [40];
-    expect(install((await page('/packages/40', 'hugo')).doc)).not.toBeNull();
-    const refused = await page('/packages/41', 'hugo');
+    expect(install((await page('/packages/pdf', 'hugo')).doc)).not.toBeNull();
+    const refused = await page('/packages/docx', 'hugo');
     expect(install(refused.doc)).toBeNull();
     expect(text(refused.doc.body)).not.toContain('ahub add');
     expect(text(refused.doc.querySelector('.install-none'))).toContain('“Acme” chose the extensions');
     // The others are not concerned: visitors, people of no space, administrators.
     for (const who of [undefined, 'stranger', 'nadia'])
-      expect(install((await page('/packages/41', who)).doc), who).not.toBeNull();
+      expect(install((await page('/packages/docx', who)).doc), who).not.toBeNull();
     // Several at once: those that are not accepted have to be taken off first.
     const several = await page('/selection?p=40-41', 'hugo');
     expect(text(several.doc.body)).not.toContain('ahub add');
@@ -679,7 +681,7 @@ describe('installing', () => {
     expect(text((await page('/selection?p=40', 'hugo')).doc.body)).toContain('ahub add public/pdf');
     expect(text((await page('/selection?p=40-41')).doc.body)).toContain('ahub add public/pdf public/docx');
     rule = 'nothing';
-    const none = await page('/packages/40', 'hugo');
+    const none = await page('/packages/pdf', 'hugo');
     expect(install(none.doc)).toBeNull();
     expect(text(none.doc.querySelector('.install-none'))).toContain('nothing is installed');
   });

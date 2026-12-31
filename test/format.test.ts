@@ -5,6 +5,7 @@ import {
   contrastRatio,
   formatDate,
   formatSize,
+  packagePath,
   pageSummary,
   pageTitle,
   parsePage,
@@ -184,5 +185,23 @@ describe('the text under the title in a search result', () => {
       'Reads PDFs. For Claude Code.',
     );
     expect(pageSummary({ description: null, tools: [] }, en)).toBeUndefined();
+  });
+});
+
+describe('the address of an extension', () => {
+  it('has its name in the public catalog, and its number wherever a name could mislead', () => {
+    const at = (name: string, catalog = 'default') => packagePath({ id: 7, name, catalog });
+    expect(at('pdf')).toBe('/packages/pdf');
+    expect(at('code-review.v2')).toBe('/packages/code-review.v2');
+    // Another catalog may have the same name; digits alone are a number; the rest does not belong in an address.
+    for (const [name, catalog] of [
+      ['pdf', 'interne'],
+      ['2048', 'default'],
+      ['PDF', 'default'],
+      ['a/b', 'default'],
+      ['..', 'default'],
+      ['', 'default'],
+    ])
+      expect(at(name!, catalog), name).toBe('/packages/7');
   });
 });

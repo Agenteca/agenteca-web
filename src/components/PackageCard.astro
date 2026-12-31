@@ -1,6 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
-import { authorship, displayName, timeAgo } from '../lib/format';
+import { authorship, displayName, packagePath, timeAgo } from '../lib/format';
 import GitHubStars from './GitHubStars.astro';
 import InstallCount from './InstallCount.astro';
 import PackageIcon from './PackageIcon.astro';
@@ -22,7 +22,7 @@ const { author } = authorship(pkg);
   <div class="card-top">
     <PackageIcon name={pkg.name} />
     <div>
-      <Heading><a href={`/packages/${pkg.id}`}>{displayName(pkg)}</a></Heading>
+      <Heading><a href={packagePath(pkg)}>{displayName(pkg)}</a></Heading>
       {
         (pkg.title || author) && (
           <span class="by">

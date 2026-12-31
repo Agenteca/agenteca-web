@@ -543,6 +543,12 @@ export const api = {
   /** `lang`: language of the description; the entry editor asks for the published text. */
   package: (id: number, token?: string, lang?: string): Promise<PackageItem> =>
     call(`/api/v1/packages/${id}${lang && lang !== 'en' ? `?lang=${lang}` : ''}`, token ? { token } : {}),
+  /** An extension of the public catalog, from the name that its address has. */
+  packageNamed: (name: string, token?: string, lang?: string): Promise<PackageItem> =>
+    call(
+      `/api/v1/catalogs/default/packages/${encodeURIComponent(name)}${lang && lang !== 'en' ? `?lang=${lang}` : ''}`,
+      token ? { token } : {},
+    ),
   quality: (id: number, token?: string): Promise<Quality> =>
     call(`/api/v1/packages/${id}/quality`, token ? { token } : {}),
   versions: (id: number, token?: string): Promise<{ items: VersionItem[] }> =>

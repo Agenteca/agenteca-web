@@ -1,20 +1,21 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { api, ApiError, type PackageItem, REPORT_REASONS, type Report, REVIEW_REPORT_REASONS } from '../../../lib/api';
-import { failureSentence, refusalSentence, reportReasonLabel } from '../../../lib/format';
+import { failureSentence, packagePath, refusalSentence, reportReasonLabel } from '../../../lib/format';
 import { signInHref } from '../../../lib/session';
 
 const i18n = Astro.locals.i18n;
 const { t } = i18n;
 const { token } = Astro.locals;
-const id = Number(Astro.params.id);
+/** The address has the number of the extension, or its name. */
+const asked = Astro.params.id ?? '';
+let id = /^\d+$/.test(asked) ? Number(asked) : 0;
 // A review of the package, rather than the package itself.
 const reviewParam = Astro.url.searchParams.get('review');
 const reviewId = reviewParam && /^[1-9][0-9]{0,9}$/.test(reviewParam) ? Number(reviewParam) : undefined;
-const here = `/packages/${id}/report${reviewId ? `?review=${reviewId}` : ''}`;
+const here = `${Astro.url.pathname}${reviewId ? `?review=${reviewId}` : ''}`;
 if (!token) return Astro.redirect(signInHref(here), 303);
 const reasons = reviewId ? REVIEW_REPORT_REASONS : REPORT_REASONS;
-const back = reviewId ? `/packages/${id}?tab=reviews#reviews` : `/packages/${id}`;
 
 let pkg: PackageItem | undefined;
 let problem: string | undefined;
@@ -22,12 +23,13 @@ let sent = false;
 let reason: Report['reason'] | undefined;
 let details = '';
 try {
-  if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
-  pkg = await api.package(id, token);
+  pkg = await (id === 0 ? api.packageNamed(asked, token) : api.package(id, token));
+  id = pkg.id;
 } catch (e) {
   Astro.response.status = e instanceof ApiError && e.status === 404 ? 404 : 502;
   problem = Astro.response.status === 404 ? t('This extension does not exist, or is no longer in the catalog.') : failureSentence(e, i18n);
 }
+const back = pkg && `${packagePath(pkg)}${reviewId ? '?tab=reviews#reviews' : ''}`;
 if (pkg && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const r = String(form.get('reason') ?? '');

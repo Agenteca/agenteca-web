@@ -11,7 +11,7 @@ import {
   type SpacePublicCatalog,
   spacesApi,
 } from '../../../lib/api';
-import { collectionText, displayName, failureSentence } from '../../../lib/format';
+import { collectionText, displayName, failureSentence, packagePath } from '../../../lib/format';
 import { catalogRuleIn, openSpace, spaceRefusal } from '../../../lib/spaces';
 
 /**
@@ -201,7 +201,7 @@ const lead = admin
                     <div class="space-item">
                       <PackageIcon name={p.name} />
                       <div>
-                        <a class="space-title" href={`/packages/${p.id}`}>{titleOf(p)}</a>
+                        <a class="space-title" href={packagePath(p)}>{titleOf(p)}</a>
                         {p.description && <small>{p.description}</small>}
                       </div>
                     </div>
@@ -261,7 +261,7 @@ const lead = admin
                         <div class="space-item">
                           <PackageIcon name={p.name} />
                           <div>
-                            <a class="space-title" href={`/packages/${p.id}`}>{displayName(p)}</a>
+                            <a class="space-title" href={packagePath(p)}>{displayName(p)}</a>
                             {p.description && <small>{p.description}</small>}
                           </div>
                         </div>

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { api, cachedProviders, type PackageItem, TOOLS } from '../lib/api';
-import { repositoryOwner } from '../lib/format';
+import { packagePath, repositoryOwner } from '../lib/format';
 import { HTML_LANG, LOCALES } from '../lib/i18n';
 import { siteUrl } from '../lib/session';
 
@@ -44,7 +44,7 @@ export async function sitemap(site: string): Promise<string> {
     ...uses.items
       .filter((u) => u.count >= MIN_BY_USE)
       .map((u) => ({ loc: `${site}/?tag=${encodeURIComponent(u.tag)}` })),
-    ...packages.map((p) => ({ loc: `${site}/packages/${p.id}`, lastmod: p.updatedAt?.slice(0, 10) })),
+    ...packages.map((p) => ({ loc: `${site}${packagePath(p)}`, lastmod: p.updatedAt?.slice(0, 10) })),
     ...[...new Set(packages.map((p) => repositoryOwner(p.repository)).filter((a): a is string => Boolean(a)))]
       .sort()
       .map((a) => ({ loc: `${site}/authors/${encodeURIComponent(a)}` })),

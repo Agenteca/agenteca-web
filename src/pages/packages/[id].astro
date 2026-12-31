@@ -37,6 +37,7 @@ import {
   formatSize,
   iconGradient,
   isOpenSource,
+  packagePath,
   pageSummary,
   pageTitle,
   parsePage,
@@ -62,8 +63,13 @@ const i18n = Astro.locals.i18n;
 const { t, plural, locale } = i18n;
 const { user, token } = Astro.locals;
 
-const id = Number(Astro.params.id);
 const params = Astro.url.searchParams;
+/** The address has the name of the extension, or its number: links made before, and those of the apps. */
+const asked = Astro.params.id ?? '';
+const reading = Astro.request.method === 'GET' || Astro.request.method === 'HEAD';
+if (reading && /[A-Z]/.test(asked) && /^[\w.-]{1,100}$/.test(asked))
+  return Astro.redirect(`/packages/${asked.toLowerCase()}${Astro.url.search}`, 301);
+let id = /^\d+$/.test(asked) ? Number(asked) : 0;
 const wantedVersion = params.get('version');
 const wantedFile = params.get('file');
 const wantedTab = params.get('tab');
@@ -84,8 +90,22 @@ let claimable: Array<{ id: number; name: string }> | undefined;
 /** Its author comes from the form that publishes it. */
 const justPublished = Astro.request.method === 'GET' && params.has('published');
 
+/** The extension of this address. An action may change it: it is then read again. */
+let found: PackageItem | undefined;
+try {
+  if (id === 0) found = await api.packageNamed(asked, token, locale);
+  else if (!Number.isSafeInteger(id)) throw new ApiError(404, 'not_found');
+  else if (reading) found = await api.package(id, token, locale);
+  if (found) id = found.id;
+} catch (e) {
+  failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
+}
+// One address for each extension: the one that search engines keep, and that people send.
+if (reading && found?.status === 'published' && Astro.url.pathname !== packagePath(found))
+  return Astro.redirect(`${packagePath(found)}${Astro.url.search}`, 301);
+
 // Maintainer action from this page: read the repository again.
-if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
+if (Astro.request.method === 'POST' && token && id > 0) {
   const form = await Astro.request.formData();
   const action = form.get('action');
   try {
@@ -131,7 +151,7 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
   } catch (e) {
     // The GitHub token of the session lasts an hour: sign in again, then come back here.
     if (e instanceof ApiError && e.code === 'GITHUB_REAUTH_REQUIRED')
-      return Astro.redirect(signInHref(`/packages/${id}`), 303);
+      return Astro.redirect(signInHref(Astro.url.pathname), 303);
     const claiming = action === 'claim-preview' || action === 'claim' || action === 'claim-all';
     notice = {
       tone: 'danger',
@@ -148,9 +168,9 @@ if (Astro.request.method === 'POST' && token && Number.isInteger(id)) {
 }
 
 try {
-  if (!Number.isInteger(id) || id < 1) throw new ApiError(404, 'not_found');
+  if (failure) throw new ApiError(failure.status, 'not_read');
   [pkg, versions, reviews] = await Promise.all([
-    api.package(id, token, locale),
+    reading && found ? found : api.package(id, token, locale),
     api.versions(id, token).then((r) => r.items),
     // Reviews are secondary: the page shows without them if they cannot be read.
     api.reviews(id, reviewPage, token).catch(() => undefined),
@@ -173,7 +193,7 @@ try {
     }
   }
 } catch (e) {
-  failure = { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
+  failure ??= { status: e instanceof ApiError ? e.status : 502, message: failureSentence(e, i18n) };
   Astro.response.status = failure.status === 404 ? 404 : 502;
 }
 
@@ -187,7 +207,7 @@ const pageLink = (changes: Record<string, string | undefined>) => {
   if (v) qs.set('version', v);
   for (const [k, val] of Object.entries(changes)) if (k !== 'version' && val) qs.set(k, val);
   const s = qs.toString();
-  return `/packages/${id}${s ? `?${s}` : ''}`;
+  return `${pkg ? packagePath(pkg) : Astro.url.pathname}${s ? `?${s}` : ''}`;
 };
 const tabLink = (name: string) => `${pageLink({ tab: name })}#tabs`;
 const fileLink = (path: string) => `${pageLink({ tab: 'files', file: path })}#tabs`;
@@ -210,7 +230,7 @@ if (canManage && pkg) {
   }
 }
 const badgeUrl = pkg ? `${publicApiUrl(Astro.request)}/api/v1/packages/${pkg.id}/badge.svg` : '';
-const pageUrl = pkg ? `${siteUrl(Astro.request)}/packages/${pkg.id}` : '';
+const pageUrl = pkg ? `${siteUrl(Astro.request)}${packagePath(pkg)}` : '';
 /** What is sent to someone else: only for an extension that everyone can open. */
 const share =
   pkg?.status === 'published'
@@ -309,6 +329,11 @@ const ways =
         <p>
           <a href="/">← {t('Back to the catalog')}</a>
         </p>
+        {failure.status === 404 && /[a-z]/.test(asked) && (
+          <p>
+            <a href={`/?${new URLSearchParams({ q: asked.replace(/[-_.]+/g, ' ').trim() })}`} rel="nofollow">{t('Search the catalog')}</a>
+          </p>
+        )}
       </div>
     )
   }
@@ -653,7 +678,7 @@ const ways =
                   {reviews.items.length === 0 && <p class="block-hint">{t('No review yet. Be the first to say what it helped you do.')}</p>}
                   {!user ? (
                     <p class="block-action">
-                      <a class="button secondary small" href={signInHref(`/packages/${pkg.id}?tab=reviews#reviews`)} rel="nofollow">
+                      <a class="button secondary small" href={signInHref(`${packagePath(pkg)}?tab=reviews#reviews`)} rel="nofollow">
                         {t('Sign in to give my review')}
                       </a>
                     </p>
@@ -1137,7 +1162,7 @@ const ways =
                         {t('Claim this extension')}
                       </button>
                     ) : (
-                      <a href={signInHref(`/packages/${pkg.id}`)} rel="nofollow">{t('Sign in with GitHub to claim this extension')}</a>
+                      <a href={signInHref(packagePath(pkg))} rel="nofollow">{t('Sign in with GitHub to claim this extension')}</a>
                     )}
                   </form>
                 </section>

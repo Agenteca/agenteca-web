@@ -3,7 +3,7 @@ import CollectionIcon from '../../components/CollectionIcon.astro';
 import ShareMenu from '../../components/ShareMenu.astro';
 import Base from '../../layouts/Base.astro';
 import { api, ApiError, type CollectionDetail, type PackageItem } from '../../lib/api';
-import { authorship, collectionText, displayName, failureSentence, iconGradient, initials } from '../../lib/format';
+import { authorship, collectionText, displayName, failureSentence, iconGradient, initials, packagePath } from '../../lib/format';
 import { parseSelection } from '../../lib/selection';
 import { siteUrl } from '../../lib/session';
 import { sharedUrl } from '../../lib/share';
@@ -133,7 +133,7 @@ const by = (p: PackageItem): string => {
                           <span>{`${p.name}${by(p)}`}</span>
                         </span>
                       </label>
-                      <a href={`/packages/${p.id}`} aria-label={t('Details of {0}', [displayName(p)])}>
+                      <a href={packagePath(p)} aria-label={t('Details of {0}', [displayName(p)])}>
                         {t('Details')}
                       </a>
                     </li>
@@ -164,7 +164,7 @@ const by = (p: PackageItem): string => {
                           {p.choice?.label && <span>{p.choice.label}</span>}
                         </span>
                       </label>
-                      <a href={`/packages/${p.id}`} aria-label={t('Details of {0}', [p.choice?.brand ?? displayName(p)])}>
+                      <a href={packagePath(p)} aria-label={t('Details of {0}', [p.choice?.brand ?? displayName(p)])}>
                         {t('Details')}
                       </a>
                     </li>

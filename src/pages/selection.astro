@@ -5,7 +5,7 @@ import ScanBadge from '../components/ScanBadge.astro';
 import ToolList from '../components/ToolList.astro';
 import Base from '../layouts/Base.astro';
 import { api, ApiError, type PackageItem } from '../lib/api';
-import { authorship, collectionText, contentsLine, displayName, failureSentence } from '../lib/format';
+import { authorship, collectionText, contentsLine, displayName, failureSentence, packagePath } from '../lib/format';
 import { parseSelection, type PickedPack, SELECTION_TITLE_MAX, selectionHref, selectionPack, selectionTitle } from '../lib/selection';
 import { siteUrl } from '../lib/session';
 import { catalogLimits } from '../lib/spaces';
@@ -139,7 +139,7 @@ const contentsOf = (p: PackageItem): PackageItem['contents'] =>
                   <PackageIcon name={p.name} />
                   <div>
                     <h2>
-                      <a href={`/packages/${p.id}`}>{forWhat(p) ?? displayName(p)}</a>
+                      <a href={packagePath(p)}>{forWhat(p) ?? displayName(p)}</a>
                     </h2>
                     <span class="by">
                       {(p.title || forWhat(p)) && <span class="tech-name">{p.name}</span>}
