@@ -120,7 +120,10 @@ const by = (p: PackageItem): string => {
                 <div class="section-head">
                   <div>
                     <h2 id="tasks-title">{t('What do you want to do?')}</h2>
-                    <p>{preset ? t('The essentials are already ticked. Add or remove what you want.') : t('Tick what suits you.')}</p>
+                    <p>
+                      {preset ? t('The essentials are already ticked. Add or remove what you want.') : t('Tick what suits you.')}
+                      {tasks.some((p) => p.examples?.[0]) && ` ${t('In quotation marks, an example of what you will be able to ask.')}`}
+                    </p>
                   </div>
                 </div>
                 <ul class="pick">
@@ -131,6 +134,7 @@ const by = (p: PackageItem): string => {
                         <span class="what">
                           <b>{p.choice?.label ?? displayName(p)}</b>
                           <span>{`${p.name}${by(p)}`}</span>
+                          {p.examples?.[0] && <span class="say">{t('“{0}”', [p.examples[0]])}</span>}
                         </span>
                       </label>
                       <a href={packagePath(p)} aria-label={t('Details of {0}', [displayName(p)])}>
@@ -162,6 +166,7 @@ const by = (p: PackageItem): string => {
                         <span class="what">
                           <b>{p.choice?.brand ?? displayName(p)}</b>
                           {p.choice?.label && <span>{p.choice.label}</span>}
+                          {p.examples?.[0] && <span class="say">{t('“{0}”', [p.examples[0]])}</span>}
                         </span>
                       </label>
                       <a href={packagePath(p)} aria-label={t('Details of {0}', [p.choice?.brand ?? displayName(p)])}>

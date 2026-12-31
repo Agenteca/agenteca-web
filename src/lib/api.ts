@@ -100,7 +100,7 @@ export interface PackageItem {
   updatedAt: string;
   /** In the list of the maintainer's own packages only. */
   quality?: Quality;
-  /** Examples of requests it answers, in the language of the page (details of a package only). */
+  /** Examples of requests it answers, in the language of the page (details of a package; only the first one in the list of a collection). */
   examples?: string[];
   /** Its place in the pack asked for (list of a collection only). */
   choice?: Choice;

@@ -346,6 +346,7 @@ function mockApi(): Promise<Server> {
           items: PACKAGES.filter((x) => collection === COLLECTION.slug && CHOICES[x.id]).map((x) => ({
             ...x,
             choice: CHOICES[x.id],
+            examples: x.id === 1 ? ['Relis ce texte <b>vite</b>.'] : [],
           })),
           total: 2,
           page,
@@ -1573,6 +1574,7 @@ describe('ratings, reviews and collections', () => {
       ['p', '2', 'app', false],
     ]);
     expect(text(doc.querySelector('.pick li'))).toContain('Relire un texte');
+    expect([...doc.querySelectorAll('.pick .say')].map(text)).toEqual(['« Relis ce texte <b>vite</b>. »']);
     expect(text(doc.querySelector('.pick.apps li'))).toContain('Piège');
     expect(text(doc.querySelector('.pick.apps li'))).toContain('Notes partagées');
     expect(doc.querySelector('.pick li a')!.getAttribute('href')).toBe('/packages/code-review');

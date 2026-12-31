@@ -4056,6 +4056,11 @@ a.who:hover {
   color: var(--muted);
   font-size: 0.85rem;
 }
+.pick .what .say {
+  margin-top: 5px;
+  color: inherit;
+  font-size: 0.92rem;
+}
 .pick a {
   flex: none;
   padding: 14px 16px 14px 8px;
