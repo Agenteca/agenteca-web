@@ -12,14 +12,14 @@ import { CLAUDE_CONNECTOR, type InstallPart as Part, MCP_COMMAND, MCP_URL } from
 const { t } = Astro.locals.i18n;
 Astro.response.headers.append('vary', 'Accept');
 const inTerminal = t('In a terminal:');
-const file = (servers: string, server: object) => JSON.stringify({ [servers]: { agenteca: server } }).replace(/([:,{])(?=["{])/g, '$1 ').replaceAll('}', ' }');
+const file = (servers: string, server: object) => JSON.stringify({ [servers]: { agenteca: server } }).replace(/([:,{])(?=["{[])/g, '$1 ').replaceAll('}', ' }');
 const ways: Array<{ name: string; part: Part }> = [
   { name: 'Claude', part: { links: [{ href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') }] } },
-  { name: 'ChatGPT', part: { text: t('On the web, add the address above to its connectors.') } },
+  { name: 'ChatGPT', part: { text: t('In ChatGPT Business, Enterprise or Edu, on the web: open Plugins, choose +, then “Add custom MCP server”. Give the address above, and choose “No authentication”.') } },
   { name: 'Claude Code', part: { text: inTerminal, commands: [`claude mcp add --transport http agenteca ${MCP_URL}`] } },
   { name: 'Codex', part: { text: inTerminal, commands: [`codex mcp add agenteca --url ${MCP_URL}`] } },
   { name: 'Cursor', part: { text: t('In the file {0}:', ['~/.cursor/mcp.json']), commands: [file('mcpServers', { url: MCP_URL })] } },
-  { name: 'VS Code', part: { text: t('In the file {0} of your project:', ['.vscode/mcp.json']), commands: [file('servers', { type: 'http', url: MCP_URL })] } },
+  { name: 'VS Code (Copilot)', part: { text: t('In the file {0} of your project:', ['.mcp.json']), commands: [file('mcpServers', { type: 'http', url: MCP_URL, tools: ['*'] })] } },
   { name: t('Another assistant'), part: { text: t('Add a remote server (Streamable HTTP) with the address above, and no authentication.') } },
 ];
 const examples = [

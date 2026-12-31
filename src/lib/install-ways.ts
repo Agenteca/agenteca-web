@@ -464,7 +464,7 @@ export function installWays(
       : {
           note: {
             text: t(
-              'Claude and ChatGPT on the web take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
+              'Claude on the web, and ChatGPT for companies, take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
             ),
             commands: [MCP_URL],
             links: [
