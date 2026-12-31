@@ -849,7 +849,7 @@ const ways =
                     <h3>{t('Make sure of it yourself')}</h3>
                     <p>
                       <Fragment
-                        set:html={t('At installation, {0} keeps this fingerprint. If the content is changed without notice later, it refuses it.', ['<code>ahub</code>'])}
+                        set:html={t('At installation, {0} keeps this fingerprint. If the content changes later, nothing changes on your computer until you accept an update, which first says what it changes.', ['<code>ahub</code>'])}
                       />
                     </p>
                     {limits.length === 0 && (

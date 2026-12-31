@@ -15,6 +15,7 @@ const CONTACT = 'agenteca@proton.me';
   <div class="wrap page-head">
     <h1>{t('Privacy')}</h1>
     <p>{t('Agenteca collects as little as it can. Here is everything it knows about you, and why.')}</p>
+    <p>{t('Last updated: 31 December 2026.')}</p>
   </div>
 
   <div class="wrap">
@@ -135,7 +136,7 @@ const CONTACT = 'agenteca@proton.me';
             <h2 id="spaces">{t('Private spaces')}</h2>
             <p>{t('A private space shows a company the extensions of its own git repositories. Only the people invited to it can see it: it is not in the public catalog, and no page of Agenteca shows it to anyone else.')}</p>
             <ul>
-              <li>{t('From the repositories, Agenteca keeps the names, the descriptions, the list of files and the result of the security check. The text of the files is read, then erased.')}</li>
+              <li>{t('From the repositories, Agenteca keeps the names, the descriptions, the list of files and the result of the security check. The text of the files is read, then erased, except the short passages that the security check points out.')}</li>
               <li>{t('The reading key given by the company is kept encrypted, and only used to read these repositories.')}</li>
               <li>{t('On GitHub there is no key: Agenteca keeps the GitHub name of the person who linked the repositories, and checks at each reading that they still administer them.')}</li>
               <li>{t('The people of a space see each other with their name and picture.')}</li>
@@ -165,8 +166,8 @@ const CONTACT = 'agenteca@proton.me';
           <li>{t('A session: 12 hours. The GitHub access given at sign-in: one hour, in memory only.')}</li>
           {work && <li>{t('Sign-in with a work account: your computers have to ask you again after seven days.')}</li>}
           <li>{t('The server log (sign-ins, publications, moderation): a file of limited size, whose oldest entries are erased first.')}</li>
-          <li>{t('Your network address: a few minutes, in memory only, so that one program cannot overload the site. It is never written down.')}</li>
-          <li>{t('Backups of the database: 14 days.')}</li>
+          <li>{t('Your network address: one day at most, in memory only, to count one computer once and so that one program cannot overload the site. It is never written down.')}</li>
+          <li>{t('Backups of the database: 14 days. The latest ones are also copied to a computer of the publisher, in case the server is lost.')}</li>
           <li>{t('Install counts: totals per extension, day and tool, with nothing that identifies you. Failures and removals: two years at most.')}</li>
           {providers?.visits && <li>{t('Requests for extensions: one year at most, without knowing who wrote them.')}</li>}
         </ul>

@@ -2,7 +2,7 @@
 
 Web site of the Agenteca catalog: search, filter by compatible tool, content of each package readable before installation, "copy the installation command" button.
 
-> Status: 0.1.0; the Docker image is not published yet. Public catalogs only: no sign-in or administration page in this version (publishing goes through the API or `curl`).
+> It is the site of [agenteca.org](https://agenteca.org), with sign-in, publication, moderation and the private spaces of companies. The Docker image is not published: it is built from source.
 
 Every page is rendered on the server (Astro): the site works without JavaScript, which only adds the copy button.
 

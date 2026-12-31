@@ -278,7 +278,7 @@ const daysLeft = (s: SpaceSource) => (s.keyExpiresAt ? Math.floor((Date.parse(s.
       <WhoSees legend={t('Who can see these extensions?')} slug={space.slug} teams={teams} value={typed?.newAudience ?? { who: 'admins', teams: [] }} />
       <div class="space-end">
         <button class="button" type="submit" name="action" value="link">{t('Read these repositories')}</button>
-        <span class="muted">{t('Agenteca copies them only for the time of the reading. It keeps the names, the descriptions and the result of the security check, never the text of your files. The key is kept encrypted.')}</span>
+        <span class="muted">{t('Agenteca copies them only for the time of the reading. It keeps the names, the descriptions and the result of the security check. Of the text of your files, it keeps only the short passages that this check points out. The key is kept encrypted.')}</span>
       </div>
     </div>
   </form>

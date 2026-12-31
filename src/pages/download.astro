@@ -76,7 +76,7 @@ const onMac = [
           </div>
         ) : platform === 'mac' ? (
           <div class="get-app">
-            <p class="get-note">{t('There is no Mac app yet. On a Mac, Agenteca already works in your assistant, your editor and the terminal.')}</p>
+            <p class="get-note">{t('There is no Mac app yet. On a Mac, use Agenteca from your assistant, your editor or the terminal.')}</p>
             <div class="get-buttons">
               <a class="button big" href="#mac">
                 {t('Use it on a Mac')}
@@ -239,7 +239,7 @@ const onMac = [
               )}
               {s.id === 'mac' && (
                 <>
-                  <p>{t('There is no Mac app yet. On a Mac, Agenteca already works in your assistant, your editor and the terminal.')}</p>
+                  <p>{t('There is no Mac app yet. On a Mac, use Agenteca from your assistant, your editor or the terminal.')}</p>
                   <ul class="on-mac">
                     {onMac.map((x) => (
                       <li>
@@ -326,7 +326,7 @@ const onMac = [
           <summary><h3>{t('What does the app send?')}</h3></summary>
           <div class="prose">
             <p>
-              {t('It needs no account and has no telemetry. It sends your searches to the catalog, asks GitHub whether a newer version exists, and has installs, failed installs and removals counted with nothing that identifies you: you can turn that off.')}
+              {t('It needs no account. It sends your searches to the catalog, asks GitHub whether a newer version exists, and has installs, failed installs and removals counted with nothing that identifies you: you can turn that off.')}
               {' '}
               <a href={`${REPOSITORY}/blob/main/PRIVACY.md`} rel="noopener noreferrer">{t('Privacy policy of the app')}</a>
             </p>

@@ -66,6 +66,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- Sentences that said more than the truth: the app “has no telemetry” though it counts installs, `ahub` “refuses” a content changed later (it keeps yours until you accept an update), and the text of the files of a private space is “erased” though the security check keeps the short passages it points out. The privacy page also says where the backups are copied.
 - A site that no longer answers, without having stopped, is stopped by the health check of its image after two to three minutes, and Docker starts it again (with `init: true` and a restart policy, as in the deployment of agenteca-server).
 - Sorting the home page, by most installed for example, lists every extension: those shown above, as good to start with, were left out, sometimes the first of the list.
 - « Open in the app »: when the app is missing, Chromium-based browsers on Linux also get the message that says so. Their question (« Open xdg-open? ») was taken for the app. The message also explains that the AppImage does not open from these links.
