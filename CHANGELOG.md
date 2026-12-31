@@ -17,6 +17,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 ### Added
 
 - The page of the visits, for the administrators, shows week by week the way from the site to an install: visitors, home page, pages of extensions, clicks to install, installs.
+- A page compares the 16 assistants: which take skills, agents, commands, rules, automations and MCP servers, and in which folder each keeps its skills (`/compatibility`).
+- The page of each assistant also gives the places of the rules and of the automations.
 - On a Mac, where the app does not exist, the window Install and the page of a selection no longer lead to it: they propose VS Code, whose extension needs no Node.js either.
 - Who downloads the app from the window Install finds the extension on the page of the download, with the button that opens it in the app: they no longer have to find its page again.
 - On a phone, the button Install comes right under what the extension does, on the first screen for most of them, instead of under all the facts.
@@ -77,6 +79,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- The page of an assistant said that its commands or agents were not installed when they become skills (Codex, Antigravity, DeepSeek, Kimi Code, Mistral Vibe, TRAE): it gives their place.
 - On a small phone, or with a text enlarged in its settings, the menu stays on the line of the other buttons, and the home page and the page for companies no longer go out of the screen.
 - On an iPhone or an iPad, the page no longer zooms in by itself when a field is touched.
 - In Safari, coming back to a pack or to the page « Create a skill » no longer loses what was ticked or typed, while the page still counted it.

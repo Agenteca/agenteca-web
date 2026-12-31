@@ -583,6 +583,8 @@ describe('the page of an assistant', () => {
       ['Compétences', '.agents/skills/my-skill/SKILL.md', '~/.agents/skills/my-skill/SKILL.md'],
       ['Agents', '.cursor/agents/my-agent.md', '~/.cursor/agents/my-agent.md'],
       ['Commandes', '.cursor/commands/my-command.md', 'Pas installé par Agenteca'],
+      ['Règles', '.cursor/rules/my-rule.mdc', 'Pas installé par Agenteca'],
+      ['Automatismes (hooks)', '.cursor/hooks.json', '~/.cursor/hooks.json'],
       ['Serveurs MCP', '.cursor/mcp.json', '~/.cursor/mcp.json'],
     ]);
     expect(await a11y(dom)).toEqual([]);
@@ -592,6 +594,47 @@ describe('the page of an assistant', () => {
     for (const path of ['/', '/?tool=cursor&q=pdf', '/?tool=cursor&tag=development', '/?tool=nothing'])
       expect((await table(path)).rows, path).toEqual([]);
     expect((await table('/?tool=claude')).rows[0]![1]).toBe('.claude/skills/my-skill/SKILL.md');
+  });
+
+  it('says when a command or an agent becomes a skill, instead of saying that it is left out', async () => {
+    const said = async (tool: string, part: string) =>
+      (await table(`/?tool=${tool}`)).rows.find((row) => row[0] === part)![1];
+    expect(await said('codex', 'Commandes')).toBe('.agents/skills/my-command/SKILL.md (en compétence)');
+    expect(await said('deepseek', 'Agents')).toContain('/my-agent/SKILL.md (en compétence)');
+    expect(await said('deepseek', 'Serveurs MCP')).toBe('Pas installé par Agenteca');
+  });
+});
+
+describe('the page that compares the assistants', () => {
+  it('says what each of them takes, and where its skills go', async () => {
+    const { status, doc, dom } = await page('/compatibility?lang=fr');
+    expect(status).toBe(200);
+    const rows = (id: string) =>
+      [...doc.querySelectorAll(`[aria-labelledby=${id}] tbody tr`)].map((tr) =>
+        [...tr.children].map((e) => text(e)),
+      );
+    const all = rows('compat-title');
+    expect(all).toHaveLength(16);
+    const of = (name: string) => all.find((row) => row[0] === name)!.slice(1);
+    expect(of('Claude Code')).toEqual(['Oui', 'Oui', 'Oui', 'Oui', 'Oui', 'Oui']);
+    expect(of('Codex')).toEqual(['Oui', 'Oui', 'En compétence', 'Non', 'Oui', 'Oui']);
+    expect(of('Cursor')).toEqual(['Oui', 'Oui', 'Pour un projet', 'Pour un projet', 'Oui', 'Oui']);
+    const folders = rows('folders-title');
+    expect(folders).toHaveLength(16);
+    expect(folders[0]).toEqual(['Claude Code', '.claude/skills', '~/.claude/skills']);
+    // Those that share a folder are named, the others are not.
+    const shared = text(doc.querySelector('[aria-labelledby=folders-title] p'));
+    for (const row of folders) expect(shared.includes(row[0]!), row[0]).toBe(row[1] === '.agents/skills');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('is found from the bottom of the pages, from each assistant and from the site map', async () => {
+    const { doc } = await page('/?tool=codex');
+    expect(text(doc.querySelector('.after-table a[href="/compatibility"]'))).toBe(
+      'Comparer les 16 assistants',
+    );
+    expect(doc.querySelector('.site-footer a[href="/compatibility"]')).not.toBeNull();
+    expect(await (await fetch(`${base}/sitemap.xml`)).text()).toContain('/compatibility</loc>');
   });
 });
 

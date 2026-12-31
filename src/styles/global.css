@@ -1834,6 +1834,47 @@ table.data th[scope='row'] {
     padding-inline: 0 8px;
   }
 }
+/* A wide table on a phone: the assistant stays in sight while the rest slides under it. */
+table.data.matrix td {
+  white-space: nowrap;
+}
+.compatibility .slide {
+  display: none;
+}
+@media (max-width: 48em) {
+  .compatibility .slide {
+    display: block;
+  }
+  table.data.matrix {
+    min-width: 46rem;
+  }
+  table.data.matrix th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--bg);
+  }
+}
+.compatibility {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 44px;
+}
+.compatibility h2 {
+  margin-bottom: 10px;
+}
+.meanings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 18px 32px;
+  margin: 0;
+}
+.meanings dt {
+  font-weight: 650;
+}
+.meanings dd {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
 .after-table {
   margin-top: 14px;
   color: var(--muted);

@@ -10,7 +10,7 @@ import { siteUrl } from '../lib/session';
  */
 let cache: { at: number; site: string; body: string } | undefined;
 const TTL = 10 * 60 * 1000;
-const STATIC = ['/', '/download', '/guide', '/publish', '/privacy', '/legal', '/terms'];
+const STATIC = ['/', '/download', '/guide', '/compatibility', '/publish', '/privacy', '/legal', '/terms'];
 
 /** A use with one or two extensions says nothing more than their own pages. */
 const MIN_BY_USE = 3;
