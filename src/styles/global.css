@@ -1199,6 +1199,9 @@ textarea {
   align-items: center;
   flex-wrap: wrap;
 }
+.filters select {
+  max-width: 100%;
+}
 select,
 .select {
   min-height: 38px;
@@ -3158,6 +3161,26 @@ a.plain-link:hover {
   }
   .user-menu summary:has(> .avatar, > .person-mark) {
     padding: 2px;
+  }
+}
+/* A small phone, or a text enlarged in its settings: the menu stays beside the other buttons. */
+@media (max-width: 23.75em) {
+  .bar:has(.views) {
+    column-gap: 6px;
+  }
+  .bar:has(.views) .bar-end > .button {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 18.75em) {
+  /* One word fills the line of a tile. */
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The sign alone; the name stays there for screen readers. */
+  .bar .logo {
+    gap: 0;
+    font-size: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -6666,6 +6689,12 @@ fieldset.space-field > legend {
   .space-rule,
   .space-invited {
     margin-top: 52px;
+  }
+}
+@media (max-width: 20em) {
+  /* On two lines when the three names are too long for the screen, or the text enlarged. */
+  .eyes-who {
+    flex-wrap: wrap;
   }
 }
 

@@ -71,6 +71,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- On a small phone, or with a text enlarged in its settings, the menu stays on the line of the other buttons, and the home page and the page for companies no longer go out of the screen.
 - On an iPhone or an iPad, the page no longer zooms in by itself when a field is touched.
 - In Safari, coming back to a pack or to the page « Create a skill » no longer loses what was ticked or typed, while the page still counted it.
 - The icon of the site, for the browsers that do not read its drawing.
