@@ -80,3 +80,28 @@ describe('contrastes WCAG AA', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
   });
 });
+
+describe('fields on a touch screen', () => {
+  it('have a text of 16 px or more, or Safari zooms the whole page on an iPhone', () => {
+    const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    const selectors = (list: string) => list.split(',').map((s) => s.trim().replace(/\s+/g, ' '));
+    const touch = /@media \(pointer: coarse\) \{\s*([^{}]+)\{\s*font-size: max\(1rem, 16px\);/.exec(css);
+    expect(touch).not.toBeNull();
+    const small = [...css.slice(0, touch!.index).matchAll(/([^{}]+)\{[^{}]*font-size: 0?\.\d+rem/g)]
+      .flatMap((rule) => selectors(rule[1]!))
+      .filter((s) => /(^| )(input|select|textarea)(\[[^\]]+\])?$/.test(s));
+    expect(small.length).toBeGreaterThan(5);
+    expect(small.filter((s) => !selectors(touch![1]!).includes(s))).toEqual([]);
+    const later = [
+      ...css.slice(touch!.index + touch![0].length).matchAll(/([^{}]+)\{[^{}]*font-size: 0?\.\d+rem/g),
+    ];
+    expect(
+      later
+        .flatMap((rule) => selectors(rule[1]!))
+        .filter((s) => /(^| )(input|select|textarea)(\[[^\]]+\])?$/.test(s)),
+    ).toEqual([]);
+  });
+});

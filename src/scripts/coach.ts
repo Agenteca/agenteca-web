@@ -54,6 +54,8 @@ export function setUpCoach(
   };
 
   form.addEventListener('input', draw);
+  // The Back button, or a page loaded again, gives back what was typed.
+  addEventListener('pageshow', draw);
   form.addEventListener('submit', (event) => event.preventDefault());
   for (const button of form.querySelectorAll<HTMLButtonElement>('[data-idea]'))
     button.addEventListener('click', () => {

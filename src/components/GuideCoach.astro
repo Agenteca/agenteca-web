@@ -43,7 +43,7 @@ const talk = sampleTalk(i18n);
         </fieldset>
         <div class="field" data-task>
           <label for="task">{t('Which task do you want to hand over?')} <span class="optional">{t('(optional)')}</span></label>
-          <input type="text" id="task" name="task" value={task || undefined} maxlength="300" autocomplete="off" placeholder={t('For example: sum up my meetings')} />
+          <input type="text" id="task" name="task" value={task || undefined} maxlength="300" placeholder={t('For example: sum up my meetings')} />
           <p class="guide-ideas" role="group" aria-label={t('Ideas')}>
             <span>{t('Examples:')}</span>
             {taskIdeas(i18n).map((idea) => <button type="button" data-idea>{idea}</button>)}

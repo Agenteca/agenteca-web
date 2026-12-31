@@ -5920,6 +5920,24 @@ fieldset.space-field > legend {
   background: var(--surface);
   font-size: 0.95rem;
 }
+/* On an iPhone, Safari zooms the whole page when a field with a smaller text gets the focus. */
+@media (pointer: coarse) {
+  .mini-search input,
+  select,
+  .select,
+  .field input[type='text'],
+  .field input[type='number'],
+  .field input[type='url'],
+  .field input[type='search'],
+  .field textarea,
+  .field select,
+  .space input[type='text'],
+  .space input[type='search'],
+  .space input[type='password'],
+  .space select {
+    font-size: max(1rem, 16px);
+  }
+}
 .space .button {
   border-radius: 10px;
 }

@@ -67,6 +67,9 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- On an iPhone or an iPad, the page no longer zooms in by itself when a field is touched.
+- In Safari, coming back to a pack or to the page « Create a skill » no longer loses what was ticked or typed, while the page still counted it.
+- The icon of the site, for the browsers that do not read its drawing.
 - Someone who makes the text of the browser bigger gets the layout that has room for it: the bar at the top went out of the screen.
 - The bar at the top also stays in the screen for someone who widens the spaces of the text: it takes a second line. On a narrow window, « Sign in » shows its picture alone, and the menu replaces the links a little earlier.
 - The coloured end of the big titles, the grey text of the search fields and the links of the top bar are easier to read, in both themes.

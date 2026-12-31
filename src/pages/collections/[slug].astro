@@ -111,8 +111,9 @@ const by = (p: PackageItem): string => {
             </section>
           </div>
         ) : (
-          // The bar of the page takes the place of the one of the browser's selection.
-          <form class="wrap pack-form" method="get" action="/selection" data-pack-form data-selection-page autocomplete="off">
+          // The bar of the page takes the place of the one of the browser's selection. No autocomplete="off":
+          // Safari would untick what the person ticked when they come back.
+          <form class="wrap pack-form" method="get" action="/selection" data-pack-form data-selection-page>
             <input type="hidden" name="pack" value={slug} />
             {tasks.length > 0 && (
               <section class="section" aria-labelledby="tasks-title">
