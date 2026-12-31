@@ -84,3 +84,27 @@ export const notCounted = (browser: {
   webdriver?: boolean;
 }): boolean =>
   browser.doNotTrack === '1' || browser.globalPrivacyControl === true || browser.webdriver === true;
+
+const STEPS = ['visitors', 'home', 'extensions', 'installClicks', 'installs'] as const;
+type Steps = Record<(typeof STEPS)[number], number>;
+
+/** The steps from the site to an install, added up by week from Monday, the latest first; `first` and `last`: its days in the report. */
+export function byWeek(days: Array<Steps & { day: string }>): Array<Steps & { first: string; last: string }> {
+  const weeks = new Map<number, Steps & { first: string; last: string }>();
+  for (const d of days) {
+    // The 5th of January 1970 was a Monday.
+    const monday = Math.floor((Date.parse(`${d.day}T00:00:00Z`) / 86_400_000 - 4) / 7);
+    const week = weeks.get(monday);
+    if (!week) {
+      weeks.set(monday, {
+        ...(Object.fromEntries(STEPS.map((s) => [s, d[s]])) as Steps),
+        first: d.day,
+        last: d.day,
+      });
+      continue;
+    }
+    for (const s of STEPS) week[s] += d[s];
+    week.last = d.day;
+  }
+  return [...weeks.values()].reverse();
+}

@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { api, type Visits } from '../../lib/api';
 import { failureSentence, TOOL_LABELS } from '../../lib/format';
 import { signInHref } from '../../lib/session';
-import type { Click } from '../../lib/visits';
+import { byWeek, type Click } from '../../lib/visits';
 
 const i18n = Astro.locals.i18n;
 const { t, locale } = i18n;
@@ -55,6 +55,11 @@ const languages = new Intl.DisplayNames([locale], { type: 'language' });
 const number = new Intl.NumberFormat(locale);
 const date = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const sum = (key: 'visitors' | 'pages' | 'clicks' | 'installs' | 'missed'): number => (visits?.days ?? []).reduce((n, d) => n + d[key], 0);
+const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const weeks = byWeek(visits?.days ?? []).map((w) => ({
+  ...w,
+  label: dayMonth.formatRange(new Date(`${w.first}T00:00:00Z`), new Date(`${w.last}T00:00:00Z`)),
+}));
 /** A visitor counts once a day: someone who comes back the next day is counted again. */
 const totals = [
   { label: t('Visitors, day by day'), count: sum('visitors') },
@@ -117,6 +122,33 @@ const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = 
               </div>
             ))}
           </dl>
+          <section aria-labelledby="visits-weeks">
+            <h2 id="visits-weeks">{t('From the site to the install, week by week')}</h2>
+            <div class="table-scroll">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('Week')}</th>
+                    <th scope="col" class="count">{t('Visitors')}</th>
+                    <th scope="col" class="count">{t('Home page seen')}</th>
+                    <th scope="col" class="count">{t('Pages of extensions opened')}</th>
+                    <th scope="col" class="count">{t('Clicks to install')}</th>
+                    <th scope="col" class="count">{t('Installs')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {weeks.map((w) => (
+                    <tr>
+                      <th scope="row">{w.label}</th>
+                      {[w.visitors, w.home, w.extensions, w.installClicks, w.installs].map((n) => (
+                        <td class="count">{number.format(n)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
           {lists.map((list) => (
             <section aria-labelledby={`visits-${list.id}`}>
               <h2 id={`visits-${list.id}`}>{list.title}</h2>

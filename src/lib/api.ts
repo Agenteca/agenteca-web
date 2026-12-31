@@ -238,6 +238,11 @@ export interface Visits {
     installs: number;
     /** Searches that found nothing. */
     missed: number;
+    /** Times the home page, and a page of an extension, were seen. */
+    home: number;
+    extensions: number;
+    /** Uses of the buttons that install. */
+    installClicks: number;
   }>;
   pages: PageCount[];
   clicks: Array<{ click: Click; count: number }>;

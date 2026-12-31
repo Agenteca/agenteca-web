@@ -47,8 +47,39 @@ const CARD = {
 const REPORT = {
   counting: true,
   days: [
-    { day: '2026-12-28', visitors: 40, pages: 90, clicks: 11, installs: 3, missed: 0 },
-    { day: '2026-12-29', visitors: 1200, pages: 2100, clicks: 52, installs: 7, missed: 17 },
+    {
+      day: '2026-12-27',
+      visitors: 0,
+      pages: 0,
+      clicks: 0,
+      installs: 0,
+      missed: 0,
+      home: 6,
+      extensions: 5,
+      installClicks: 4,
+    },
+    {
+      day: '2026-12-28',
+      visitors: 40,
+      pages: 90,
+      clicks: 11,
+      installs: 3,
+      missed: 0,
+      home: 30,
+      extensions: 8,
+      installClicks: 2,
+    },
+    {
+      day: '2026-12-29',
+      visitors: 1200,
+      pages: 2100,
+      clicks: 52,
+      installs: 7,
+      missed: 17,
+      home: 70,
+      extensions: 12,
+      installClicks: 3,
+    },
   ],
   pages: [
     { page: '/', name: null, count: 1500 },
@@ -202,8 +233,16 @@ describe('visits of the site', () => {
     ])
       expect(text).toContain(said);
     expect(text).toContain('Nothing over this period.');
-    const days = [...dom.window.document.querySelectorAll('tbody th')].map((e) => e.textContent);
-    expect(days[0]).toContain('29');
+    const rows = (id: string) =>
+      [...dom.window.document.querySelectorAll(`[aria-labelledby=${id}] tbody tr`)].map((tr) =>
+        [...tr.children].map((e) => e.textContent.replace(/[\u2009\u00a0]/g, ' ')),
+      );
+    expect(rows('visits-days')[0]![0]).toContain('29');
+    // By week, from Monday, the latest first.
+    expect(rows('visits-weeks')).toEqual([
+      ['Dec 28 – 29', '1,240', '100', '20', '5', '10'],
+      ['Dec 27', '0', '6', '5', '4', '0'],
+    ]);
     dom.window.eval(axe.source);
     const found = await (dom.window as unknown as { axe: typeof axe }).axe.run(dom.window.document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
