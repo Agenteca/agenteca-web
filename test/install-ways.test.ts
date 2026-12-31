@@ -54,6 +54,7 @@ describe('ways to install an extension', () => {
     expect(note.commands).toEqual(['https://agenteca.org/mcp']);
     expect(note.links).toEqual([
       { href: 'https://claude.ai/directory/agenteca', label: 'Agenteca in the Claude connector directory' },
+      { href: '/mcp', label: 'How to connect it' },
     ]);
   });
 

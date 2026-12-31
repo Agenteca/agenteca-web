@@ -67,7 +67,8 @@ export const MCP_URL = `${SITE}/mcp`;
 /** The hosted server in the connector directory of Claude (community connector, published on 26 December 2026). */
 export const CLAUDE_CONNECTOR = 'https://claude.ai/directory/agenteca';
 const CLI = 'npm install -g @agenteca/cli';
-const MCP = 'npx -y @agenteca/mcp';
+/** The MCP server that runs on the computer, and installs too. */
+export const MCP_COMMAND = 'npx -y @agenteca/mcp';
 /** The ways that go by the Agenteca view of an editor. */
 const IN_A_VIEW: ReadonlySet<string> = new Set(['editor', 'cursor', 'junie']);
 /** Signs in without having installed the command line. */
@@ -440,9 +441,9 @@ export function installWays(
         title: t('Add the Agenteca server to your assistant'),
         once: true,
         parts: [
-          { text: t('Claude Code, in a terminal:'), commands: [`claude mcp add agenteca -- ${MCP}`] },
-          { text: t('Codex, in a terminal:'), commands: [`codex mcp add agenteca -- ${MCP}`] },
-          { text: t('Another assistant: add this command to its MCP servers.'), commands: [MCP] },
+          { text: t('Claude Code, in a terminal:'), commands: [`claude mcp add agenteca -- ${MCP_COMMAND}`] },
+          { text: t('Codex, in a terminal:'), commands: [`codex mcp add agenteca -- ${MCP_COMMAND}`] },
+          { text: t('Another assistant: add this command to its MCP servers.'), commands: [MCP_COMMAND] },
           needs(),
         ],
       },
@@ -466,7 +467,10 @@ export function installWays(
               'Claude and ChatGPT on the web take this address instead. They search the catalog and show the packs in the conversation, but cannot install on your computer.',
             ),
             commands: [MCP_URL],
-            links: [{ href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') }],
+            links: [
+              { href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') },
+              { href: '/mcp', label: t('How to connect it') },
+            ],
           },
         }),
   });

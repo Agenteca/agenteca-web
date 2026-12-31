@@ -155,7 +155,7 @@ const aboutLinks = [
   ...(spaces ? [{ key: 'spaces', href: '/spaces', label: t('Private spaces for companies') }] : []),
 ];
 const footer = [
-  { id: 'footer-catalog', title: t('Catalog'), links: catalogLinks },
+  { id: 'footer-catalog', title: t('Catalog'), links: [...catalogLinks, { key: 'mcp', href: '/mcp', label: t('MCP server') }] },
   { id: 'footer-make', title: t('Contribute'), links: makeLinks },
   {
     id: 'footer-about',

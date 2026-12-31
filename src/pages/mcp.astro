@@ -1,0 +1,135 @@
+---
+import CommandLine from '../components/CommandLine.astro';
+import InstallPart from '../components/InstallPart.astro';
+import Base from '../layouts/Base.astro';
+import { TOOLS } from '../lib/api';
+import { CLAUDE_CONNECTOR, type InstallPart as Part, MCP_COMMAND, MCP_URL } from '../lib/install-ways';
+
+/**
+ * The address of the MCP server, opened in a browser. The front server sends here only what asks for a
+ * page (`Accept: text/html`): an assistant speaks to the server itself at the same address.
+ */
+const { t } = Astro.locals.i18n;
+Astro.response.headers.append('vary', 'Accept');
+const inTerminal = t('In a terminal:');
+const file = (servers: string, server: object) => JSON.stringify({ [servers]: { agenteca: server } }).replace(/([:,{])(?=["{])/g, '$1 ').replaceAll('}', ' }');
+const ways: Array<{ name: string; part: Part }> = [
+  { name: 'Claude', part: { links: [{ href: CLAUDE_CONNECTOR, label: t('Agenteca in the Claude connector directory') }] } },
+  { name: 'ChatGPT', part: { text: t('On the web, add the address above to its connectors.') } },
+  { name: 'Claude Code', part: { text: inTerminal, commands: [`claude mcp add --transport http agenteca ${MCP_URL}`] } },
+  { name: 'Codex', part: { text: inTerminal, commands: [`codex mcp add agenteca --url ${MCP_URL}`] } },
+  { name: 'Cursor', part: { text: t('In the file {0}:', ['~/.cursor/mcp.json']), commands: [file('mcpServers', { url: MCP_URL })] } },
+  { name: 'VS Code', part: { text: t('In the file {0} of your project:', ['.vscode/mcp.json']), commands: [file('servers', { type: 'http', url: MCP_URL })] } },
+  { name: t('Another assistant'), part: { text: t('Add a remote server (Streamable HTTP) with the address above, and no authentication.') } },
+];
+const examples = [
+  t('Is there an Agenteca extension that fills in PDF forms?'),
+  t('What does the pdf extension of Agenteca contain, and under which license?'),
+  t('Show me the Agenteca pack for marketing.'),
+  t('Which Agenteca extensions would help me review a contract?'),
+];
+/** The names are those the server gives to the assistants. */
+const tools = [
+  ['catalog_search', t('Searches the catalog by words, by use or by assistant.')],
+  ['package_info', t('Reads one extension: what it contains, its files, its license and the result of the security check.')],
+  ['catalog_uses', t('Lists the uses of the catalog, such as documents or design, and how many extensions each has.')],
+  ['catalog_packs', t('Shows the packs, one per profession, in the conversation when the assistant allows it.')],
+];
+const heading = t('The Agenteca MCP server');
+---
+
+<Base
+  title={t('MCP server to search skills and extensions for AI assistants')}
+  description={t('A free, read-only MCP server to find skills, agents and MCP servers from Claude, ChatGPT, Claude Code, Codex, Cursor or VS Code. No account, no key.')}
+  current="mcp"
+  crumbs={[{ name: t('Explore'), path: '/' }, { name: heading }]}
+>
+  <div class="wrap page-head">
+    <h1>{heading}</h1>
+    <p>
+      {t('Find a skill, an agent or another MCP server without leaving the conversation: your assistant searches the catalog, and reads what an extension contains before you install it.')}
+    </p>
+  </div>
+  <div class="wrap mcp-page">
+    <section aria-labelledby="address-title">
+      <h2 id="address-title">{t('Its address')}</h2>
+      <CommandLine id="mcp-address" command={MCP_URL} />
+      <p class="after-table">
+        {t('It is made for your assistant: in a browser, it only opens this page. No account, no key.')}
+      </p>
+    </section>
+
+    <section aria-labelledby="connect-title">
+      <h2 id="connect-title">{t('Connect it to your assistant')}</h2>
+      <dl class="connect">
+        {ways.map((way, i) => (
+          <div>
+            <dt>{way.name}</dt>
+            <dd><InstallPart part={way.part} id={`connect-${i}`} /></dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section aria-labelledby="ask-title">
+      <h2 id="ask-title">{t('Then ask')}</h2>
+      <ul class="to-ask">
+        {examples.map((example) => <li>{example}</li>)}
+      </ul>
+    </section>
+
+    <section aria-labelledby="tools-title">
+      <h2 id="tools-title">{t('What it can do')}</h2>
+      <dl class="connect">
+        {tools.map(([name, does]) => (
+          <div>
+            <dt><code>{name}</code></dt>
+            <dd>{does}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="after-table">{t('It only reads: nothing is installed or changed on your computer.')}</p>
+    </section>
+
+    <section aria-labelledby="local-title">
+      <h2 id="local-title">{t('To install from the conversation too')}</h2>
+      <p>
+        {t('Another server runs on your computer. It searches as well, so it takes the place of the first one. It installs, updates and removes extensions for {0} assistants, always shows what will change, and waits for your agreement.', [String(TOOLS.length)])}
+      </p>
+      <InstallPart part={{ text: t('Claude Code, in a terminal:'), commands: [`claude mcp add agenteca -- ${MCP_COMMAND}`] }} id="local-claude" />
+      <InstallPart part={{ text: t('Codex, in a terminal:'), commands: [`codex mcp add agenteca -- ${MCP_COMMAND}`] }} id="local-codex" />
+      <InstallPart part={{ text: t('Another assistant: add this command to its MCP servers.'), commands: [MCP_COMMAND] }} id="local-other" />
+      <p class="after-table">
+        {t('It needs Node.js 22 or later, and Git.')}{' '}
+        <a href="/download">{t('Rather type nothing? Use the app')}</a>
+      </p>
+    </section>
+
+    <section aria-labelledby="data-title">
+      <h2 id="data-title">{t('What it receives')}</h2>
+      <p>
+        {t('The words your assistant searches for, and the names of the extensions it reads. It keeps no log of searches and no profile, and never receives your conversation.')}{' '}
+        <a href="/privacy">{t('Privacy')}</a>
+      </p>
+      <p>
+        <a href="https://github.com/Agenteca/agenteca-mcp/blob/main/docs/hosted-server.md" rel="noopener noreferrer">{t('Documentation and troubleshooting')}</a>{' · '}
+        <a href="https://github.com/Agenteca/agenteca-server" rel="noopener noreferrer">{t('Source code')}</a>{' · '}
+        <a href="https://glama.ai/mcp/connectors/org.agenteca/agenteca" rel="noopener noreferrer">{t('Listing of the server on Glama')}</a>
+      </p>
+    </section>
+    <p
+      class="visually-hidden"
+      role="status"
+      aria-live="polite"
+      data-copy-status
+      data-copied={t('Command copied.')}
+      data-failed={t('Could not copy: select the command by hand.')}
+    >
+    </p>
+  </div>
+</Base>
+
+<script>
+  import { setUpCopyButtons } from '../scripts/install';
+  setUpCopyButtons();
+</script>

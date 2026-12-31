@@ -2018,6 +2018,42 @@ describe('privacy', () => {
   });
 });
 
+describe('the page at the address of the MCP server', () => {
+  it('says how to connect it, with commands that hold that address', async () => {
+    const { status, doc, dom } = await page('/mcp?lang=fr');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Le serveur MCP d’Agenteca');
+    const commands = [...doc.querySelectorAll('.command code')].map(text);
+    expect(commands).toEqual([
+      'https://agenteca.org/mcp',
+      'claude mcp add --transport http agenteca https://agenteca.org/mcp',
+      'codex mcp add agenteca --url https://agenteca.org/mcp',
+      '{ "mcpServers": { "agenteca": { "url": "https://agenteca.org/mcp" } } }',
+      '{ "servers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp" } } }',
+      'claude mcp add agenteca -- npx -y @agenteca/mcp',
+      'codex mcp add agenteca -- npx -y @agenteca/mcp',
+      'npx -y @agenteca/mcp',
+    ]);
+    for (const json of commands.filter((c) => c.startsWith('{'))) expect(() => JSON.parse(json)).not.toThrow();
+    expect([...doc.querySelectorAll('[aria-labelledby=tools-title] dt')].map(text)).toEqual([
+      'catalog_search',
+      'package_info',
+      'catalog_uses',
+      'catalog_packs',
+    ]);
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('is kept apart from the answer to an assistant, and found from the other pages', async () => {
+    const res = await fetch(`${base}/mcp`, { headers: { accept: 'text/html' } });
+    expect(res.headers.get('vary')).toMatch(/(^|, )Accept(,|$)/);
+    const { doc } = await page('/download');
+    expect(doc.querySelector('#without-installing a[href="/mcp"]')).not.toBeNull();
+    expect(doc.querySelector('.site-footer a[href="/mcp"]')).not.toBeNull();
+    expect(await (await fetch(`${base}/sitemap.xml`)).text()).toContain('/mcp</loc>');
+  });
+});
+
 describe('bar and bottom of the pages', () => {
   it('keeps three pages in the bar, and all of them at the bottom and in the menu of a phone', async () => {
     const home = await page('/');

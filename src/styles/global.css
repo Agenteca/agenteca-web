@@ -1854,13 +1854,58 @@ table.data.matrix td {
     background: var(--bg);
   }
 }
-.compatibility {
+.compatibility,
+.mcp-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 44px;
 }
-.compatibility h2 {
+.compatibility h2,
+.mcp-page h2 {
   margin-bottom: 10px;
+}
+/* The name on the left, what to do on the right; one under the other on a phone. */
+.connect {
+  margin: 0;
+}
+.connect > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.connect dt {
+  font-weight: 650;
+}
+.connect dd {
+  margin: 0;
+}
+.connect .install-part .command:first-child,
+.connect .install-part .button:first-child {
+  margin-top: 0;
+}
+.to-ask {
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.to-ask li + li {
+  margin-top: 6px;
+}
+.mcp-page .command {
+  max-width: 46rem;
+}
+/* A long name goes to a second line instead of touching the edges. */
+.install-part .button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 45em) {
+  .connect > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .meanings {
   display: grid;
