@@ -55,7 +55,7 @@ const by = (p: PackageItem): string => {
 };
 ---
 
-<Base title={text?.title ?? t('Pack not found')} description={text?.description || undefined} preview={collection && `collections/${collection.slug}`} current="explore">
+<Base title={text ? t('{0}: {1} skills and extensions for AI assistants', [text.title, packages.length]) : t('Pack not found')} crumbs={text && [{ name: t('Explore'), path: '/' }, { name: t('For your job'), path: '/collections' }, { name: text.title }]} description={text?.description || undefined} preview={collection && `collections/${collection.slug}`} current="explore">
   {
     failure && (
       <div class="wrap page-head">

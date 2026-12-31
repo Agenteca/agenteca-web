@@ -17,6 +17,8 @@ interface Props {
   hero?: boolean;
   /** The picture shown beside a link to this page: `packages/1`, `collections/legal`, `spaces`. Else the one of the site. */
   preview?: string;
+  /** The way to this page, as shown on it: search engines give it in place of the address. */
+  crumbs?: Array<{ name: string; path?: string }>;
   current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms' | 'support';
 }
 const { t, plural, locale } = Astro.locals.i18n;
@@ -26,6 +28,7 @@ const {
   description = t('Catalog of skills and extensions for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more.'),
   hero = false,
   preview = 'site',
+  crumbs,
   current,
 } = Astro.props;
 const providers = await cachedProviders();
@@ -50,8 +53,10 @@ const localized = (code: string): string => {
   if (code !== 'en') params.set('lang', code);
   return `${site}${Astro.url.pathname}${params.size > 0 ? `?${params}` : ''}`;
 };
+const localizedPath = (path: string, code: string): string => `${site}${path}${code === 'en' ? '' : `?lang=${code}`}`;
 const asked = Astro.url.searchParams.get('lang');
-const canonical = localized(asked && (LOCALES as readonly string[]).includes(asked) ? asked : 'en');
+const addressed = asked && (LOCALES as readonly string[]).includes(asked) ? asked : 'en';
+const canonical = localized(addressed);
 const xDefault = localized('en');
 /** The home page itself (not a search, a tag or a tool): the one that carries the name of the site. */
 const home = Astro.url.pathname === '/' && canonicalParams.size === 0 && !Astro.url.searchParams.has('q');
@@ -88,7 +93,18 @@ const structuredData = home && !company
         },
       ],
     }
-  : undefined;
+  : crumbs && !company
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((c, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: c.name,
+          item: c.path ? localizedPath(c.path, addressed) : canonical,
+        })),
+      }
+    : undefined;
 /** Pages of an account, or a search: not for search engines, nor the links they hold. */
 const closed =
   company !== undefined ||

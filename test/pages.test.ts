@@ -604,6 +604,7 @@ describe('search engines', () => {
     expect(rel(pkg, 'a[href*="lang=es"]')).toEqual([null]);
     const tool = (await page('/?tool=claude&lang=fr')).doc;
     expect(tool.title).toBe('Compétences et extensions pour Claude Code — Agenteca');
+    expect(text(tool.querySelector('h1'))).toBe('Compétences et extensions pour Claude Code');
     expect(rel(tool, '.tool-picker a[href*="tool=codex"]')).toEqual([null]);
     const tag = (await page('/?tag=development&lang=fr')).doc;
     expect(tag.title).toMatch(/\s: compétences et extensions pour assistants IA — Agenteca$/);
@@ -618,7 +619,20 @@ describe('search engines', () => {
     // The page of the extension itself is indexed, with what it does and its name in the title.
     const main = (await page('/packages/1')).doc;
     expect(main.querySelector('meta[name=robots]')).toBeNull();
-    expect(main.title).toBe('Relire du code avant de le partager (code-review) — Agenteca');
+    expect(main.title).toBe('Extension code-review\u00a0: Relire du code avant de le partager — Agenteca');
+  });
+
+  it('give the way to a page, as it is shown on it', async () => {
+    const way = async (url: string) => {
+      const { doc } = await page(url);
+      const data = JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!);
+      expect(data['@type']).toBe('BreadcrumbList');
+      const names = data.itemListElement.map((c: { name: string }) => c.name);
+      expect(names).toEqual([...doc.querySelectorAll('.crumbs li:not([aria-hidden])')].map((li) => text(li)));
+      return data.itemListElement.map((c: { item: string }) => c.item);
+    };
+    expect(await way('/packages/1?lang=fr')).toEqual([`${base}/?lang=fr`, `${base}/packages/1?lang=fr`]);
+    expect(await way('/packages/1?sort=recent')).toEqual([`${base}/`, `${base}/packages/1`]);
   });
 
   it('make `/?lang=en` the same page as `/`, and name the site on the home page', async () => {
@@ -2269,7 +2283,9 @@ describe('sending a page to someone', () => {
   it('shows a picture of the page beside its link', async () => {
     const { doc } = await page('/packages/1');
     expect(picture(doc)).toBe(`${base}/preview/fr/packages/1.jpg`);
-    expect(doc.querySelector('meta[name="twitter:card"]')!.getAttribute('content')).toBe('summary_large_image');
+    expect(doc.querySelector('meta[name="twitter:card"]')!.getAttribute('content')).toBe(
+      'summary_large_image',
+    );
     expect(picture((await page('/collections/writing', 'hi')).doc)).toBe(
       `${base}/preview/hi/collections/writing.jpg`,
     );
@@ -2282,7 +2298,11 @@ describe('sending a page to someone', () => {
       expect([res.status, res.headers.get('content-type')], path).toEqual([200, 'image/jpeg']);
       expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
       expect(res.headers.get('set-cookie')).toBeNull();
-      expect(Buffer.from(await res.arrayBuffer()).subarray(0, 3).toString('hex')).toBe('ffd8ff');
+      expect(
+        Buffer.from(await res.arrayBuffer())
+          .subarray(0, 3)
+          .toString('hex'),
+      ).toBe('ffd8ff');
     }
   });
 
@@ -2292,7 +2312,13 @@ describe('sending a page to someone', () => {
     expect((await page('/packages/8', undefined, { cookie: ALICE })).status).toBe(200);
     expect(await status('fr/packages/8', ALICE)).toBe(404);
     expect(await status('fr/packages/8', ROOT)).toBe(404);
-    for (const path of ['fr/packages/999', 'fr/packages/abc', 'xx/packages/1', 'fr/collections/nothing', 'xx/site'])
+    for (const path of [
+      'fr/packages/999',
+      'fr/packages/abc',
+      'xx/packages/1',
+      'fr/collections/nothing',
+      'xx/site',
+    ])
       expect(await status(path), path).toBe(404);
   });
 });

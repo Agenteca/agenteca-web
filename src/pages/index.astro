@@ -110,7 +110,12 @@ const crossed = q || tag ? 'nofollow' : undefined;
     <div class="hero-text">
       {showcase && <a class="pill" href="/guide"><b>{t('New')}</b> {t('Create your own skill without code, and share it')}</a>}
       <h1 id="hero-title">
-        <Fragment set:html={t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
+        {
+          /* The list of a tool or of a use says so: sixteen pages with one heading look like one page. */
+          !q && (tag || tool) ? title : (
+            <Fragment set:html={t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
+          )
+        }
       </h1>
       {
         showcase && (

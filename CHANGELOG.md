@@ -28,6 +28,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Changed
 
+- Titles that say what people search for: “pdf skill: Fill in, merge and convert PDFs” for an extension, the number of extensions for a profession, and a heading of its own for the list of each assistant and each use. Search engines also get the way to a page (`BreadcrumbList`), and a short text that says for which assistants an extension is.
 - The bar at the top keeps three links: explore, create a skill, download. The bottom of every page lists all the pages, by subject, and a phone has a menu with them.
 - « Nothing opened? » says that the AppImage (0.8.0 and later) opens the links of the site too, once it is in the applications of the computer.
 - Search engines are kept on the real pages. They no longer follow the sign-in, the tabs and the files of an extension, nor index the next pages of a list or a use crossed with a tool: thousands of nearly empty addresses were read in place of the extensions. The list of each tool and of each use has its own title and description, and the sitemap gives every page in the five languages.

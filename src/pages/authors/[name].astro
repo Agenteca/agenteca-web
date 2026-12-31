@@ -53,6 +53,7 @@ const link = (p: number) => {
 <Base
   title={failure ? t('Author not found') : t('Extensions by {0}', [account?.name ?? name])}
   description={failure ? undefined : t('The skills and extensions for AI assistants from the GitHub account {0}.', [`@${name}`])}
+  crumbs={failure ? undefined : [{ name: t('Explore'), path: '/' }, { name: `@${name}` }]}
   current="explore"
 >
   {

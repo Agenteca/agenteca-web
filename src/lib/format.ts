@@ -452,31 +452,70 @@ export function collectionFamilies(
 /** What the visitor reads first: the clear name of an extension, or its technical name when it has none. */
 export const displayName = (pkg: { name: string; title?: string | null }): string => pkg.title || pkg.name;
 
+/** What an extension is, in the word that people search for: one skill, a service, or several things. */
+function namedKind(name: string, what: string, contents: ContentCounts | undefined, { t }: I18n): string {
+  const { skills = 0, mcpServers = 0, agents = 0, commands = 0, hooks = 0 } = contents ?? {};
+  if (agents + commands + hooks === 0) {
+    if (skills === 1 && mcpServers === 0) return t('{0} skill: {1}', [name, what]);
+    if (skills === 0 && mcpServers > 0) return t('{0} MCP server: {1}', [name, what]);
+  }
+  return t('{0} extension: {1}', [name, what]);
+}
+
+/** Cut between two words, for a line of a search result. */
+function shorten(text: string, room: number): string {
+  if (text.length <= room) return text;
+  const cut = text.slice(0, room - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > room / 2 ? cut.slice(0, space) : cut).replace(/[,;:\s]+$/, '')}…`;
+}
+
+const plainText = (text: string | null | undefined): string =>
+  (text ?? '').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
+
+interface Described {
+  name: string;
+  title?: string | null;
+  description?: string | null;
+  contents?: ContentCounts;
+}
+
 /**
- * The title of an extension's page for search engines and tabs: its clear name, with the technical
- * one. Without a clear name: its name and what it does, from the
- * first sentence of its description, cut at a word (or a character, in languages without spaces) so
- * that the whole title stays readable in a list of results.
+ * Title of the page of an extension, for tabs and search engines: its name, what it is and what it
+ * does, since people search for "pdf skill". The clear name when it has one, else the first sentence
+ * of its description.
  */
-export function pageTitle(
-  { name, title, description }: { name: string; title?: string | null; description?: string | null },
-  max = 70,
-): string {
-  if (title) return title.toLowerCase().includes(name.toLowerCase()) ? title : `${title} (${name})`;
-  const text = (description ?? '').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
+export function pageTitle({ name, title, description, contents }: Described, i18n: I18n, max = 70): string {
+  if (title) return namedKind(name, title, contents, i18n);
   const sentence =
-    text
+    plainText(description)
       .split(/(?<=[.!?。！？])\s*/)[0]
       ?.replace(/[.。]$/, '')
       .trim() ?? '';
   if (!sentence || sentence.toLowerCase() === name.toLowerCase()) return name;
-  const room = max - name.length - 2;
-  if (room < 15) return name;
-  if (sentence.length <= room) return `${name}: ${sentence}`;
-  const cut = sentence.slice(0, room - 1);
-  const space = cut.lastIndexOf(' ');
-  const short = space > room / 2 ? cut.slice(0, space) : cut;
-  return `${name}: ${short.replace(/[,;:\s]+$/, '')}…`;
+  const room = max - namedKind(name, '', contents, i18n).length;
+  return room < 15 ? name : namedKind(name, shorten(sentence, room), contents, i18n);
+}
+
+/** Text under the title in a search result: what it does, in the words of its author, and for whom. */
+export function pageSummary(
+  { description, tools }: { description: string | null; tools: Tool[] },
+  { t }: I18n,
+  max = 160,
+): string | undefined {
+  const names = tools.map((tool) => TOOL_LABELS[tool]);
+  const others = names.length - 3;
+  const forWhom =
+    names.length === 0
+      ? ''
+      : others > 1
+        ? t('For {0} and {1} others.', [names.slice(0, 3).join(', '), others])
+        : t('For {0}.', [names.join(', ')]);
+  const words = plainText(description);
+  const text =
+    !words || /[.!?…。！？।]$/.test(words) ? words : `${words}${/[\u4e00-\u9fff]$/.test(words) ? '。' : '.'}`;
+  const said = text && shorten(text, Math.max(60, max - forWhom.length - 1));
+  return [said, forWhom].filter(Boolean).join(' ') || undefined;
 }
 
 /** Scripts among the files of an extension: the assistant may run them, the installation never does. */

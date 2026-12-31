@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { apiBase, searchQuery } from '../src/lib/api.js';
+import { apiBase, searchQuery, type Tool } from '../src/lib/api.js';
 import {
   authorship,
   contrastRatio,
   formatDate,
   formatSize,
+  pageSummary,
   pageTitle,
   parsePage,
   parseTool,
@@ -125,44 +126,63 @@ describe('authorship', () => {
 });
 
 describe('the title of an extension page', () => {
-  it('adds what the extension does, from the first sentence of its description', () => {
-    expect(
-      pageTitle({
-        name: 'netlify-deploy',
-        description: 'Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when asked.',
-      }),
-    ).toBe('netlify-deploy: Deploy web projects to Netlify using the Netlify CLI…');
-    expect(pageTitle({ name: 'pdf', description: 'Read and fill PDF forms.' })).toBe(
-      'pdf: Read and fill PDF forms',
+  const en = createI18n('en');
+  const parts = { skills: 0, agents: 0, commands: 0, instructions: 0, hooks: 0, mcpServers: 0 };
+  const skill = { ...parts, skills: 1 };
+
+  it('says its name, what it is and what it does', () => {
+    const pdf = { name: 'pdf', title: 'Fill in, merge and convert PDFs' };
+    expect(pageTitle({ ...pdf, contents: skill }, en)).toBe('pdf skill: Fill in, merge and convert PDFs');
+    expect(pageTitle({ ...pdf, contents: { ...parts, mcpServers: 1 } }, en)).toBe(
+      'pdf MCP server: Fill in, merge and convert PDFs',
     );
-    expect(
-      pageTitle({ name: 'xlsx', description: '打开、创建、修正和转换电子表格。结果始终是电子表格文件。' }),
-    ).toBe('xlsx: 打开、创建、修正和转换电子表格');
+    expect(pageTitle({ ...pdf, contents: { ...skill, agents: 2 } }, en)).toBe(
+      'pdf extension: Fill in, merge and convert PDFs',
+    );
+    expect(pageTitle({ ...pdf, title: 'Remplir des PDF', contents: skill }, createI18n('fr'))).toBe(
+      'Compétence pdf\u00a0: Remplir des PDF',
+    );
   });
 
-  it('puts the clear name first, with the technical one when it says something else', () => {
-    expect(
-      pageTitle({ name: 'docx', title: 'Create and edit Word documents', description: 'Reads .docx.' }),
-    ).toBe('Create and edit Word documents (docx)');
-    expect(pageTitle({ name: 'pdf', title: 'Fill in, merge and convert PDFs' })).toBe(
-      'Fill in, merge and convert PDFs',
+  it('takes the first sentence of its description when it has no clear name', () => {
+    const description =
+      'Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when asked.';
+    expect(pageTitle({ name: 'netlify-deploy', description, contents: skill }, en)).toBe(
+      'netlify-deploy skill: Deploy web projects to Netlify using the…',
     );
+    expect(
+      pageTitle(
+        { name: 'xlsx', description: '打开、创建、修正和转换电子表格。结果始终是电子表格文件。' },
+        createI18n('zh'),
+      ),
+    ).toBe('xlsx 扩展：打开、创建、修正和转换电子表格');
   });
 
   it('keeps the name alone without a useful description', () => {
-    expect(pageTitle({ name: 'pdf', description: null })).toBe('pdf');
-    expect(pageTitle({ name: 'pdf', description: 'PDF' })).toBe('pdf');
-    expect(
-      pageTitle({
-        name: 'a-very-long-name-that-leaves-no-room-for-anything-else-at-all',
-        description: 'Does things.',
-      }),
-    ).toBe('a-very-long-name-that-leaves-no-room-for-anything-else-at-all');
+    expect(pageTitle({ name: 'pdf', description: null }, en)).toBe('pdf');
+    expect(pageTitle({ name: 'pdf', description: 'PDF' }, en)).toBe('pdf');
+    const name = 'a-very-long-name-that-leaves-no-room-for-anything-else-at-all';
+    expect(pageTitle({ name, description: 'Does things.' }, en)).toBe(name);
   });
 
   it('stays within the length of a search result', () => {
-    const title = pageTitle({ name: 'code-review', description: 'Review a pull request '.repeat(10) });
+    const title = pageTitle({ name: 'code-review', description: 'Review a pull request '.repeat(10) }, en);
     expect(title.length).toBeLessThanOrEqual(70);
     expect(title.endsWith('…')).toBe(true);
+  });
+});
+
+describe('the text under the title in a search result', () => {
+  const en = createI18n('en');
+
+  it('says for which assistants, and stays short', () => {
+    const tools = ['claude', 'codex', 'copilot', 'cursor', 'opencode', 'gemini'] as Tool[];
+    const text = pageSummary({ description: 'Use this skill for PDF files. '.repeat(20), tools }, en);
+    expect(text).toMatch(/… For Claude Code, Codex, GitHub Copilot and 3 others\.$/);
+    expect(text?.length).toBeLessThanOrEqual(160);
+    expect(pageSummary({ description: 'Reads PDFs', tools: ['claude'] }, en)).toBe(
+      'Reads PDFs. For Claude Code.',
+    );
+    expect(pageSummary({ description: null, tools: [] }, en)).toBeUndefined();
   });
 });

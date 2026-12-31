@@ -37,6 +37,7 @@ import {
   formatSize,
   iconGradient,
   isOpenSource,
+  pageSummary,
   pageTitle,
   parsePage,
   ratingNumber,
@@ -293,7 +294,7 @@ const ways =
     : [];
 ---
 
-<Base title={pkg ? pageTitle(pkg) : t('Extension not found')} description={pkg?.description ?? undefined} preview={pkg?.status === 'published' ? `packages/${pkg.id}` : undefined} current="explore">
+<Base title={pkg ? pageTitle(pkg, i18n) : t('Extension not found')} description={pkg && pageSummary(pkg, i18n)} crumbs={pkg && [{ name: t('Explore'), path: '/' }, { name: displayName(pkg) }]} preview={pkg?.status === 'published' ? `packages/${pkg.id}` : undefined} current="explore">
   {
     failure && (
       <div class="wrap page-head">
