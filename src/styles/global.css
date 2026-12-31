@@ -1793,6 +1793,24 @@ table.data th {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
 }
+table.data th[scope='row'] {
+  font-size: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+  padding: 12px;
+  vertical-align: top;
+}
+@media (max-width: 30em) {
+  table.data th[scope='row'],
+  table.data thead:has(+ tbody th[scope='row']) th:first-child {
+    padding-inline: 0 8px;
+  }
+}
+.after-table {
+  margin-top: 14px;
+  color: var(--muted);
+}
 table.data td {
   padding: 12px;
   border-bottom: 1px solid var(--border);

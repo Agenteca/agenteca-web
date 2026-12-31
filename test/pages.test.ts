@@ -564,6 +564,32 @@ afterAll(async () => {
 
 const text = (el: Element | null): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+describe('the page of an assistant', () => {
+  const table = async (path: string) => {
+    const { doc, dom } = await page(path);
+    const rows = [...doc.querySelectorAll('[aria-labelledby=places-title] tbody tr')];
+    return { doc, dom, rows: rows.map((tr) => [...tr.children].map((cell) => text(cell))) };
+  };
+
+  it('says where that one keeps each part of an extension', async () => {
+    const { doc, dom, rows } = await table('/?tool=cursor');
+    expect(text(doc.getElementById('places-title'))).toBe('Où vont les compétences dans Cursor');
+    expect(rows).toEqual([
+      ['Compétences', '.agents/skills/my-skill/SKILL.md', '~/.agents/skills/my-skill/SKILL.md'],
+      ['Agents', '.cursor/agents/my-agent.md', '~/.cursor/agents/my-agent.md'],
+      ['Commandes', '.cursor/commands/my-command.md', 'Pas installé par Agenteca'],
+      ['Serveurs MCP', '.cursor/mcp.json', '~/.cursor/mcp.json'],
+    ]);
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('says it on that page only', async () => {
+    for (const path of ['/', '/?tool=cursor&q=pdf', '/?tool=cursor&tag=development', '/?tool=nothing'])
+      expect((await table(path)).rows, path).toEqual([]);
+    expect((await table('/?tool=claude')).rows[0]![1]).toBe('.claude/skills/my-skill/SKILL.md');
+  });
+});
+
 describe('search engines', () => {
   it('give every page an absolute canonical address and its other languages', async () => {
     const { doc } = await page('/?tag=development&sort=name&lang=fr');

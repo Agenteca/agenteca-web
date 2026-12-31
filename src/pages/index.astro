@@ -8,6 +8,7 @@ import UseCaseScenes from '../components/UseCaseScenes.astro';
 import Base from '../layouts/Base.astro';
 import { api, cachedProviders, type Collection, type PackageItem, type PackagePage, parseSort, searchQuery, SORTS, type Tool, TOOLS } from '../lib/api';
 import { failureSentence, parsePage, parseTool, sortLabel, TOOL_LABELS, usageLabel } from '../lib/format';
+import { PLACES, type Places } from '../lib/places';
 import { askable } from '../lib/requests';
 
 const i18n = Astro.locals.i18n;
@@ -96,6 +97,14 @@ const description =
     : tag && !q
       ? t('Skills and extensions for your AI assistant, for this use: {0}. Read what each one does and install it in Claude Code, Codex, Cursor and others.', [usageLabel(tag, i18n)])
       : t('Find, read and install skills and extensions for your AI assistant: Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Qwen Code, Kimi Code, TRAE and more. Every extension is checked before you install it.');
+/** The page of an assistant says what the others do not: where that one keeps each part. */
+const places = tool && !tag && !q && page === 1 && !failure ? PLACES[tool] : undefined;
+const parts: Array<[keyof Places, string]> = [
+  ['skill', t('Skills')],
+  ['agent', t('Agents')],
+  ['command', t('Commands')],
+  ['mcp', t('MCP servers')],
+];
 /** A use crossed with a tool, or a search: see `partial` and `closed` in the layout. */
 const crossed = q || tag ? 'nofollow' : undefined;
 ---
@@ -349,6 +358,46 @@ const crossed = q || tag ? 'nofollow' : undefined;
               )}
             </nav>
           )}
+        </section>
+      )
+    }
+
+    {
+      places && tool && (
+        <section class="section" aria-labelledby="places-title">
+          <div class="section-head">
+            <div>
+              <h2 id="places-title">{t('Where skills go in {0}', [TOOL_LABELS[tool]])}</h2>
+              <p>
+                {t('A skill is a folder with a file named SKILL.md. In the folder of a project, {0} uses it for that project; in your personal folder (~), for all of them.', [TOOL_LABELS[tool]])}
+              </p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th scope="col">{t('What')}</th>
+                  <th scope="col">{t('For one project')}</th>
+                  <th scope="col">{t('For all your projects')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parts.map(([part, label]) => (
+                  <tr>
+                    <th scope="row">{label}</th>
+                    {[places.project[part], places.user[part]].map((at) => (
+                      <td>{at ? <code set:html={at.replaceAll('/', '/<wbr>')} /> : t('Not installed by Agenteca')}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="after-table">
+            {t('Agenteca puts each part of an extension in its place, after showing you the list, and takes it away when you remove the extension.')}{' '}
+            <Fragment set:html={t('{0}Install Agenteca{1} or {2}create your own skill{3}.', ['<a href="/download">', '</a>', '<a href="/guide">', '</a>'])} />
+          </p>
         </section>
       )
     }

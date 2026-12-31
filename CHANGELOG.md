@@ -16,6 +16,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- The page of each assistant (`/?tool=cursor`) says where that one keeps skills, agents, commands and MCP servers, for one project and for all of them. The sixteen pages showed nearly the same list.
 - The page of an extension has its name in its address: `/packages/pdf` instead of `/packages/5`, in the links of the site, the sitemap, what is shared and what search engines keep. The numbered addresses lead there for good, with their language, tab and file. A name that does not exist offers to search for it.
 - The page of an extension says which of its parts are not installed: the automations that start a program of the extension by themselves, which it counted among what runs, and the workflows, which only Claude Code has.
 - « Share » on the page of an extension and of a pack: copy the link, LinkedIn, X, WhatsApp or an e-mail, by plain links that load nothing from these companies; on a phone, its own share menu. Someone who has just published an extension is offered to send its page. A link to the site now shows a picture that names the extension or the pack and says what it does, in the language of the person who sends it; an extension that is not public has none.
