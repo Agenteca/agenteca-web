@@ -66,6 +66,9 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- Someone who makes the text of the browser bigger gets the layout that has room for it: the bar at the top went out of the screen.
+- The coloured end of the big titles, the grey text of the search fields and the links of the top bar are easier to read, in both themes.
+- The menus of the top bar close on Escape, which gives the focus back to their button, and on a click elsewhere.
 - Sentences that said more than the truth: the app “has no telemetry” though it counts installs, `ahub` “refuses” a content changed later (it keeps yours until you accept an update), and the text of the files of a private space is “erased” though the security check keeps the short passages it points out. The privacy page also says where the backups are copied.
 - A site that no longer answers, without having stopped, is stopped by the health check of its image after two to three minutes, and Docker starts it again (with `init: true` and a restart policy, as in the deployment of agenteca-server).
 - Sorting the home page, by most installed for example, lists every extension: those shown above, as good to start with, were left out, sometimes the first of the list.

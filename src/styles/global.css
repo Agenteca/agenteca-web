@@ -1,6 +1,9 @@
 /*
  * "Vitrine" style. Colour tokens: light theme, dark theme chosen with the switch, and the same dark
  * theme when the system asks for it. Every text/background pair meets WCAG AA (test/contrast.test.ts).
+ *
+ * The widths of the media queries are in em (16px each): someone who makes the text of the browser bigger
+ * gets the layout that has room for it.
  */
 :root {
   --bg: #ffffff;
@@ -13,6 +16,8 @@
   --control-border: #82879e;
   --accent: #5646ff;
   --accent-2: #e8603f;
+  /* The end of the title in colours, over the lights of the band. */
+  --title-end: #c43c1c;
   --accent-soft: #eeecff;
   --accent-contrast: #ffffff;
   --danger: #b4232f;
@@ -75,6 +80,7 @@
   --control-border: #6c7196;
   --accent: #9a91ff;
   --accent-2: #ff9a7e;
+  --title-end: #ff9a7e;
   --accent-soft: #24224a;
   --accent-contrast: #0b0c14;
   --danger: #ff8f9a;
@@ -126,6 +132,7 @@
     --control-border: #6c7196;
     --accent: #9a91ff;
     --accent-2: #ff9a7e;
+    --title-end: #ff9a7e;
     --accent-soft: #24224a;
     --accent-contrast: #0b0c14;
     --danger: #ff8f9a;
@@ -235,6 +242,10 @@ textarea {
   font: inherit;
   color: inherit;
 }
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 
 .wrap {
   max-width: 1200px;
@@ -252,7 +263,9 @@ textarea {
 .skip-link {
   position: absolute;
   left: 8px;
-  top: -60px;
+  top: 0;
+  /* Above the page, whatever the size of the text. */
+  transform: translateY(-100%);
   background: var(--accent);
   color: var(--accent-contrast);
   padding: 8px 12px;
@@ -261,6 +274,7 @@ textarea {
 }
 .skip-link:focus {
   top: 8px;
+  transform: none;
 }
 .muted {
   color: var(--muted);
@@ -394,7 +408,7 @@ textarea {
   min-height: 32px;
   padding: 0 14px 0 11px;
   border-radius: 99px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 80%, var(--text));
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
@@ -454,7 +468,7 @@ textarea {
   display: inline-block;
   padding: 7px 12px;
   border-radius: 99px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 80%, var(--text));
   font-size: 0.92rem;
   font-weight: 550;
   text-decoration: none;
@@ -841,7 +855,7 @@ textarea {
   font-weight: 800;
 }
 .gradient-text {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: linear-gradient(90deg, var(--accent), var(--title-end));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -967,7 +981,7 @@ textarea {
 .more-tools ul a:hover {
   background: var(--surface-2);
 }
-@media (max-width: 520px) {
+@media (max-width: 32.5em) {
   .more-tools ul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2290,7 +2304,7 @@ fieldset {
 }
 
 /* The menu comes first: the small search field steps aside when the header gets crowded. */
-@media (max-width: 1240px) {
+@media (max-width: 77.5em) {
   .mini-search {
     display: none;
   }
@@ -2941,17 +2955,17 @@ a.plain-link:hover {
   margin-top: 8px;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 73.75em) {
   .mini-search {
     display: none;
   }
 }
-@media (max-width: 1080px) {
+@media (max-width: 67.5em) {
   .site-nav a {
     padding: 7px 9px;
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .site-nav,
   .mini-search {
     display: none;
@@ -2989,7 +3003,7 @@ a.plain-link:hover {
     border-bottom: 1px solid var(--border);
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 38.75em) {
   /* The sides only: the blocks keep their own space above and below. */
   .wrap {
     padding-left: 16px;
@@ -3184,7 +3198,7 @@ a.plain-link:hover {
 .big-search .button {
   z-index: 2;
 }
-@media (max-width: 620px) {
+@media (max-width: 38.75em) {
   /* The button is under the field: the glow stays around the field. */
   .big-search::before {
     bottom: auto;
@@ -3476,13 +3490,13 @@ a.plain-link:hover {
 .feature-card:hover::after {
   opacity: 1;
 }
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .hero-split,
   .fan {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .scene-foot {
     flex-direction: column;
     align-items: stretch;
@@ -3750,14 +3764,14 @@ a.who:hover {
   padding: 14px 0 22px;
   font-size: 0.92rem;
 }
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .app-hero,
   .how,
   .systems {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 38.75em) {
   /* The whole window would be unreadable: its left side, with the catalog, is enough. */
   .app-hero .app-window img {
     width: 170%;
@@ -4038,24 +4052,24 @@ body:has(.pack-form) {
 html:has(.pack-form) {
   scroll-padding-bottom: 96px;
 }
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .pick.apps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .pick,
   .pick.apps {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .selection-body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 32.5em) {
   .selection-bar {
     width: calc(100vw - 24px);
     justify-content: space-between;
@@ -4072,7 +4086,7 @@ html:has(.pack-form) {
     flex-wrap: wrap;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 23.75em) {
   .selection-bar {
     padding: 8px 10px 8px 14px;
     font-size: 0.82rem;
@@ -4415,7 +4429,7 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
   margin: 20px 0 0 42px;
   font-size: 0.88rem;
 }
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .install-dialog[open],
   html:not(.js) .install-dialog {
     grid-template-columns: minmax(0, 1fr);
@@ -4508,7 +4522,7 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
     margin-left: 0;
   }
 }
-@media (max-width: 720px) and (pointer: coarse) {
+@media (max-width: 45em) and (pointer: coarse) {
   .phone-note {
     display: grid;
     gap: 12px;
@@ -4886,7 +4900,7 @@ html:not(.js) .js-only,
 .guide-help .muted {
   font-size: 0.88rem;
 }
-@media (min-width: 981px) {
+@media (min-width: 61.3125em) {
   .guide-panel {
     padding: 28px 32px 30px;
   }
@@ -4895,7 +4909,7 @@ html:not(.js) .js-only,
     align-items: start;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .guide-panel {
     padding: 18px 16px 20px;
   }
@@ -5261,7 +5275,7 @@ ol.guide-steps {
   align-items: center;
   gap: 10px 20px;
 }
-@media (min-width: 800px) {
+@media (min-width: 50em) {
   .guide-panel .field {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
@@ -5300,7 +5314,7 @@ ol.guide-steps {
   margin-bottom: 7px;
   padding: 0;
 }
-@media (max-width: 799px) {
+@media (max-width: 49.9375em) {
   .guide-say li,
   .guide-sayings li {
     grid-template-columns: minmax(0, 1fr);
@@ -5311,7 +5325,7 @@ ol.guide-steps {
     margin-top: 4px;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .guide-head {
     padding-top: 24px;
   }
@@ -6018,7 +6032,7 @@ fieldset.space-field > legend {
 .space-blocks h2 {
   margin: 0 0 14px;
 }
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   /* On two lines rather than out of the screen, where nothing says that there are more. */
   .space-head .tabs {
     flex-wrap: wrap;
@@ -6199,7 +6213,7 @@ fieldset.space-field > legend {
   background: #14152b;
   box-shadow: 0 18px 50px rgba(14, 16, 32, 0.34);
 }
-@media (min-width: 761px) and (min-height: 700px) {
+@media (min-width: 47.5625em) and (min-height: 43.75em) {
   .space-rights:has(input[name='ids']:checked) .space-assign {
     position: sticky;
     bottom: 16px;
@@ -6544,7 +6558,7 @@ fieldset.space-field > legend {
 .space-invited p {
   margin: 0;
 }
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .space-rule {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6577,7 +6591,7 @@ fieldset.space-field > legend {
     border-left: 0;
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 38.75em) {
   .eyes {
     min-height: 0;
     padding: 16px;

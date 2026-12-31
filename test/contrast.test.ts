@@ -59,6 +59,22 @@ describe('contrastes WCAG AA', () => {
     });
   }
 
+  it('the coloured end of the big titles is readable over the lights of the band', () => {
+    for (const [name, tokens] of Object.entries(themes()))
+      for (const light of ['bg', 'aurora-1', 'aurora-2', 'aurora-3'])
+        // Big text: 3:1. By night the lights are drawn half transparent over the page.
+        if (name === 'light' || light === 'bg')
+          expect(
+            contrastRatio(tokens['title-end']!, tokens[light]!),
+            `${name}, ${light}`,
+          ).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the widths of the media queries follow the size of the text', () => {
+    const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+    expect(css.match(/@media[^{]*\dpx[^{]*\{/g)).toBeNull();
+  });
+
   it('both themes define the same tokens', () => {
     const { light, dark } = themes();
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
