@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOCALES } from '../src/lib/i18n.js';
 import { drawPreview, pieces, PREVIEW_HEIGHT, PREVIEW_WIDTH, wrap } from '../src/lib/preview.js';
+import { previewAnswer } from '../src/lib/preview-answer.js';
 import { SHARE_TARGETS, sharedUrl, shareHref } from '../src/lib/share.js';
 
 /** Ten units for each letter: the lines can be counted by hand. */
@@ -9,7 +10,9 @@ const measure = (s: string): number => [...s].length * 10;
 describe('the address that is sent', () => {
   it('names the language, except English, the one of a program that asks for none', () => {
     expect(sharedUrl('https://agenteca.org/packages/2', 'en')).toBe('https://agenteca.org/packages/2');
-    expect(sharedUrl('https://agenteca.org/packages/2', 'fr')).toBe('https://agenteca.org/packages/2?lang=fr');
+    expect(sharedUrl('https://agenteca.org/packages/2', 'fr')).toBe(
+      'https://agenteca.org/packages/2?lang=fr',
+    );
   });
 
   it('arrives whole on each network, whatever the title holds', () => {
@@ -91,4 +94,26 @@ describe('the picture', () => {
     }
     expect(seen.size).toBe(LOCALES.length);
   });
+});
+
+describe('the pictures asked for', () => {
+  it('are drawn once, count for several requests, and never pile up', async () => {
+    let spent = 0;
+    const ask = (title: string, locale = 'en') =>
+      previewAnswer(
+        { params: { locale }, locals: { spend: (n: number) => (spent += n) } as unknown as App.Locals },
+        () => Promise.resolve({ kind: 'Extension', title, text: '', note: '' }),
+      );
+    expect((await ask('Again')).headers.get('content-type')).toBe('image/jpeg');
+    expect(spent).toBe(5);
+    expect((await ask('Again')).status).toBe(200);
+    expect(spent).toBe(5);
+    expect((await ask('Again', 'xx')).status).toBe(404);
+    const all = await Promise.all(Array.from({ length: 60 }, (_, n) => ask(`Picture ${n}`)));
+    const refused = all.filter((r) => r.status === 503);
+    expect(refused).toHaveLength(10);
+    expect(refused[0]!.headers.get('retry-after')).toBe('5');
+    expect(all.filter((r) => r.status === 200)).toHaveLength(50);
+    expect((await ask('Picture 59')).status).toBe(200);
+  }, 30_000);
 });

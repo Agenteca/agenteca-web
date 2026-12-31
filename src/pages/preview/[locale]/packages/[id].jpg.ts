@@ -4,9 +4,9 @@ import { authorship, displayName, hue, initials } from '../../../../lib/format';
 import { previewAnswer } from '../../../../lib/preview-answer';
 
 /** The picture of the page of an extension: read without the session, so never one that is not public. */
-export const GET: APIRoute = ({ params }) =>
-  previewAnswer(params.locale, async ({ locale, t, plural }) => {
-    const id = Number(params.id);
+export const GET: APIRoute = (context) =>
+  previewAnswer(context, async ({ locale, t, plural }) => {
+    const id = Number(context.params.id);
     if (!Number.isInteger(id) || id < 1) return undefined;
     const pkg = await api.package(id, undefined, locale);
     if (pkg.status !== 'published') return undefined;

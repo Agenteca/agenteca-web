@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Security
 
+- The pictures of the shared links are drawn one at a time, and each counts as several requests of its address: whoever asks for all of them no longer holds up the pages of the others.
 - Astro 7, whose earlier versions have known vulnerabilities, among them in its image service. That service, which the site does not use, is closed.
 - Newer versions of two libraries that come with Astro (`domutils`, `css-what`), whose earlier versions have known vulnerabilities. The site did not use the code at fault.
 - Content-Security-Policy on every page: only the scripts of the site run, even if a text read from a repository slipped one in, and no other site can show it in a frame.

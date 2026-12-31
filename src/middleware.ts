@@ -27,6 +27,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
       status: 429,
       headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': String(wait) },
     });
+  context.locals.spend = (more) => {
+    if (address) throttle.spend(address, more);
+  };
   if (!['GET', 'HEAD'].includes(context.request.method) && !sameOrigin(context.request))
     return new Response('Cross-site form submissions are refused.', {
       status: 403,

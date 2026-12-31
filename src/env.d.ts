@@ -8,5 +8,7 @@ declare namespace App {
     company: import('./lib/api').Company | undefined;
     /** Theme chosen with the switch; without it, the system preference applies. */
     theme: 'light' | 'dark' | undefined;
+    /** Counts a request that asks for a lot as several, for the address it comes from. */
+    spend: (more: number) => void;
   }
 }
