@@ -12,11 +12,17 @@ describe('README rendering', () => {
       '# Title\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1)) <img src=x onerror=alert(1)>',
       links,
     );
-    expect(html).toContain('<h1 id="readme-title">Title</h1>');
+    expect(html).toContain('<h2 id="readme-title">Title</h2>');
     expect(html).not.toContain('<script');
     expect(html).not.toContain('onerror');
     expect(html).not.toContain('href="javascript:');
     expect(html).not.toMatch(/<img/);
+  });
+
+  it('puts its headings under the main one of the page', () => {
+    expect(renderReadme('Title\n=====\n\n## Use\n\n###### Note', links)).toBe(
+      '<h2 id="readme-title">Title</h2>\n<h3 id="readme-use">Use</h3>\n<h6 id="readme-note">Note</h6>\n',
+    );
   });
 
   it('shows raw HTML as its reader sees it on GitHub', () => {

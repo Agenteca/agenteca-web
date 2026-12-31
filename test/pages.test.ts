@@ -178,6 +178,8 @@ const REVIEW = {
   updatedAt: '2026-11-12T10:00:00.000Z',
 };
 let families: unknown[] = [COLLECTION];
+/** Featured besides those of the list, as in the public catalog. */
+let alsoFeatured: unknown[] = [];
 /** Requests received by the fake API that change something, to check what the site sent. */
 const writes: Array<{ method: string; path: string; body: unknown }> = [];
 /** Query strings of the account deletions received by the fake API. */
@@ -360,6 +362,8 @@ function mockApi(): Promise<Server> {
             x.repository.split('/')[0]!.toLowerCase() === url.searchParams.get('author')!.toLowerCase()) &&
           (url.searchParams.get('featured') !== 'true' || x.featured),
       );
+      if (url.searchParams.get('featured') === 'true')
+        return send(200, { items: [...items, ...alsoFeatured], total: items.length, page, pageSize });
       return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
     }
     if (/^\/api\/v1\/packages\/[17]\/titles$/.test(p))
@@ -768,6 +772,27 @@ describe('page catalogue', () => {
     expect(search.doc.querySelector('.fan')).toBeNull();
   });
 
+  it('offers everyday tasks under the search, only those whose extension is there', async () => {
+    const tasks = (doc: Document) =>
+      [...doc.querySelectorAll('.starts a')].map((a) => [text(a), a.getAttribute('href')]);
+    expect(tasks((await page('/')).doc)).toEqual([]);
+    alsoFeatured = [
+      { ...PACKAGES[0], id: 91, name: 'pdf' },
+      { ...PACKAGES[0], id: 92, name: 'legal' },
+    ];
+    try {
+      const { doc, dom } = await page('/');
+      expect(tasks(doc)).toEqual([
+        ['relire un contrat', '/packages/legal'],
+        ['remplir un PDF', '/packages/pdf'],
+      ]);
+      expect(await a11y(dom)).toEqual([]);
+      expect(tasks((await page('/?q=pdf')).doc)).toEqual([]);
+    } finally {
+      alsoFeatured = [];
+    }
+  });
+
   it('shows the search, the tools, the featured packages and the catalog, usable without JavaScript', async () => {
     const { status, doc, dom } = await page('/');
     expect(status).toBe(200);
@@ -931,7 +956,8 @@ describe('page paquet', () => {
     // Without JavaScript, the copy buttons stay hidden and the commands stay readable.
     expect([...window.querySelectorAll<HTMLElement>('button')].every((b) => b.hidden)).toBe(true);
     // README: rendered, its HTML shown as text, its links to files sent to the file viewer.
-    expect(text(doc.querySelector('.prose h1'))).toBe('Code review');
+    expect(text(doc.querySelector('.prose h2'))).toBe('Code review');
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
     expect(html).not.toContain('<script>alert("readme")</script>');
     expect(doc.querySelector('.prose a')!.getAttribute('href')).toBe(
       '/packages/code-review?tab=files&file=.apm%2Fskills%2Freview%2FSKILL.md#tabs',

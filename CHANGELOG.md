@@ -16,6 +16,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- The page of an extension has one main heading: those of the README come one level below, for search engines and screen readers, with the space they had lost above and below.
+- Under the search field of the home page, four everyday tasks (review a contract, make a presentation…) open the extension that does them: on a phone, the first extension was two screens lower.
 - The page of a profession says, under each box, one thing to ask the assistant once the extension is installed, in the language of the reader.
 - The page of each assistant (`/?tool=cursor`) says where that one keeps skills, agents, commands and MCP servers, for one project and for all of them. The sixteen pages showed nearly the same list.
 - The page of an extension has its name in its address: `/packages/pdf` instead of `/packages/5`, in the links of the site, the sitemap, what is shared and what search engines keep. The numbered addresses lead there for good, with their language, tab and file. A name that does not exist offers to search for it.

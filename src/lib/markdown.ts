@@ -49,6 +49,10 @@ const slug = (heading: string): string =>
 export function renderReadme(text: string, links: ReadmeLinks): string {
   const env: Env = { links, headings: new Set() };
   const tokens = md.parse(text, env);
+  // The page has its own main heading: those of the README come one level below.
+  for (const token of tokens)
+    if (token.type === 'heading_open' || token.type === 'heading_close')
+      token.tag = `h${Math.min(6, Number(token.tag[1]) + 1)}`;
   for (const [i, token] of tokens.entries()) {
     if (token.type !== 'heading_open') continue;
     const words = (tokens[i + 1]?.children ?? []).filter(
