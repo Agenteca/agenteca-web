@@ -316,7 +316,7 @@ const ways =
             app,
             skills: skills.map((name) => ({
               name,
-              href: `/api/v1/packages/${pkg!.id}/versions/${encodeURIComponent(detail!.version)}/skills/${name}.zip?app=${app}`,
+              href: `/api/v1/packages/${pkg!.id}/versions/${encodeURIComponent(detail!.version)}/skills/${name}.${app === 'claude-app' ? 'skill' : 'zip'}?app=${app}`,
             })),
           })),
         },

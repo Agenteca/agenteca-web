@@ -33,7 +33,13 @@ const folded = assistants.length > shown + 1 ? assistants.length - shown : 0;
               <li data-folded={folded && i >= shown ? '' : undefined}>
                 <a href={`#install-${w.id}`} data-way={w.id}>
                   <span class={`dot ${w.tool ?? w.chat}`} aria-hidden="true" />
-                  {w.name}
+                  {w.hint ? (
+                    <span class="way-name">
+                      {w.name} <small>{w.hint}</small>
+                    </span>
+                  ) : (
+                    w.name
+                  )}
                 </a>
               </li>
             ))}
@@ -75,7 +81,7 @@ const folded = assistants.length > shown + 1 ? assistants.length - shown : 0;
           assistants.length > 0 && (
             <optgroup label={t('Your assistant')}>
               {assistants.map((w) => (
-                <option value={w.id}>{w.name}</option>
+                <option value={w.id}>{w.hint ? `${w.name} (${w.hint})` : w.name}</option>
               ))}
             </optgroup>
           )

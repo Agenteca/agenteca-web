@@ -46,14 +46,27 @@ describe('ways to install an extension', () => {
       expect(JSON.stringify(way)).not.toMatch(/commands|terminal|ahub|Node\.js/i);
       expect(way.steps[0]!.title).toBe('Download the file');
       expect(way.steps[0]!.parts[0]!.links).toEqual([
-        { href: `/pdf.zip?app=${way.id}`, label: 'pdf.zip', primary: true },
+        {
+          href: `/pdf.zip?app=${way.id}`,
+          label: way.id === 'claude-app' ? 'pdf.skill' : 'pdf.zip',
+          primary: true,
+        },
       ]);
       // The address of the page opens it (`scripts/install.ts`).
       expect(/^#install(?:-([a-z]+(?:-app)?))?$/.exec(`#install-${way.id}`)?.[1]).toBe(way.id);
     }
+    // Claude and Claude Code, Gemini and Gemini CLI: two words say which is which.
+    const hints = (l: typeof list) => l.filter((w) => w.hint).map((w) => `${w.name}: ${w.hint}`);
+    expect(hints(list)).toEqual([
+      'Claude: the site or the app',
+      'Gemini: the site or the app',
+      'Claude Code: to write code',
+      'Gemini CLI: in a terminal',
+    ]);
+    expect(hints(ways())).toEqual([]);
     const two = ways({ files: files(['a', 'b']) })[0]!;
     expect(two.steps[0]!.title).toBe('Download the files');
-    expect(two.steps[0]!.parts[0]!.links!.map((l) => l.label)).toEqual(['a.zip', 'b.zip']);
+    expect(two.steps[0]!.parts[0]!.links!.map((l) => l.label)).toEqual(['a.skill', 'b.skill']);
     expect(JSON.stringify(two)).toContain('Do the same with each file.');
   });
 

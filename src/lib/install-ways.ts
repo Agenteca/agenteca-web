@@ -35,6 +35,8 @@ export interface InstallWay {
   tool?: Tool;
   /** An application where a person adds the skill by hand: in the first list too, with the colour of its family. */
   chat?: NamedTool;
+  /** Said under its name, when two of the same family are in the list: Claude and Claude Code. */
+  hint?: string;
   sign?: string;
   /** Its Agenteca extension waits for the approval of the assistant's directory: the other ways come first. */
   also?: InstallLink[];
@@ -349,6 +351,9 @@ export function installWays(
       id: tool,
       name: TOOL_LABELS[tool],
       tool,
+      ...(target.files?.some((f) => CHAT_APPS[f.app].family === tool)
+        ? { hint: tool === 'claude' ? t('to write code') : t('in a terminal') }
+        : {}),
       ...(AWAITING.has(tool)
         ? // Another version: neither the app nor the server is asked for it by name.
           { steps: withAhub(tool), ...(ref ? {} : { also: instead }) }
@@ -514,15 +519,21 @@ function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']
   const several = file.skills.length > 1;
   return {
     id: file.app,
-    name: claude ? t('Claude (app)') : t('Gemini (app)'),
+    name: claude ? 'Claude' : 'Gemini',
+    hint: t('the site or the app'),
     chat: family,
     steps: [
       {
         title: several ? t('Download the files') : t('Download the file'),
         parts: [
           {
-            links: file.skills.map((s) => ({ href: s.href, label: `${s.name}.zip`, primary: !several })),
-            text: t('Do not open it: it is added as it is.'),
+            links: file.skills.map((s) => ({
+              href: s.href,
+              label: `${s.name}${claude ? '.skill' : '.zip'}`,
+              primary: !several,
+            })),
+            // Safari unpacks a ZIP file by itself, which makes it useless here.
+            ...(claude ? {} : { text: t('Do not open it: it is added as it is.') }),
           },
         ],
       },
@@ -532,7 +543,7 @@ function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']
           {
             text: claude
               ? t(
-                  'On the web or in the app on your computer: Customize, then Skills. Click “+” or “Add”, then “Upload skill” (or “Upload plugin”), and choose the file.',
+                  'Open your skills with this button, in Claude on the web. Click “Add” or “+”, then choose to upload a skill or a plugin, and give it the file. In the app on your computer, it is under “Explore” or “Customize”.',
                 )
               : t(
                   'On the web: Customize, then Skills. Click “Create”, then “Upload”, choose the file, and click “Create”.',
