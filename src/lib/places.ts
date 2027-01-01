@@ -1,4 +1,4 @@
-import type { Tool } from './api.js';
+import type { NamedTool } from './api.js';
 
 /**
  * Where Agenteca puts each part of an extension; a part that is absent is not installed for this assistant.
@@ -14,7 +14,7 @@ export interface Places {
 }
 
 /** Read from the adapters of `@agenteca/core`: in the folder of a project, then for all the projects of a person. */
-export const PLACES: Record<Tool, { project: Places; user: Places }> = {
+export const PLACES: Record<NamedTool, { project: Places; user: Places }> = {
   claude: {
     project: {
       skill: '.claude/skills/my-skill/SKILL.md',

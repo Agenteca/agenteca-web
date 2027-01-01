@@ -1,6 +1,7 @@
 import {
   type Contents,
   ApiError,
+  isNamed,
   type Collection,
   COLLECTION_FAMILIES,
   type CollectionFamily,
@@ -11,11 +12,12 @@ import {
   type Rating,
   type Report,
   type Sort,
+  type NamedTool,
   type Tool,
 } from './api.js';
 import { HTML_LANG, type I18n, type Locale } from './i18n.js';
 
-export const TOOL_LABELS: Record<Tool, string> = {
+export const TOOL_LABELS: Record<NamedTool, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
   copilot: 'GitHub Copilot',
@@ -34,9 +36,13 @@ export const TOOL_LABELS: Record<Tool, string> = {
   zcode: 'ZCode',
 };
 
-export function parseTool(value: string | null): Tool | undefined {
-  return value && value in TOOL_LABELS ? (value as Tool) : undefined;
+export function parseTool(value: string | null): NamedTool | undefined {
+  return value && value in TOOL_LABELS ? (value as NamedTool) : undefined;
 }
+
+/** The name of an assistant in a list. */
+export const toolName = (tool: Tool, { t }: Pick<I18n, 't'>): string =>
+  isNamed(tool) ? TOOL_LABELS[tool] : t('Other assistants');
 
 /** Owner of the repository of a package when it is on GitHub: `anthropics` for `github.com/anthropics/skills/…`. */
 export function repositoryOwner(repository: string): string | undefined {
@@ -512,7 +518,7 @@ export function pageSummary(
   { t }: I18n,
   max = 160,
 ): string | undefined {
-  const names = tools.map((tool) => TOOL_LABELS[tool]);
+  const names = tools.filter(isNamed).map((tool) => TOOL_LABELS[tool]);
   const others = names.length - 3;
   const forWhom =
     names.length === 0

@@ -1,4 +1,4 @@
-import { TOOLS, type Tool } from './api.js';
+import { type NamedTool, TOOLS, type Tool } from './api.js';
 import { TOOL_LABELS } from './format.js';
 import type { I18n } from './i18n.js';
 import type { Platform } from './platform.js';
@@ -78,11 +78,11 @@ const LOGIN = 'npx -y @agenteca/cli login';
  * Assistants whose directory is still looking at the Agenteca extension: shown as « Soon », with the
  * ways that need nobody's approval. Take one off this list the day its directory says yes.
  */
-export const AWAITING: ReadonlySet<Tool> = new Set<Tool>(['claude', 'antigravity', 'zcode']);
+export const AWAITING: ReadonlySet<NamedTool> = new Set<NamedTool>(['claude', 'antigravity', 'zcode']);
 const repo = (name: string) => `https://github.com/Agenteca/agenteca-${name}`;
 
 /** Most used first; the others keep the order of the catalog. */
-const FIRST: readonly Tool[] = ['claude', 'codex', 'copilot', 'cursor', 'gemini', 'opencode'];
+const FIRST: readonly NamedTool[] = ['claude', 'codex', 'copilot', 'cursor', 'gemini', 'opencode'];
 export const WAYS_SHOWN = FIRST.length;
 
 /** The app does not exist for the Mac: there, the extension of VS Code takes its place, which needs no Node.js either. */
@@ -151,7 +151,7 @@ export function installWays(
     approve('Agenteca'),
   ];
 
-  const assistants: Record<Tool, () => { steps: InstallStep[]; more?: string }> = {
+  const assistants: Record<NamedTool, () => { steps: InstallStep[]; more?: string }> = {
     claude: () => ({
       steps: [
         once('Claude Code', [
@@ -349,6 +349,20 @@ export function installWays(
       ...(AWAITING.has(tool) && !ref ? { soon: instead } : {}),
     }));
 
+  // No extension of Agenteca, no name in the catalog: the command line writes in the folder they share.
+  if (target.tools.includes('agent-skills'))
+    ways.push({
+      id: 'other',
+      // The names say it better than « another assistant »; the app shows the same.
+      name: 'Windsurf, Kiro, Zed…',
+      sign: '+',
+      steps: withAhub('agent-skills'),
+      note: {
+        text: t(
+          'For Windsurf, Kiro, Zed, Cline, Goose, Roo Code, Kilo Code, Warp, and any other assistant that reads the folder .agents/skills. It gets the skills, the agents and the commands. Online services (MCP servers) and automations are not added: each assistant has its own settings for them.',
+        ),
+      },
+    });
   if (!ref && !mac)
     ways.push({
       id: 'app',

@@ -23,6 +23,7 @@ import {
   type ReviewPage,
   type VersionDetail,
   TOOLS,
+  isNamed,
   type VersionItem,
 } from '../../lib/api';
 import {
@@ -495,7 +496,7 @@ const ways =
                     <a href="#tools">
                       {TOOLS.every((tool) => pkg!.tools.includes(tool))
                         ? t('Works with {0} tools', [TOOLS.length])
-                        : plural(pkg.tools.length, 'Works with {0} tool|Works with {0} tools')}
+                        : plural(pkg.tools.filter(isNamed).length, 'Works with {0} tool|Works with {0} tools')}
                     </a>
                   </li>
                 )}

@@ -1,8 +1,8 @@
 ---
 import FindingText from '../components/FindingText.astro';
 import Base from '../layouts/Base.astro';
-import { api, ApiError, type Preview, type Repository, type Tool, TOOLS } from '../lib/api';
-import { contentsLine, installedHooks, refusalSentence, timeAgo, TOOL_LABELS } from '../lib/format';
+import { api, ApiError, type Preview, type Repository, type Tool, ALL_TOOLS } from '../lib/api';
+import { contentsLine, installedHooks, refusalSentence, timeAgo, toolName } from '../lib/format';
 import { signInHref } from '../lib/session';
 
 const i18n = Astro.locals.i18n;
@@ -39,7 +39,7 @@ if (token && Astro.request.method === 'POST') {
         name: text('name'),
         description: text('description').slice(0, 300),
         tags: text('tags'),
-        tools: form.getAll('tools').map(String).filter((x): x is Tool => (TOOLS as string[]).includes(x)),
+        tools: form.getAll('tools').map(String).filter((x): x is Tool => (ALL_TOOLS as string[]).includes(x)),
       };
       const created = await api.publish(token, {
         source,
@@ -325,10 +325,10 @@ const stages = [t('Sign-in'), t('Repository'), t('Publishing')];
             <fieldset class="field">
               <legend>{t('Compatible tools')}</legend>
               <div class="tool-select">
-                {TOOLS.map((name) => (
+                {ALL_TOOLS.map((name) => (
                   <label>
                     <input type="checkbox" name="tools" value={name} checked={(typed?.tools ?? preview!.tools).includes(name)} />
-                    {TOOL_LABELS[name]}
+                    {toolName(name, Astro.locals.i18n)}
                   </label>
                 ))}
               </div>

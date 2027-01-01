@@ -708,6 +708,9 @@ textarea {
 .dot.zcode {
   background: var(--zcode);
 }
+.dot.agent-skills {
+  background: var(--muted);
+}
 .dot.junie {
   background: var(--junie);
 }

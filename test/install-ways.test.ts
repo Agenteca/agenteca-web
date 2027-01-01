@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOOLS } from '../src/lib/api.js';
+import { ALL_TOOLS, TOOLS } from '../src/lib/api.js';
 import { createI18n } from '../src/lib/i18n.js';
 import { AWAITING, installWays, type InstallTarget } from '../src/lib/install-ways.js';
 
@@ -93,6 +93,21 @@ describe('ways to install an extension', () => {
         .map((w) => w.id),
     ).toEqual(['codex']);
     expect(ways({ tools: [] }).map((w) => w.id)).toEqual(['app', 'terminal', 'editor', 'mcp']);
+  });
+
+  it('gives every other assistant the folder they share, with what it does not get', () => {
+    const list = ways({ tools: ALL_TOOLS });
+    expect(list.slice(-5).map((w) => w.id)).toEqual(['other', 'app', 'terminal', 'editor', 'mcp']);
+    const other = list.find((w) => w.id === 'other')!;
+    expect(other.tool).toBeUndefined();
+    expect(commands(list, 'other')).toEqual([
+      'npm install -g @agenteca/cli',
+      'ahub add anthropics/skills/skills/pdf --tool agent-skills',
+    ]);
+    expect(other.note!.text).toContain('Windsurf, Kiro, Zed');
+    expect(other.note!.text).toContain('MCP servers');
+    // An extension that gives nothing but an online service has nothing for them.
+    expect(ways({ tools: ['claude'] }).some((w) => w.id === 'other')).toBe(false);
   });
 
   it('installs another version from its exact revision, without the app nor the editors', () => {

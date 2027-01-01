@@ -4,7 +4,7 @@ import { Answers } from './answers.js';
 import type { Locale } from './i18n.js';
 import type { Click } from './visits.js';
 
-export type Tool =
+export type NamedTool =
   | 'claude'
   | 'codex'
   | 'copilot'
@@ -21,7 +21,10 @@ export type Tool =
   | 'qwen'
   | 'trae'
   | 'zcode';
-export const TOOLS: Tool[] = [
+/** `agent-skills`: every other assistant that reads the shared folder `.agents/skills` (Windsurf, Kiro, Zed…). */
+export type Tool = NamedTool | 'agent-skills';
+/** One assistant each: what the site counts and names. */
+export const TOOLS: NamedTool[] = [
   'claude',
   'codex',
   'copilot',
@@ -39,6 +42,9 @@ export const TOOLS: Tool[] = [
   'trae',
   'zcode',
 ];
+/** What a publisher can tick. */
+export const ALL_TOOLS: Tool[] = [...TOOLS, 'agent-skills'];
+export const isNamed = (tool: Tool): tool is NamedTool => tool !== 'agent-skills';
 
 export type PackageStatus = 'published' | 'pending' | 'blocked' | 'removed';
 

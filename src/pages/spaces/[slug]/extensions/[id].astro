@@ -8,7 +8,7 @@ import WhatItAdds from '../../../../components/WhatItAdds.astro';
 import WhoSees from '../../../../components/WhoSees.astro';
 import Layout from '../../../../layouts/Space.astro';
 import { ApiError, type SpaceExtensionDetail, spacesApi, type SpaceTeam, TOOLS } from '../../../../lib/api';
-import { formatDate, formatSize, installedHooks, severityLabel, TOOL_LABELS, whatRuns } from '../../../../lib/format';
+import { formatDate, formatSize, installedHooks, severityLabel, toolName, whatRuns } from '../../../../lib/format';
 import { installWays } from '../../../../lib/install-ways';
 import { platformOf } from '../../../../lib/platform';
 import { siteUrl } from '../../../../lib/session';
@@ -96,7 +96,7 @@ const everyTool = TOOLS.every((tool) => e.tools.includes(tool));
     <div><dt>{t('Last change')}</dt><dd>{formatDate(e.changedAt, locale)}</dd></div>
     <div>
       <dt>{t('Compatible tools')}</dt>
-      <dd>{everyTool ? t('All {0} tools', [TOOLS.length]) : e.tools.map((tool) => TOOL_LABELS[tool]).join(', ') || '—'}</dd>
+      <dd>{everyTool ? t('All {0} tools', [TOOLS.length]) : e.tools.map((tool) => toolName(tool, Astro.locals.i18n)).join(', ') || '—'}</dd>
     </div>
     {
       admin && (

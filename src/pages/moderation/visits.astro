@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { api, type Visits } from '../../lib/api';
-import { failureSentence, TOOL_LABELS } from '../../lib/format';
+import { failureSentence, toolName } from '../../lib/format';
 import { signInHref } from '../../lib/session';
 import { byWeek, type Click } from '../../lib/visits';
 
@@ -75,7 +75,7 @@ const pageRows = (rows: Visits['pages']): Row[] => rows.map((r) => ({ label: r.n
 /** The extension, the assistant when it is known, then what else there is to say. */
 const outcomeRows = (rows: Visits['removals'], more: (i: number) => string[] = () => []): Row[] =>
   rows.map((r, i) => ({
-    label: [r.name ?? r.page, ...(r.tool ? [TOOL_LABELS[r.tool] ?? r.tool] : []), ...more(i)].join(', '),
+    label: [r.name ?? r.page, ...(r.tool ? [toolName(r.tool, Astro.locals.i18n) ?? r.tool] : []), ...more(i)].join(', '),
     href: r.page,
     count: r.count,
   }));
@@ -88,7 +88,7 @@ const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = 
       { id: 'languages', title: t('Languages of the browsers'), first: t('Language'), rows: visits.languages.map((l) => ({ label: languages.of(l.language) ?? l.language, count: l.count })) },
       { id: 'requests', title: t('Extensions people asked for'), first: t('Their words'), rows: visits.requests.map((x) => ({ label: x.words, count: x.count })) },
       { id: 'installs', title: t('Most installed extensions'), first: t('Extension'), rows: pageRows(visits.installs) },
-      { id: 'tools', title: t('Installs by assistant'), first: t('Assistant'), rows: visits.tools.map((x) => ({ label: TOOL_LABELS[x.tool] ?? x.tool, count: x.count })) },
+      { id: 'tools', title: t('Installs by assistant'), first: t('Assistant'), rows: visits.tools.map((x) => ({ label: toolName(x.tool, Astro.locals.i18n) ?? x.tool, count: x.count })) },
       { id: 'failures', title: t('Installations that failed'), first: t('Extension, assistant and reason'), rows: outcomeRows(visits.failures, (i) => [REASON_LABELS[visits.failures[i]!.reason] ?? visits.failures[i]!.reason]) },
       { id: 'removals', title: t('Extensions removed'), first: t('Extension and assistant'), rows: outcomeRows(visits.removals) },
     ]

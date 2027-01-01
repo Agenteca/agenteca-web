@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { api, ApiError, type DescriptionTranslation, type PackageItem, type Tool, TOOLS } from '../../../lib/api';
-import { failureSentence, packagePath, refusalSentence, TOOL_LABELS } from '../../../lib/format';
+import { api, ApiError, type DescriptionTranslation, type PackageItem, type Tool, ALL_TOOLS } from '../../../lib/api';
+import { failureSentence, packagePath, refusalSentence, toolName } from '../../../lib/format';
 import { HTML_LANG, type Locale, LOCALE_NAMES } from '../../../lib/i18n';
 import { signInHref } from '../../../lib/session';
 
@@ -70,7 +70,7 @@ if (pkg && Astro.request.method === 'POST') {
         .filter(Boolean)
         .slice(0, 20);
       const declared = form.get('tools-mode') === 'declared';
-      const tools = form.getAll('tools').map(String).filter((x): x is Tool => (TOOLS as string[]).includes(x));
+      const tools = form.getAll('tools').map(String).filter((x): x is Tool => (ALL_TOOLS as string[]).includes(x));
       if (!declared && tools.length === 0) throw new Error('tools');
       const changed = description !== (pkg.description ?? '');
       pkg = await api.edit(token, id, {
@@ -147,11 +147,11 @@ const translationOf = (language: DescriptionTranslation['language']) =>
                   <input type="radio" name="tools-mode" value="chosen" checked /> {t('These ones:')}
                 </label>
                 <div class="tool-select">
-                  {TOOLS.map((name) => (
+                  {ALL_TOOLS.map((name) => (
                     <label>
                       <input type="checkbox" name="tools" value={name} checked={pkg!.tools.includes(name)} />
                       <span class={`dot ${name}`} aria-hidden="true" />
-                      {TOOL_LABELS[name]}
+                      {toolName(name, Astro.locals.i18n)}
                     </label>
                   ))}
                 </div>
