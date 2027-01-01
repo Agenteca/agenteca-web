@@ -12,7 +12,7 @@ export const GET: APIRoute = (context) =>
     const pack = await api.collection(slug);
     const { title, description } = collectionText(pack, locale);
     return {
-      kind: t('Pack for your job'),
+      kind: pack.family === 'live' ? t('Ready-made pack') : t('Pack for your job'),
       title,
       text: description ?? '',
       note: plural(pack.choiceCount, '{0} extension|{0} extensions'),

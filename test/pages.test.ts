@@ -1731,6 +1731,19 @@ describe('ratings, reviews and collections', () => {
     }
   });
 
+  it('does not call everyday life a job', async () => {
+    const trail = async () =>
+      [...(await page('/collections/writing')).doc.querySelectorAll('.crumbs a')].map(text);
+    expect(await trail()).toEqual(['Explorer', 'Pour votre métier']);
+    const { family } = COLLECTION;
+    try {
+      COLLECTION.family = 'live';
+      expect(await trail()).toEqual(['Explorer', 'Packs']);
+    } finally {
+      COLLECTION.family = family;
+    }
+  });
+
   it('installs what was ticked in a pack, without the connections it leaves out', async () => {
     const { status, doc, dom } = await page('/selection?pack=writing&p=1&p=2');
     expect(status).toBe(200);

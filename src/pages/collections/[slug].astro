@@ -53,9 +53,11 @@ const by = (p: PackageItem): string => {
   const { author } = authorship(p);
   return author ? ` · @${author}` : '';
 };
+/** Everyday life is not a job. */
+const group = collection?.family === 'live' ? t('Packs') : t('For your job');
 ---
 
-<Base title={text ? t('{0}: {1} skills and extensions for AI assistants', [text.title, packages.length]) : t('Pack not found')} crumbs={text && [{ name: t('Explore'), path: '/' }, { name: t('For your job'), path: '/collections' }, { name: text.title }]} description={text?.description || undefined} preview={collection && `collections/${collection.slug}`} current="explore">
+<Base title={text ? t('{0}: {1} skills and extensions for AI assistants', [text.title, packages.length]) : t('Pack not found')} crumbs={text && [{ name: t('Explore'), path: '/' }, { name: group, path: '/collections' }, { name: text.title }]} description={text?.description || undefined} preview={collection && `collections/${collection.slug}`} current="explore">
   {
     failure && (
       <div class="wrap page-head">
@@ -81,7 +83,7 @@ const by = (p: PackageItem): string => {
                 </li>
                 <li aria-hidden="true">›</li>
                 <li>
-                  <a href="/collections">{t('For your job')}</a>
+                  <a href="/collections">{group}</a>
                 </li>
                 <li aria-hidden="true">›</li>
                 <li aria-current="page">{text.title}</li>
