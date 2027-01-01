@@ -1,0 +1,201 @@
+---
+import InstallPart from '../../components/InstallPart.astro';
+import PackageIcon from '../../components/PackageIcon.astro';
+import PhoneNote from '../../components/PhoneNote.astro';
+import ShareMenu from '../../components/ShareMenu.astro';
+import Base from '../../layouts/Base.astro';
+import { api, type PackageItem } from '../../lib/api';
+import { collectionText, displayName, failureSentence, packagePath } from '../../lib/format';
+import { chatWay, skillFile } from '../../lib/install-ways';
+import { siteUrl } from '../../lib/session';
+import { sharedUrl } from '../../lib/share';
+
+/**
+ * The skills that a person adds by hand to one application, each with its file, by need: for those who
+ * come for Claude or Gemini and have never heard of an extension. The packs of everyday life first, then the rest.
+ */
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const APPS = {
+  claude: { app: 'claude-app', name: 'Claude', maker: 'Anthropic' },
+  gemini: { app: 'gemini-app', name: 'Gemini', maker: 'Google' },
+} as const;
+const slug = String(Astro.params.app ?? '');
+if (!Object.hasOwn(APPS, slug)) return Astro.rewrite('/404');
+const { app, name, maker } = APPS[slug as keyof typeof APPS];
+const other = slug === 'claude' ? 'gemini' : 'claude';
+
+const groups: Array<{ id: string; title: string; href?: string; items: PackageItem[] }> = [];
+let total = 0;
+let failure: string | undefined;
+try {
+  const [found, collections] = await Promise.all([
+    api.search({ fileFor: app, sort: 'name', pageSize: 100, lang: locale }),
+    api.collections(),
+  ]);
+  // A server older than this list answers with the whole catalog.
+  const left = new Map(found.items.filter((p) => p.fileFor?.includes(app)).map((p) => [p.id, p]));
+  total = left.size;
+  const live = collections.items.filter((c) => c.family === 'live');
+  const lists = await Promise.all(
+    live.map((c) => api.search({ collection: c.slug, choices: 'all', pageSize: 100, lang: locale })),
+  );
+  live.forEach((c, i) => {
+    // In the order of the pack, each skill once.
+    const items = lists[i]!.items.flatMap((p) => left.get(p.id) ?? []);
+    for (const p of items) left.delete(p.id);
+    const { title } = collectionText(c, locale);
+    if (items.length > 0) groups.push({ id: c.slug, title, href: `/collections/${c.slug}`, items });
+  });
+  if (left.size > 0) groups.push({ id: 'work', title: t('At work'), items: [...left.values()] });
+} catch (e) {
+  failure = failureSentence(e, i18n);
+  Astro.response.status = 502;
+}
+const way = chatWay({ app, skills: [] }, t);
+const title = t('Skills for {0}', [name]);
+const pageUrl = `${siteUrl(Astro.request)}/skills/${slug}`;
+---
+
+<Base
+  title={total > 0 ? t('{0} skills: {1} to download for free', [name, total]) : title}
+  description={t('Ready-made skills for {0}: letters, meals, trips, job search, studies. Download one, add it, then ask in your own words.', [name])}
+  crumbs={[{ name: t('Explore'), path: '/' }, { name: title }]}
+  current={`skills-${slug}`}
+>
+  <div class="wrap page-head">
+    <nav aria-label={t('Breadcrumb')}>
+      <ol class="crumbs">
+        <li>
+          <a href="/">{t('Explore')}</a>
+        </li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+    <div class="title-row">
+      <div>
+        <h1>{title}</h1>
+        <p class="lead">
+          {t('Each skill teaches {0} to do one thing well. Download the one you want, add it, then ask in your own words.', [name])}
+        </p>
+        {total > 0 && (
+          <a class="button secondary skill-how" href="#how" data-files-how>
+            {t('How to add one')}
+          </a>
+        )}
+      </div>
+      <ShareMenu url={sharedUrl(pageUrl, locale)} text={title} />
+    </div>
+  </div>
+  <div class="wrap skill-page">
+    {
+      failure && (
+        <div class="notice danger" role="alert">
+          <p>
+            {failure} {t('Try again in a moment.')}
+          </p>
+        </div>
+      )
+    }
+    {
+      !failure && total === 0 && (
+        <div class="empty">
+          <p>{t('No extension yet.')}</p>
+          <a class="button" href="/">
+            {t('Explore the catalog')}
+          </a>
+        </div>
+      )
+    }
+    {
+      total > 0 && (
+        <>
+          <dialog class="install-dialog alone" id="how" aria-labelledby="how-title" data-files-dialog>
+            <div class="install-steps">
+              <div class="install-head">
+                <h2 id="how-title">{t('How to add one')}</h2>
+                <button class="install-close" type="button" hidden data-files-close aria-label={t('Close')}>
+                  ×
+                </button>
+              </div>
+              <PhoneNote title={title} pageUrl={pageUrl} />
+              <section class="install-way">
+                <ol>
+                  {way.steps.map((step, s) => (
+                    <li>
+                      <h3>{step.title}</h3>
+                      {s === 0 && <InstallPart part={{ text: t('Click “Download” on the line of the skill you want.') }} id="how-file" />}
+                      {step.parts.map((part, p) => (
+                        <InstallPart part={part} id={`how-${s}-${p}`} />
+                      ))}
+                    </li>
+                  ))}
+                </ol>
+                {way.note && (
+                  <div class="install-note">
+                    <InstallPart part={way.note} id="how-note" />
+                  </div>
+                )}
+              </section>
+            </div>
+          </dialog>
+          {groups.map((g) => (
+            <section class="section" aria-labelledby={`group-${g.id}`}>
+              <div class="section-head">
+                <h2 id={`group-${g.id}`}>{g.title}</h2>
+              </div>
+              <ul class="skill-files">
+                {g.items.map((p) => {
+                  const files = p.fileSkills ?? [];
+                  return (
+                    <li>
+                      <PackageIcon name={p.name} />
+                      <div>
+                        <h3>
+                          <a href={packagePath(p)}>{displayName(p)}</a>
+                        </h3>
+                        {p.examples?.[0] ? <p>{t('“{0}”', [p.examples[0]])}</p> : <p>{p.description}</p>}
+                      </div>
+                      {files.length === 1 && p.latestVersion ? (
+                        <a
+                          class="button small secondary"
+                          href={skillFile(p.id, p.latestVersion, files[0]!, app)}
+                          rel="nofollow"
+                          data-file
+                          aria-label={t('Download {0}', [displayName(p)])}
+                        >
+                          {t('Download')}
+                        </a>
+                      ) : (
+                        <a class="button small secondary" href={`${packagePath(p)}#install-${app}`}>
+                          {plural(files.length, '{0} file|{0} files')}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          <section class="section skill-end">
+            <p>
+              {t('They are free. Each one comes from its author, with its license, and has gone through the security check: its page says what was found.')}{' '}
+              {t('Agenteca is independent from {0}.', [maker])}
+            </p>
+            <p>
+              <a href={`/skills/${other}`}>{t('Skills for {0}', [APPS[other].name])}</a>
+              <a href="/collections">{t('For your job')}</a>
+              <a href="/guide">{t('Create a skill')}</a>
+            </p>
+          </section>
+        </>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { setUpSkillFiles } from '../../scripts/skill-files';
+  setUpSkillFiles();
+</script>

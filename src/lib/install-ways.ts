@@ -521,8 +521,12 @@ const CHAT_APPS: Record<ChatApp, { family: NamedTool; href: string }> = {
   'gemini-app': { family: 'gemini', href: 'https://gemini.google.com/customize/skills' },
 };
 
-/** No program can write in these applications: the person downloads the skill, then adds it. */
-function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']): InstallWay {
+/** The file of one skill, for one of these applications. */
+export const skillFile = (id: number, version: string, skill: string, app: ChatApp): string =>
+  `/api/v1/packages/${id}/versions/${encodeURIComponent(version)}/skills/${skill}.${app === 'claude-app' ? 'skill' : 'zip'}?app=${app}`;
+
+/** No program can write in these applications: the person downloads the skill, then adds it. Without a skill, the steps alone. */
+export function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']): InstallWay {
   const { family, href } = CHAT_APPS[file.app];
   const claude = file.app === 'claude-app';
   const several = file.skills.length > 1;

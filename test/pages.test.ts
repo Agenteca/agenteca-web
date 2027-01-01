@@ -24,6 +24,7 @@ const PACKAGES = [
     catalog: 'default',
     name: 'code-review',
     fileFor: ['claude-app'],
+    fileSkills: ['relire'],
     title: 'Relire du code avant de le partager',
     source: 'acme/code-review#v1.2.0',
     repository: 'acme/code-review',
@@ -361,7 +362,9 @@ function mockApi(): Promise<Server> {
           (!tool || x.tools.includes(tool)) &&
           (!url.searchParams.get('author') ||
             x.repository.split('/')[0]!.toLowerCase() === url.searchParams.get('author')!.toLowerCase()) &&
-          (url.searchParams.get('featured') !== 'true' || x.featured),
+          (url.searchParams.get('featured') !== 'true' || x.featured) &&
+          (!url.searchParams.get('fileFor') ||
+            ('fileFor' in x && x.fileFor?.includes(url.searchParams.get('fileFor')!))),
       );
       if (url.searchParams.get('featured') === 'true')
         return send(200, { items: [...items, ...alsoFeatured], total: items.length, page, pageSize });
@@ -636,6 +639,43 @@ describe('the page that compares the assistants', () => {
     );
     expect(doc.querySelector('.site-footer a[href="/compatibility"]')).not.toBeNull();
     expect(await (await fetch(`${base}/sitemap.xml`)).text()).toContain('/compatibility</loc>');
+  });
+});
+
+describe('the skills of an application that takes files', () => {
+  it('gives each one with its file, and the steps to add it', async () => {
+    const { status, doc, dom } = await page('/skills/claude?lang=fr');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Compétences pour Claude');
+    const [item, ...others] = [...doc.querySelectorAll('.skill-files li')];
+    expect(others).toEqual([]);
+    expect(text(item!.querySelector('h3'))).toBe('Relire du code avant de le partager');
+    expect(text(item!.querySelector('p'))).toContain('Relis ma pull request avant la fusion.');
+    expect(item!.querySelector('a[data-file]')!.getAttribute('href')).toBe(
+      '/api/v1/packages/1/versions/1.2.0/skills/relire.skill?app=claude-app',
+    );
+    expect(doc.querySelectorAll('#how ol > li')).toHaveLength(3);
+    expect(text(doc.querySelector('#how'))).toContain('Ouvrez vos compétences dans Claude');
+    expect(doc.querySelector('[data-files-how]')!.getAttribute('href')).toBe('#how');
+    expect(await a11y(dom)).toEqual([]);
+  });
+
+  it('says so when there is none, and knows no other application', async () => {
+    const { status, doc } = await page('/skills/gemini');
+    expect(status).toBe(200);
+    expect(doc.querySelectorAll('.skill-files, #how')).toHaveLength(0);
+    expect(text(doc.querySelector('.empty'))).toContain('Aucune extension pour l’instant.');
+    expect((await page('/skills/chatgpt')).status).toBe(404);
+    expect((await page('/skills/constructor')).status).toBe(404);
+  });
+
+  it('is found from the home page, from the bottom of the pages and from the site map', async () => {
+    const { doc } = await page('/');
+    for (const app of ['claude', 'gemini']) {
+      expect(doc.querySelector(`.by-hand a[href="/skills/${app}"]`)).not.toBeNull();
+      expect(doc.querySelector(`.site-footer a[href="/skills/${app}"]`)).not.toBeNull();
+    }
+    expect(await (await fetch(`${base}/sitemap.xml`)).text()).toContain('/skills/claude</loc>');
   });
 });
 

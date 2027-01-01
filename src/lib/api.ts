@@ -95,6 +95,8 @@ export interface PackageItem {
   contents: ContentCounts;
   /** The applications where its skills are added by hand, from a file. */
   fileFor?: ChatApp[];
+  /** The names of these skills: see `skillFile`. */
+  fileSkills?: string[];
   owner: Owner | null;
   featured: boolean;
   /** Stars of the GitHub repository at the last check (null outside GitHub, or not checked yet). */
@@ -524,6 +526,8 @@ export interface SearchParams {
   author?: string;
   sort?: Sort;
   featured?: boolean;
+  /** Only those added to this application from a file. */
+  fileFor?: ChatApp;
   page?: number;
   pageSize?: number;
 }
@@ -553,6 +557,7 @@ export const api = {
     if (p.author) qs.set('author', p.author);
     if (p.sort) qs.set('sort', p.sort);
     if (p.featured) qs.set('featured', 'true');
+    if (p.fileFor) qs.set('fileFor', p.fileFor);
     if (p.page) qs.set('page', String(p.page));
     if (p.lang && p.lang !== 'en') qs.set('lang', p.lang);
     return call(`/api/v1/packages?${qs}`, base ? { base } : {});

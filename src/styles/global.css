@@ -4613,6 +4613,78 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
 .install-part .button {
   margin-right: 6px;
 }
+/* Skills to add by hand to an application: each one with its file, and the steps in a window without a list. */
+.install-dialog.alone {
+  width: min(600px, calc(100vw - 32px));
+  grid-template-columns: minmax(0, 1fr);
+}
+.install-dialog.alone:modal {
+  height: auto;
+}
+.page-head .skill-how {
+  margin-top: 16px;
+}
+.skill-files {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.skill-files li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.skill-files li:hover {
+  border-color: var(--control-border);
+}
+.skill-files div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.skill-files h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.skill-files h3 a {
+  color: inherit;
+}
+.skill-files p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.skill-files .button {
+  flex: none;
+}
+@media (max-width: 45em) {
+  .skill-files {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  /* The words need the width of a phone more than the initials do. */
+  .skill-files li > :first-child {
+    display: none;
+  }
+  .install-dialog.alone:modal {
+    width: 100vw;
+  }
+}
+.skill-end a + a,
+.by-hand a + a {
+  margin-left: 22px;
+}
+.by-hand {
+  margin: 18px 0 0;
+}
 /* The screen of another application, drawn: nothing in it can be clicked. */
 .screen {
   max-width: 420px;

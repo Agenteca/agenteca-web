@@ -235,6 +235,13 @@ const crossed = q || tag ? 'nofollow' : undefined;
             )}
           </div>
           <CollectionGrid collections={collections.slice(0, HOME_COLLECTIONS)} />
+          {!Astro.locals.company && (
+            <p class="by-hand">
+              {t('You only have the Claude or the Gemini app? Skills are added there from a file:')}{' '}
+              <a href="/skills/claude">{t('Skills for {0}', ['Claude'])}</a>
+              <a href="/skills/gemini">{t('Skills for {0}', ['Gemini'])}</a>
+            </p>
+          )}
         </section>
       )
     }

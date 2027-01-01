@@ -54,7 +54,7 @@ import {
   whatRuns,
 } from '../../lib/format';
 import { renderReadme } from '../../lib/markdown';
-import { installWays } from '../../lib/install-ways';
+import { installWays, skillFile } from '../../lib/install-ways';
 import { platformOf } from '../../lib/platform';
 import { appLink as appLinkOf } from '../../lib/selection';
 import { catalogLimits } from '../../lib/spaces';
@@ -316,7 +316,7 @@ const ways =
             app,
             skills: skills.map((name) => ({
               name,
-              href: `/api/v1/packages/${pkg!.id}/versions/${encodeURIComponent(detail!.version)}/skills/${name}.${app === 'claude-app' ? 'skill' : 'zip'}?app=${app}`,
+              href: skillFile(pkg!.id, detail!.version, name, app),
             })),
           })),
         },
