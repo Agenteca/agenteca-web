@@ -23,6 +23,7 @@ const PACKAGES = [
     id: 1,
     catalog: 'default',
     name: 'code-review',
+    fileFor: ['claude-app'],
     title: 'Relire du code avant de le partager',
     source: 'acme/code-review#v1.2.0',
     repository: 'acme/code-review',
@@ -868,7 +869,7 @@ describe('page catalogue', () => {
     );
     // The professions first, then a few extensions useful to everyone.
     expect([...doc.querySelectorAll('main h2')].map(text).slice(0, 2)).toEqual([
-      'Pour votre métier',
+      'Pour votre métier et pour vous',
       'Pour bien commencer',
     ]);
     expect(text(doc.querySelector('.feature-card'))).toContain('Relire du code avant de le partager');
@@ -1712,11 +1713,13 @@ describe('ratings, reviews and collections', () => {
     families = [
       COLLECTION,
       { ...COLLECTION, slug: 'legal', family: 'run' },
+      { ...COLLECTION, slug: 'everyday-life', family: 'live', icon: 'home' },
       { ...COLLECTION, slug: 'x', family: null },
     ];
     try {
       const { doc, dom } = await page('/collections');
       expect([...doc.querySelectorAll('.family h2')].map(text)).toEqual([
+        'Pour soi',
         'Gérer une entreprise',
         'Créer, chercher, enseigner',
         'Autres métiers',
@@ -1748,6 +1751,13 @@ describe('ratings, reviews and collections', () => {
       `${base}/selection?p=1-2&pack=writing`,
     );
     expect(await a11y(dom)).toEqual([]);
+
+    // The Claude app takes skills one at a time: only those it accepts are named.
+    const byHand = [...doc.querySelectorAll('.install-by-hand a')];
+    expect(byHand.map((x) => [text(x), x.getAttribute('href')])).toEqual([
+      ['Relire un texte', '/packages/code-review'],
+    ]);
+    expect((await page('/selection?p=2')).doc.querySelector('.install-by-hand')).toBeNull();
 
     // Just what the pack installs by itself: its name is enough.
     const whole = await page('/selection?pack=writing&p=1');

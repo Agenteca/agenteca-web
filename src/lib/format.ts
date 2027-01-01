@@ -440,6 +440,7 @@ export function collectionText(
 /** Name of a group of professions. */
 export function familyLabel(family: CollectionFamily, { t }: I18n): string {
   const labels: Record<CollectionFamily, () => string> = {
+    live: () => t('For yourself'),
     run: () => t('Run a business'),
     sell: () => t('Sell and communicate'),
     steer: () => t('Plan and analyze'),

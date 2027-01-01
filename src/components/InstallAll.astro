@@ -1,5 +1,6 @@
 ---
 import type { PackageItem } from '../lib/api';
+import { displayName, packagePath } from '../lib/format';
 import { platformOf } from '../lib/platform';
 import { appLink, installAllCommand, packCommand, packEditorLink, type PickedPack } from '../lib/selection';
 import { siteUrl } from '../lib/session';
@@ -18,6 +19,8 @@ const link = appLink(packages, pack?.slug);
 /** The app does not exist for the Mac. */
 const mac = platformOf(Astro.request.headers.get('user-agent')) === 'mac';
 const command = pack ? packCommand(pack) : installAllCommand(packages);
+/** Those that the Claude app or Gemini accepts: a person adds them there one at a time. */
+const byHand = packages.filter((p) => p.fileFor?.length);
 const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.search}`;
 ---
 
@@ -57,9 +60,24 @@ const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.searc
   )
 }
 {
+  byHand.length > 0 && (
+    <div class="install-terminal install-by-hand">
+      <h3>{mac ? t('In the Claude app or in Gemini') : t('Or in the Claude app or in Gemini')}</h3>
+      <p class="hint">{t('These can be added there, one at a time: open one, then “Install”.')}</p>
+      <ul>
+        {byHand.map((p) => (
+          <li>
+            <a href={packagePath(p)}>{(pack && p.choice?.label) || displayName(p)}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+{
   pack && (
     <div class="install-terminal install-editor">
-      <h3>{mac ? t('In VS Code') : t('Or in VS Code')}</h3>
+      <h3>{mac && byHand.length === 0 ? t('In VS Code') : t('Or in VS Code')}</h3>
       <p class="hint">
         <Fragment
           set:html={t('The {0} has a Packs tab, with this one in it.', [
@@ -74,7 +92,7 @@ const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.searc
   )
 }
 <div class="install-terminal">
-  <h3>{mac && !pack ? t('In a terminal') : t('Or in a terminal')}</h3>
+  <h3>{mac && !pack && byHand.length === 0 ? t('In a terminal') : t('Or in a terminal')}</h3>
   <CommandLine id="cmd-all" command={command} />
   <p class="hint">
     <Fragment

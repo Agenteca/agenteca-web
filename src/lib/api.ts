@@ -93,6 +93,8 @@ export interface PackageItem {
   repositoryChanged?: boolean;
   scan: 'clean' | 'warnings' | 'blocked';
   contents: ContentCounts;
+  /** The applications where its skills are added by hand, from a file. */
+  fileFor?: ChatApp[];
   owner: Owner | null;
   featured: boolean;
   /** Stars of the GitHub repository at the last check (null outside GitHub, or not checked yet). */
@@ -342,10 +344,11 @@ export const COLLECTION_ICONS = [
   'flask',
   'checklist',
   'building',
+  'home',
 ] as const;
 export type CollectionIcon = (typeof COLLECTION_ICONS)[number];
-/** Groups of professions, in the order shown. */
-export const COLLECTION_FAMILIES = ['run', 'sell', 'steer', 'create', 'build'] as const;
+/** Everyday life, then the groups of professions, in the order shown. */
+export const COLLECTION_FAMILIES = ['live', 'run', 'sell', 'steer', 'create', 'build'] as const;
 export type CollectionFamily = (typeof COLLECTION_FAMILIES)[number];
 export const COLLECTION_LOCALES = ['fr', 'es', 'zh', 'hi'] as const;
 

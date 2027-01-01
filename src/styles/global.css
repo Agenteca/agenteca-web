@@ -4133,6 +4133,14 @@ a.who:hover {
 .install-editor .button {
   margin-top: 10px;
 }
+.install-by-hand ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 2px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
 .share-url {
   flex: 1;
   min-width: 0;
@@ -4819,6 +4827,7 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
   .install-app [data-app-open],
   .install-app .app-missing,
   .install-app .app-then,
+  .install-by-hand,
   .install-editor {
     display: none;
   }
