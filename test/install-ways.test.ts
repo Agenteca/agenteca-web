@@ -29,17 +29,23 @@ describe('ways to install an extension', () => {
     }
   });
 
-  it('says « soon » where the extension waits for an approval, and leads to the ways that need none', () => {
+  it('gives what works today where the extension waits for an approval, without a word of it', () => {
     const list = ways();
-    const soon = list.filter((w) => w.soon);
-    expect(soon.map((w) => w.id).sort()).toEqual([...AWAITING].sort());
-    for (const way of soon) {
-      expect(way.soon!.map((l) => l.href)).toEqual(['#install-app', '#install-mcp']);
-      // What works today without it stays there.
-      expect(way.steps).toHaveLength(3);
+    const others = list.filter((w) => w.also);
+    expect(others.map((w) => w.id).sort()).toEqual([...AWAITING].sort());
+    for (const way of others) {
+      expect(way.also!.map((l) => l.href)).toEqual(['#install-app', '#install-mcp']);
+      expect(commands(list, way.id)).toEqual([
+        'npm install -g @agenteca/cli',
+        `ahub add anthropics/skills/skills/pdf --tool ${way.id}`,
+      ]);
+      expect(JSON.stringify(way)).not.toMatch(/github\.com|marketplace|plugin/i);
     }
-    expect(list.find((w) => w.id === 'cursor')!.soon).toBeUndefined();
-    expect(ways({ ref: 'v1.0.0', appLink: undefined }).some((w) => w.soon)).toBe(false);
+    expect(list.find((w) => w.id === 'cursor')!.also).toBeUndefined();
+    expect(ways({ ref: 'v1.0.0', appLink: undefined }).some((w) => w.also)).toBe(false);
+    expect(commands(ways({ ref: 'v1.0.0', appLink: undefined }), 'claude').at(-1)).toMatch(
+      /v1\.0\.0 --tool claude$/,
+    );
   });
 
   it('installs through the MCP server of the computer', () => {
@@ -60,12 +66,11 @@ describe('ways to install an extension', () => {
 
   it('names the command of each assistant, and the tool where the command line writes for it', () => {
     const list = ways();
-    expect(commands(list, 'claude')).toContain('/agenteca:hub install pdf');
+    expect(commands(list, 'claude')).toContain('ahub add anthropics/skills/skills/pdf --tool claude');
     expect(commands(list, 'codex')).toContain('codex plugin add agenteca@agenteca');
     expect(commands(list, 'codex')).toContain('$agenteca:hub install pdf');
     expect(commands(list, 'gemini')).toContain('/hub install pdf');
     expect(commands(list, 'deepseek')).toContain('ahub add anthropics/skills/skills/pdf --tool deepseek');
-    // The plugin of Claude Code runs the ahub of the computer: it is part of the preparation.
     expect(commands(list, 'claude')[0]).toBe('npm install -g @agenteca/cli');
   });
 
@@ -113,7 +118,7 @@ describe('ways to install an extension', () => {
   it('installs another version from its exact revision, without the app nor the editors', () => {
     const list = ways({ ref: 'v1.0.0', appLink: undefined });
     expect(list.slice(-2).map((w) => w.id)).toEqual(['terminal', 'mcp']);
-    expect(commands(list, 'claude')).toContain('/agenteca:hub install anthropics/skills/skills/pdf#v1.0.0');
+    expect(commands(list, 'claude')).toContain('ahub add anthropics/skills/skills/pdf#v1.0.0 --tool claude');
     expect(commands(list, 'cursor')).toContain('ahub add anthropics/skills/skills/pdf#v1.0.0 --tool cursor');
     expect(JSON.stringify(list)).not.toContain('#install-app');
   });
@@ -140,7 +145,7 @@ describe('ways to install an extension', () => {
     expect(signIn('app').text).toContain('open Settings');
     for (const id of ['editor', 'cursor', 'junie']) expect(signIn(id).text).toContain('Agenteca view');
     expect(commands(list, 'terminal')).toContain('ahub add quote@acme-1234');
-    expect(commands(list, 'claude')).toContain('/agenteca:hub install quote@acme-1234');
+    expect(commands(list, 'claude')).toContain('ahub add quote@acme-1234 --tool claude');
     expect(commands(list, 'mcp')).toContain('Install quote@acme-1234 with Agenteca');
     expect(JSON.stringify(list.find((w) => w.id === 'cursor'))).toContain('search for quote.');
   });

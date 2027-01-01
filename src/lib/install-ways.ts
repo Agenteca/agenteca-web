@@ -35,7 +35,7 @@ export interface InstallWay {
   tool?: Tool;
   sign?: string;
   /** Its Agenteca extension waits for the approval of the assistant's directory: the other ways come first. */
-  soon?: InstallLink[];
+  also?: InstallLink[];
   steps: InstallStep[];
   /** Said under the steps. */
   note?: InstallPart;
@@ -75,8 +75,9 @@ const IN_A_VIEW: ReadonlySet<string> = new Set(['editor', 'cursor', 'junie']);
 const LOGIN = 'npx -y @agenteca/cli login';
 
 /**
- * Assistants whose directory is still looking at the Agenteca extension: shown as « Soon », with the
- * ways that need nobody's approval. Take one off this list the day its directory says yes.
+ * Assistants whose directory is still looking at the Agenteca extension: the window gives what works
+ * with them today and needs nobody's approval, the command line first, without a word of the extension.
+ * Take one off this list the day its directory says yes.
  */
 export const AWAITING: ReadonlySet<NamedTool> = new Set<NamedTool>(['claude', 'antigravity', 'zcode']);
 const repo = (name: string) => `https://github.com/Agenteca/agenteca-${name}`;
@@ -344,9 +345,10 @@ export function installWays(
       id: tool,
       name: TOOL_LABELS[tool],
       tool,
-      ...assistants[tool](),
-      // Another version: neither the app nor the server is asked for it by name.
-      ...(AWAITING.has(tool) && !ref ? { soon: instead } : {}),
+      ...(AWAITING.has(tool)
+        ? // Another version: neither the app nor the server is asked for it by name.
+          { steps: withAhub(tool), ...(ref ? {} : { also: instead }) }
+        : assistants[tool]()),
     }));
 
   // No extension of Agenteca, no name in the catalog: the command line writes in the folder they share.

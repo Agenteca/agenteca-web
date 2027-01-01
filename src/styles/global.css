@@ -4553,37 +4553,13 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.install-nav .soon-tag {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 500;
-}
-.soon {
-  margin: 0;
-}
-.soon-ways {
+.other-ways {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
-}
-.soon-steps {
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-.soon-steps summary {
-  width: fit-content;
-  color: var(--muted);
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.soon-steps ol {
-  margin-top: 18px;
 }
 .install-note {
   margin-top: 22px;
@@ -4715,10 +4691,10 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
     min-height: 46px;
     margin: 10px 0 0;
   }
-  .soon-ways {
+  .other-ways {
     display: grid;
   }
-  .soon-ways .button {
+  .other-ways .button {
     width: 100%;
     min-height: 46px;
   }

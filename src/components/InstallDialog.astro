@@ -32,7 +32,6 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
                 <a href={`#install-${w.id}`} data-way={w.id}>
                   <span class={`dot ${w.tool}`} aria-hidden="true" />
                   {w.name}
-                  {w.soon && <span class="soon-tag">{t('Soon')}</span>}
                 </a>
               </li>
             ))}
@@ -74,7 +73,7 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
           assistants.length > 0 && (
             <optgroup label={t('Your assistant')}>
               {assistants.map((w) => (
-                <option value={w.id}>{w.soon ? t('{0} (soon)', [w.name]) : w.name}</option>
+                <option value={w.id}>{w.name}</option>
               ))}
             </optgroup>
           )
@@ -103,14 +102,12 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
         );
         return (
           <section class="install-way" id={`install-${w.id}`} data-panel={w.id} aria-label={w.name}>
-            {w.soon ? (
-              <>
-                <p class="soon">
-                  <strong>{t('Coming soon in {0}.', [w.name])}</strong>{' '}
-                  {t('The Agenteca extension for this assistant is waiting for its approval. Until then, two other ways work with it:')}
-                </p>
-                <ul class="soon-ways">
-                  {w.soon.map((link) => (
+            {steps}
+            {w.also && (
+              <div class="install-note">
+                <p>{t('Two other ways work with {0}:', [w.name])}</p>
+                <ul class="other-ways">
+                  {w.also.map((link) => (
                     <li>
                       <a class="button secondary" href={link.href} data-way-link={link.href.replace('#install-', '')}>
                         {link.label}
@@ -118,13 +115,7 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
                     </li>
                   ))}
                 </ul>
-                <details class="soon-steps">
-                  <summary>{t('Install without waiting, with commands')}</summary>
-                  {steps}
-                </details>
-              </>
-            ) : (
-              steps
+              </div>
             )}
             {w.note && (
               <div class="install-note">

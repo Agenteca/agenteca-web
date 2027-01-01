@@ -989,9 +989,7 @@ describe('page paquet', () => {
       [...window.querySelectorAll(`#install-${way} code`)].map((c) => c.textContent);
     expect(commands('claude')).toEqual([
       'npm install -g @agenteca/cli',
-      '/plugin marketplace add agenteca/agenteca-claude-code',
-      '/plugin install agenteca@agenteca',
-      '/agenteca:hub install code-review',
+      'ahub add acme/code-review#v1.2.0 --tool claude',
     ]);
     expect(commands('terminal')).toContain('ahub add acme/code-review#v1.2.0');
     expect(window.querySelector('a[href^="vscode://agenteca.agenteca/open"]')).not.toBeNull();
@@ -2324,7 +2322,7 @@ describe('download page', () => {
     }
     const { doc } = await page('/packages/code-review', 'fr', { userAgent: MAC });
     expect(text(doc.querySelector('[data-panel=terminal]'))).toContain('Pas de Node.js ? Prenez VS Code');
-    expect([...doc.querySelectorAll('[data-panel=claude] .soon-ways a')].map(text)).toEqual([
+    expect([...doc.querySelectorAll('[data-panel=claude] .other-ways a')].map(text)).toEqual([
       'Avec VS Code',
       'Avec le serveur MCP',
     ]);
