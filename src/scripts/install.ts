@@ -186,7 +186,7 @@ export function setUpInstallDialog(): void {
       event.preventDefault();
       open(button.dataset.installOpen || undefined);
     });
-  const asked = /^#install(?:-([a-z]+))?$/.exec(location.hash);
+  const asked = /^#install(?:-([a-z]+(?:-app)?))?$/.exec(location.hash);
   if (asked) open(asked[1]);
 }
 

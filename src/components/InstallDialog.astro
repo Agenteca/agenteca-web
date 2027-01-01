@@ -15,9 +15,11 @@ interface Props {
 }
 const { t } = Astro.locals.i18n;
 const { title, ways, pageUrl } = Astro.props;
-const assistants = ways.filter((w) => w.tool);
-const others = ways.filter((w) => !w.tool);
-const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHOWN : 0;
+const assistants = ways.filter((w) => w.tool ?? w.chat);
+const others = ways.filter((w) => !(w.tool ?? w.chat));
+/** The applications where the skill is added by hand come first, and hide nothing. */
+const shown = WAYS_SHOWN + ways.filter((w) => w.chat).length;
+const folded = assistants.length > shown + 1 ? assistants.length - shown : 0;
 ---
 
 <dialog class="install-dialog" id="install" aria-labelledby="install-dialog-title" data-install-dialog>
@@ -28,9 +30,9 @@ const folded = assistants.length > WAYS_SHOWN + 1 ? assistants.length - WAYS_SHO
           <h3>{t('Your assistant')}</h3>
           <ul data-ways>
             {assistants.map((w, i) => (
-              <li data-folded={folded && i >= WAYS_SHOWN ? '' : undefined}>
+              <li data-folded={folded && i >= shown ? '' : undefined}>
                 <a href={`#install-${w.id}`} data-way={w.id}>
-                  <span class={`dot ${w.tool}`} aria-hidden="true" />
+                  <span class={`dot ${w.tool ?? w.chat}`} aria-hidden="true" />
                   {w.name}
                 </a>
               </li>

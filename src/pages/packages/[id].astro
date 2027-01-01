@@ -312,6 +312,13 @@ const ways =
           ...pkg,
           ...(isLatest ? { appLink } : { ref: detail.ref }),
           vscodeLink,
+          files: (isLatest ? detail.chatApps : undefined)?.map(({ app, skills }) => ({
+            app,
+            skills: skills.map((name) => ({
+              name,
+              href: `/api/v1/packages/${pkg!.id}/versions/${encodeURIComponent(detail!.version)}/skills/${name}.zip?app=${app}`,
+            })),
+          })),
         },
         i18n,
         platform,

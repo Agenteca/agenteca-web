@@ -29,6 +29,34 @@ describe('ways to install an extension', () => {
     }
   });
 
+  it('puts first the applications that take the skill as a file, when the catalog offers it', () => {
+    const files = (names: string[]): InstallTarget['files'] =>
+      (['claude-app', 'gemini-app'] as const).map((app) => ({
+        app,
+        skills: names.map((name) => ({ name, href: `/${name}.zip?app=${app}` })),
+      }));
+    expect(ways().some((w) => w.chat)).toBe(false);
+    expect(ways({ files: [] }).some((w) => w.chat)).toBe(false);
+    const list = ways({ files: files(['pdf']) });
+    expect(list.slice(0, 3).map((w) => w.id)).toEqual(['claude-app', 'gemini-app', 'claude']);
+    for (const way of list.filter((w) => w.chat)) {
+      expect(way.tool).toBeUndefined();
+      expect(way.steps).toHaveLength(3);
+      // For people who open no terminal.
+      expect(JSON.stringify(way)).not.toMatch(/commands|terminal|ahub|Node\.js/i);
+      expect(way.steps[0]!.title).toBe('Download the file');
+      expect(way.steps[0]!.parts[0]!.links).toEqual([
+        { href: `/pdf.zip?app=${way.id}`, label: 'pdf.zip', primary: true },
+      ]);
+      // The address of the page opens it (`scripts/install.ts`).
+      expect(/^#install(?:-([a-z]+(?:-app)?))?$/.exec(`#install-${way.id}`)?.[1]).toBe(way.id);
+    }
+    const two = ways({ files: files(['a', 'b']) })[0]!;
+    expect(two.steps[0]!.title).toBe('Download the files');
+    expect(two.steps[0]!.parts[0]!.links!.map((l) => l.label)).toEqual(['a.zip', 'b.zip']);
+    expect(JSON.stringify(two)).toContain('Do the same with each file.');
+  });
+
   it('gives what works today where the extension waits for an approval, without a word of it', () => {
     const list = ways();
     const others = list.filter((w) => w.also);

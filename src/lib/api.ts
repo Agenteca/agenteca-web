@@ -181,8 +181,12 @@ export interface VersionDetail extends VersionItem {
   contents: Contents;
   files: Array<{ path: string; size: number; sha256: string; hasContent: boolean }>;
   findings: Finding[];
+  /** Applications that take its skills as ZIP files; absent from a server older than this field. */
+  chatApps?: Array<{ app: ChatApp; skills: string[] }>;
   readme: string | null;
 }
+
+export type ChatApp = 'claude-app' | 'gemini-app';
 
 export interface FileContent {
   path: string;

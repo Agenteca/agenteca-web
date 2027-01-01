@@ -1,4 +1,4 @@
-import { type NamedTool, TOOLS, type Tool } from './api.js';
+import { type ChatApp, type NamedTool, TOOLS, type Tool } from './api.js';
 import { TOOL_LABELS } from './format.js';
 import type { I18n } from './i18n.js';
 import type { Platform } from './platform.js';
@@ -33,6 +33,8 @@ export interface InstallWay {
   name: string;
   /** An assistant: shown with its colour, in the first list. */
   tool?: Tool;
+  /** An application where a person adds the skill by hand: in the first list too, with the colour of its family. */
+  chat?: NamedTool;
   sign?: string;
   /** Its Agenteca extension waits for the approval of the assistant's directory: the other ways come first. */
   also?: InstallLink[];
@@ -52,6 +54,8 @@ export interface InstallTarget {
   ref?: string;
   appLink?: string;
   vscodeLink: string;
+  /** The applications that take its skills as files, and the address of each file. */
+  files?: Array<{ app: ChatApp; skills: Array<{ name: string; href: string }> }>;
   /** Of a private space: the person has to be signed in. What is typed to find it in an editor. */
   space?: {
     search: string;
@@ -339,9 +343,9 @@ export function installWays(
   ];
 
   const order = [...FIRST, ...TOOLS.filter((tool) => !FIRST.includes(tool))];
-  const ways: InstallWay[] = order
-    .filter((tool) => target.tools.includes(tool))
-    .map((tool) => ({
+  const ways: InstallWay[] = (target.files ?? []).map((file) => chatWay(file, t));
+  for (const tool of order.filter((o) => target.tools.includes(o)))
+    ways.push({
       id: tool,
       name: TOOL_LABELS[tool],
       tool,
@@ -349,7 +353,7 @@ export function installWays(
         ? // Another version: neither the app nor the server is asked for it by name.
           { steps: withAhub(tool), ...(ref ? {} : { also: instead }) }
         : assistants[tool]()),
-    }));
+    });
 
   // No extension of Agenteca, no name in the catalog: the command line writes in the folder they share.
   if (target.tools.includes('agent-skills'))
@@ -495,6 +499,64 @@ export function installWays(
   else if (space)
     for (const way of ways) way.steps.splice(1, 0, space.work ? workStep(way, t) : signInStep(way, t));
   return ways;
+}
+
+/** Where each of these applications keeps its skills. */
+const CHAT_APPS: Record<ChatApp, { family: NamedTool; href: string }> = {
+  'claude-app': { family: 'claude', href: 'https://claude.ai/customize/skills/yours' },
+  'gemini-app': { family: 'gemini', href: 'https://gemini.google.com' },
+};
+
+/** No program can write in these applications: the person downloads the skill, then adds it. */
+function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']): InstallWay {
+  const { family, href } = CHAT_APPS[file.app];
+  const claude = file.app === 'claude-app';
+  const several = file.skills.length > 1;
+  return {
+    id: file.app,
+    name: claude ? t('Claude (app)') : t('Gemini (app)'),
+    chat: family,
+    steps: [
+      {
+        title: several ? t('Download the files') : t('Download the file'),
+        parts: [
+          {
+            links: file.skills.map((s) => ({ href: s.href, label: `${s.name}.zip`, primary: !several })),
+            text: t('Do not open it: it is added as it is.'),
+          },
+        ],
+      },
+      {
+        title: claude ? t('Add it to Claude') : t('Add it to Gemini'),
+        parts: [
+          {
+            text: claude
+              ? t(
+                  'On the web or in the app on your computer: Customize, then Skills. Click “+” or “Add”, then “Upload skill” (or “Upload plugin”), and choose the file.',
+                )
+              : t(
+                  'On the web: Customize, then Skills. Click “Create”, then “Upload”, choose the file, and click “Create”.',
+                ),
+            links: [{ href, label: claude ? t('Open your skills in Claude') : t('Open Gemini') }],
+          },
+          ...(several ? [{ text: t('Do the same with each file.') }] : []),
+        ],
+      },
+      {
+        title: t('Ask in your own words'),
+        parts: [
+          { text: t('Open a new conversation and ask for what you need: the skill is used when it fits.') },
+        ],
+      },
+    ],
+    note: {
+      text: claude
+        ? t(
+            'It works with a free account. If Claude cannot create files, turn that on in its settings, under “Capabilities”. A new version is not added by itself: come back here.',
+          )
+        : t('Google asks you to be 18 or over. A new version is not added by itself: come back here.'),
+    },
+  };
 }
 
 /**
