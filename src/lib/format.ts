@@ -171,6 +171,14 @@ export function findingText(finding: Finding, { t }: I18n): { text: string; exce
         return t('Instructions hidden in a comment that is not displayed.');
       case 'AHUB-P006':
         return t('Sends data to the internet, or contacts an address made only of numbers.');
+      case 'AHUB-P007':
+        return t(
+          'Sends files that hold your passwords or access keys to the internet. No extension needs this.',
+        );
+      case 'AHUB-P008':
+        return t(
+          'Asks the assistant to ignore its instructions or to hide something from you, right where it starts a program from the internet or touches your access keys.',
+        );
       default:
         return undefined;
     }
