@@ -52,6 +52,8 @@ describe('ways to install an extension', () => {
           primary: true,
         },
       ]);
+      // Only the Claude app opens its file by itself.
+      expect(/Open the file: Claude/.test(way.steps[0]!.parts[0]!.text ?? '')).toBe(way.id === 'claude-app');
       // The address of the page opens it (`scripts/install.ts`).
       expect(/^#install(?:-([a-z]+(?:-app)?))?$/.exec(`#install-${way.id}`)?.[1]).toBe(way.id);
     }

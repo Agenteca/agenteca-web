@@ -541,8 +541,12 @@ function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']
               label: `${s.name}${claude ? '.skill' : '.zip'}`,
               primary: !several,
             })),
-            // Safari unpacks a ZIP file by itself, which makes it useless here.
-            ...(claude ? {} : { text: t('Do not open it: it is added as it is.') }),
+            text: claude
+              ? t(
+                  'Is the Claude app on your computer? Open the file: Claude shows it and offers to add it. Otherwise, go to the next step.',
+                )
+              : // Safari unpacks a ZIP file by itself, which makes it useless here.
+                t('Do not open it: it is added as it is.'),
           },
         ],
       },
