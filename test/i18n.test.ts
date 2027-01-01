@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LOCALES } from '../src/lib/i18n.js';
+import { createI18n, LOCALES } from '../src/lib/i18n.js';
 
 const srcDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
@@ -32,6 +32,17 @@ function sourceMessages(): Set<string> {
 
 const placeholders = (s: string): string[] =>
   [...new Set([...s.matchAll(/\{\d+\}/g)].map((m) => m[0]))].sort();
+
+describe('values put in a sentence', () => {
+  const { t } = createI18n('en');
+  it('ends with a single full stop after a name that has one', () => {
+    expect(t('Signed in as {0}.', ['Nadia B.'])).toBe('Signed in as Nadia B.');
+    expect(t('Signed in as {0}.', ['nadia'])).toBe('Signed in as nadia.');
+  });
+  it('leaves a placeholder without a value as it is', () => {
+    expect(t('Signed in as {0}.')).toBe('Signed in as {0}.');
+  });
+});
 
 describe('translations of the site', () => {
   const messages = sourceMessages();

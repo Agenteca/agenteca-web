@@ -2,7 +2,7 @@
 import { initials } from '../lib/format';
 import Glyph from './Glyph.astro';
 
-/** The picture of a person, or their initials when there is none. */
+/** The initials of a person, under their picture: they stay when it cannot be loaded. */
 interface Props {
   name: string;
   picture?: string | null;
@@ -14,9 +14,8 @@ const tone = TONES[[...name].reduce((sum, c) => sum + c.codePointAt(0)!, 0) % TO
 ---
 
 {
-  picture ? (
-    <img class="person-mark" src={picture} alt="" width="36" height="36" loading="lazy" />
-  ) : (
-    <span class="person-mark" style={`--tone:var(--${tone})`} aria-hidden="true">{/\p{L}/u.test(name) ? initials(name) : <Glyph name="teams" />}</span>
-  )
+  <span class="person-mark" style={`--tone:var(--${tone})`} aria-hidden="true">
+    {/\p{L}/u.test(name) ? initials(name) : <Glyph name="teams" />}
+    {picture && <img src={picture} alt="" width="36" height="36" loading="lazy" />}
+  </span>
 }

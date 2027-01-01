@@ -288,7 +288,7 @@ const legalLinks = company
             user ? (
               <details class="user-menu" name="bar-menu">
                 <summary>
-                  {user.avatarUrl ? <img class="avatar" src={user.avatarUrl} alt="" width="32" height="32" /> : company || user.work ? <PersonMark name={user.name ?? user.email} /> : <span class="avatar" />}
+                  <PersonMark name={user.name ?? user.login ?? user.email} picture={user.avatarUrl} />
                   <span>{user.login ?? user.name ?? user.email}</span>
                 </summary>
                 {company ? (

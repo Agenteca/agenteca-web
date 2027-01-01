@@ -1235,7 +1235,9 @@ describe('sign-in with GitHub', () => {
 
   it('shows the signed-in visitor in the header', async () => {
     const { doc, dom } = await page('/', undefined, { cookie: ALICE });
-    expect(text(doc.querySelector('.user-menu summary'))).toBe('alice');
+    expect(text(doc.querySelector('.user-menu summary > span:not(.person-mark)'))).toBe('alice');
+    // Initials, not an empty circle, when there is no picture; a screen reader only gets the name.
+    expect(text(doc.querySelector('.user-menu .person-mark[aria-hidden="true"]'))).toBe('A');
     // In the account menu only, so that the bar stays on one line.
     expect(doc.querySelector('.user-menu a[href="/mine"]')).not.toBeNull();
     expect(doc.querySelector('.site-nav a[href="/mine"]')).toBeNull();
@@ -2034,7 +2036,8 @@ describe('the page at the address of the MCP server', () => {
       'codex mcp add agenteca -- npx -y @agenteca/mcp',
       'npx -y @agenteca/mcp',
     ]);
-    for (const json of commands.filter((c) => c.startsWith('{'))) expect(() => JSON.parse(json)).not.toThrow();
+    for (const json of commands.filter((c) => c.startsWith('{')))
+      expect(() => JSON.parse(json)).not.toThrow();
     expect([...doc.querySelectorAll('[aria-labelledby=tools-title] dt')].map(text)).toEqual([
       'catalog_search',
       'package_info',

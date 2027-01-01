@@ -170,7 +170,7 @@ const isNew = !collections.some((c) => c.slug === form.slug);
                     <div style="flex:1;min-width:0">
                       <strong>{collectionText(c, locale).title}</strong>
                       <p class="muted" style="margin:0">
-                        {plural(c.choiceCount, '{0} extension|{0} extensions')} · <span class="mono">/collections/{c.slug}</span>
+                        {plural(c.choiceCount, '{0} extension|{0} extensions')} · <span class="mono" style="overflow-wrap:anywhere">/collections/{c.slug}</span>
                       </p>
                     </div>
                     <a class="button secondary small" href={`/moderation/collections?edit=${c.slug}#editor`}>{t('Edit')}</a>

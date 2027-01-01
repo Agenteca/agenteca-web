@@ -589,14 +589,6 @@ textarea {
   padding: 0;
   justify-content: center;
 }
-.avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 99px;
-  object-fit: cover;
-  background: var(--surface-3);
-  flex: none;
-}
 
 /* --- Buttons and small parts ---------------------------------------------- */
 
@@ -2338,6 +2330,7 @@ fieldset {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .status-row {
@@ -3275,14 +3268,13 @@ a.plain-link:hover {
     display: none;
   }
   /* The picture is enough beside the menu; the name stays for screen readers. */
-  .user-menu summary > .avatar + span,
   .user-menu summary > .person-mark + span {
     position: absolute;
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
   }
-  .user-menu summary:has(> .avatar, > .person-mark) {
+  .user-menu summary:has(> .person-mark) {
     padding: 2px;
   }
 }
@@ -3790,7 +3782,8 @@ a.who:hover {
 .danger-zone {
   border-color: var(--danger);
 }
-.check {
+.check,
+.field > .check {
   display: flex;
   gap: 8px;
   align-items: flex-start;
@@ -5884,7 +5877,6 @@ ol.guide-steps {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  object-fit: cover;
 }
 .user-menu summary > .person-mark {
   width: 32px;
@@ -5895,6 +5887,16 @@ span.person-mark {
   color: color-mix(in srgb, var(--tone) 72%, var(--text));
   font-size: 0.84rem;
   font-weight: 700;
+  position: relative;
+  overflow: hidden;
+}
+/* Over the initials, which show when the picture cannot be loaded. */
+.person-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .space-host {
   border-radius: 11px;
@@ -6219,6 +6221,12 @@ fieldset.space-field > legend {
   gap: 12px 16px;
   align-items: center;
   margin-top: 22px;
+}
+/* A long name goes to a second line instead of leaving the page. */
+.space-end .button {
+  max-width: 100%;
+  padding-block: 6px;
+  white-space: normal;
 }
 .space-end .muted {
   flex: 1 1 320px;

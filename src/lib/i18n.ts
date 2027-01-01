@@ -64,9 +64,12 @@ export function pickLocale(sources: {
 }
 
 function format(message: string, args: readonly unknown[]): string {
-  return message.replace(/\{(\d+)\}/g, (placeholder, index: string) => {
+  return message.replace(/\{(\d+)\}(\.?)/g, (placeholder, index: string, stop: string) => {
     const i = Number(index);
-    return i < args.length ? String(args[i]) : placeholder;
+    if (i >= args.length) return placeholder;
+    const value = String(args[i]);
+    // "Nadia B." or "Acme Inc." at the end of a sentence: one full stop is enough.
+    return value.endsWith('.') ? value : value + stop;
   });
 }
 

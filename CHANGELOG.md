@@ -80,6 +80,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Fixed
 
+- Pages seen once signed in: initials instead of an empty circle when the picture of an account cannot be loaded, one full stop after a name that ends with one, long buttons and the list of collections inside the screen of a phone, the tables of the visits reachable with the keyboard.
 - The page of an assistant said that its commands or agents were not installed when they become skills (Codex, Antigravity, DeepSeek, Kimi Code, Mistral Vibe, TRAE): it gives their place.
 - On a small phone, or with a text enlarged in its settings, the menu stays on the line of the other buttons, and the home page and the page for companies no longer go out of the screen.
 - On an iPhone or an iPad, the page no longer zooms in by itself when a field is touched.

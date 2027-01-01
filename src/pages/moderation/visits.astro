@@ -124,7 +124,7 @@ const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = 
           </dl>
           <section aria-labelledby="visits-weeks">
             <h2 id="visits-weeks">{t('From the site to the install, week by week')}</h2>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="group" aria-labelledby="visits-weeks">
               <table class="data">
                 <thead>
                   <tr>
@@ -176,7 +176,7 @@ const lists: Array<{ id: string; title: string; first: string; rows: Row[] }> = 
           ))}
           <section aria-labelledby="visits-days">
             <h2 id="visits-days">{t('Day by day')}</h2>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="group" aria-labelledby="visits-days">
               <table class="data">
                 <thead>
                   <tr>
