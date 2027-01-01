@@ -64,6 +64,12 @@ describe('ways to install an extension', () => {
       'Gemini CLI: in a terminal',
     ]);
     expect(hints(ways())).toEqual([]);
+    // The link goes straight to the page of the skills, and the drawing shows where to click there.
+    const add = list.filter((w) => w.chat).map((w) => w.steps[1]!.parts[0]!);
+    expect(add.map((p) => [p.links?.[0]?.href, p.picture?.button, p.picture?.choice])).toEqual([
+      ['https://claude.ai/customize/skills/yours', 'Add', undefined],
+      ['https://gemini.google.com/customize/skills', 'Create', 'Upload'],
+    ]);
     const two = ways({ files: files(['a', 'b']) })[0]!;
     expect(two.steps[0]!.title).toBe('Download the files');
     expect(two.steps[0]!.parts[0]!.links!.map((l) => l.label)).toEqual(['a.skill', 'b.skill']);

@@ -4605,6 +4605,88 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
 .install-part .button {
   margin-right: 6px;
 }
+/* The screen of another application, drawn: nothing in it can be clicked. */
+.screen {
+  max-width: 420px;
+  margin: 14px 0 0;
+}
+.screen-page {
+  padding: 14px 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  cursor: default;
+  user-select: none;
+}
+.screen-head,
+.screen-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.screen-head {
+  align-items: center;
+}
+.screen-button,
+.screen-choice {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 700;
+}
+.screen-button {
+  padding: 4px 10px;
+  background: var(--surface-3);
+}
+.screen-button::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 3px 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.screen-row {
+  margin-top: 14px;
+}
+.screen-page i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.screen-lines {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 12px;
+  max-width: 180px;
+  padding-top: 8px;
+}
+.screen-lines i:nth-child(2) {
+  width: 75%;
+}
+.screen-menu {
+  display: grid;
+  gap: 12px;
+  min-width: 130px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.screen-choice {
+  padding: 2px 4px;
+}
+.screen figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
 .install-part .app-missing {
   color: var(--warning);
 }

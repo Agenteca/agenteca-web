@@ -15,10 +15,19 @@ export interface InstallLink {
   /** What the page does with it: opens the desktop app, downloads it, or shows another way. */
   action?: 'open-app' | 'download-app' | 'way';
 }
+/** A drawing of the screen of another application: where to click there. Its words are those of that screen. */
+export interface InstallPicture {
+  caption: string;
+  page: string;
+  button: string;
+  /** What to choose in the menu that the button opens. */
+  choice?: string;
+}
 export interface InstallPart {
   text?: string;
   commands?: string[];
   links?: InstallLink[];
+  picture?: InstallPicture;
   /** Said when the link to the app opened nothing. */
   missing?: string;
 }
@@ -509,7 +518,7 @@ export function installWays(
 /** Where each of these applications keeps its skills. */
 const CHAT_APPS: Record<ChatApp, { family: NamedTool; href: string }> = {
   'claude-app': { family: 'claude', href: 'https://claude.ai/customize/skills/yours' },
-  'gemini-app': { family: 'gemini', href: 'https://gemini.google.com' },
+  'gemini-app': { family: 'gemini', href: 'https://gemini.google.com/customize/skills' },
 };
 
 /** No program can write in these applications: the person downloads the skill, then adds it. */
@@ -546,9 +555,19 @@ function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']
                   'Open your skills with this button, in Claude on the web. Click “Add” or “+”, then choose to upload a skill or a plugin, and give it the file. In the app on your computer, it is under “Explore” or “Customize”.',
                 )
               : t(
-                  'On the web: Customize, then Skills. Click “Create”, then “Upload”, choose the file, and click “Create”.',
+                  'Open your skills with this button, in Gemini on the web. At the top, click “Create”, then “Upload”, and choose the file. Click “Upload”, then “Create” at the top.',
                 ),
-            links: [{ href, label: claude ? t('Open your skills in Claude') : t('Open Gemini') }],
+            links: [
+              { href, label: claude ? t('Open your skills in Claude') : t('Open your skills in Gemini') },
+            ],
+            picture: claude
+              ? { caption: t('Where to click in Claude'), page: t('Your plugins'), button: t('Add') }
+              : {
+                  caption: t('Where to click in Gemini'),
+                  page: t('Skills'),
+                  button: t('Create'),
+                  choice: t('Upload'),
+                },
           },
           ...(several ? [{ text: t('Do the same with each file.') }] : []),
         ],
@@ -565,7 +584,9 @@ function chatWay(file: NonNullable<InstallTarget['files']>[number], t: I18n['t']
         ? t(
             'It works with a free account. If Claude cannot create files, turn that on in its settings, under “Capabilities”. A new version is not added by itself: come back here.',
           )
-        : t('Google asks you to be 18 or over. A new version is not added by itself: come back here.'),
+        : t(
+            'Google asks you to be 18 or over. It is done on the web: the phone app cannot add a file. A new version is not added by itself: come back here.',
+          ),
     },
   };
 }

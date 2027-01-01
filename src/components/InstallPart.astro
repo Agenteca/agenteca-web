@@ -30,6 +30,34 @@ const { part, id } = Astro.props;
     ))
   }
   {
+    part.picture && (
+      // The sentence above says the same: a screen reader needs the caption only.
+      <figure class="screen">
+        <div class="screen-page" aria-hidden="true">
+          <div class="screen-head">
+            <b>{part.picture.page}</b>
+            <span class="screen-button">{part.picture.button}</span>
+          </div>
+          <div class="screen-row">
+            <span class="screen-lines">
+              <i />
+              <i />
+              <i />
+            </span>
+            {part.picture.choice && (
+              <span class="screen-menu">
+                <i />
+                <i />
+                <span class="screen-choice">{part.picture.choice}</span>
+              </span>
+            )}
+          </div>
+        </div>
+        <figcaption>{part.picture.caption}</figcaption>
+      </figure>
+    )
+  }
+  {
     part.missing && (
       <p class="app-missing" data-app-missing hidden role="status">
         {part.missing}{' '}
