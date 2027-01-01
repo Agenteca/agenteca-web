@@ -678,8 +678,9 @@ export const api = {
   visits: (token: string, days: number): Promise<Visits> => call(`/api/v1/visits?days=${days}`, { token }),
   dismissReport: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/reports/${id}/dismiss`, { method: 'POST', token }),
-  takeDown: (token: string, id: number, reason: string): Promise<unknown> =>
-    call(`/api/v1/packages/${id}/remove`, { method: 'POST', token, body: { reason } }),
+  /** With `warn`, `ahub audit` advises the people who installed it to remove it. */
+  takeDown: (token: string, id: number, reason: string, warn: boolean): Promise<unknown> =>
+    call(`/api/v1/packages/${id}/remove`, { method: 'POST', token, body: { reason, warn } }),
   restore: (token: string, id: number): Promise<unknown> =>
     call(`/api/v1/packages/${id}/restore`, { method: 'POST', token }),
 

@@ -23,7 +23,7 @@ if (user?.role === 'admin' && Astro.request.method === 'POST') {
     } else if (form.get('action') === 'takedown') {
       const reason = String(form.get('reason') ?? '').trim();
       if (!reason) throw new Error('reason');
-      await api.takeDown(token, Number(form.get('package')), reason.slice(0, 500));
+      await api.takeDown(token, Number(form.get('package')), reason.slice(0, 500), form.get('warn') === 'yes');
       notice = { tone: 'ok', text: t('Extension taken down. Its maintainer sees the reason.') };
     }
   } catch (e) {
@@ -94,6 +94,10 @@ if (user?.role !== 'admin') {
                 <input type="hidden" name="package" value={r.package.id} />
                 <label class="visually-hidden" for={`reason-${r.id}`}>{t('Reason shown to the maintainer')}</label>
                 <input class="select" style="border-radius:12px" id={`reason-${r.id}`} name="reason" maxlength="500" placeholder={t('Reason shown to the maintainer')} />
+                <label class="check">
+                  <input type="checkbox" name="warn" value="yes" checked={r.reason === 'malicious'} />
+                  {t('Advise the people who installed it to remove it')}
+                </label>
                 <button class="button danger small" type="submit" name="action" value="takedown">
                   {t('Take down')}
                 </button>

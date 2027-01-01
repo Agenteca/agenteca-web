@@ -130,7 +130,7 @@ if (Astro.request.method === 'POST' && token && id > 0) {
     } else if (action === 'takedown') {
       const reason = String(form.get('reason') ?? '').trim();
       if (!reason) throw new Error('reason');
-      await api.takeDown(token, id, reason.slice(0, 500));
+      await api.takeDown(token, id, reason.slice(0, 500), form.get('warn') === 'yes');
       notice = { tone: 'ok', text: t('Extension taken down. Its maintainer sees the reason.') };
     } else if (action === 'restore') {
       await api.restore(token, id);
@@ -643,6 +643,10 @@ const ways =
                       {t('Reason shown to the maintainer')}
                     </label>
                     <input class="select" style="border-radius:12px" id="takedown-reason" name="reason" maxlength="500" placeholder={t('Reason shown to the maintainer')} />
+                    <label class="check">
+                      <input type="checkbox" name="warn" value="yes" />
+                      {t('Advise the people who installed it to remove it')}
+                    </label>
                     <button class="button danger small" type="submit" name="action" value="takedown">
                       {t('Take down')}
                     </button>

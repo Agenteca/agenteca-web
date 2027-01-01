@@ -1594,6 +1594,39 @@ describe('maintainers, reports and moderation', () => {
     expect(await a11y(moderation.dom)).toEqual([]);
   });
 
+  it('takes an extension down, and warns the people who have it only when asked to', async () => {
+    const team = await page('/packages/code-review', undefined, { cookie: ROOT });
+    const box = team.doc.querySelector<HTMLInputElement>('input[name="warn"]')!;
+    expect(box.checked).toBe(false);
+    expect(text(box.closest('label'))).toBe('Conseiller de l’enlever à ceux qui l’ont installée');
+    writes.length = 0;
+    const form = { action: 'takedown', reason: 'Reads private keys.' };
+    await page('/packages/1', undefined, { cookie: ROOT, form });
+    await page('/packages/1', undefined, { cookie: ROOT, form: { ...form, warn: 'yes' } });
+    expect(writes.map((w) => [w.path, w.body])).toEqual([
+      ['/api/v1/packages/1/remove', { reason: 'Reads private keys.', warn: false }],
+      ['/api/v1/packages/1/remove', { reason: 'Reads private keys.', warn: true }],
+    ]);
+
+    const report = {
+      package: { id: 1, name: 'demo', status: 'published' },
+      review: null,
+      details: null,
+      status: 'open',
+      reporter: 'bob',
+      createdAt: '2027-01-01T10:00:00.000Z',
+    };
+    reports = [
+      { ...report, id: 5, reason: 'malicious' },
+      { ...report, id: 6, reason: 'spam' },
+    ];
+    const moderation = await page('/moderation', undefined, { cookie: ROOT });
+    reports = [];
+    const boxes = [...moderation.doc.querySelectorAll<HTMLInputElement>('input[name="warn"]')];
+    expect(boxes.map((b) => b.checked)).toEqual([true, false]);
+    expect(await a11y(moderation.dom)).toEqual([]);
+  });
+
   it('refuses a form sent from another site', async () => {
     const res = await fetch(`${base}/packages/1/report`, {
       method: 'POST',

@@ -16,6 +16,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- Moderation: taking an extension down can advise the people who installed it to remove it; `ahub audit` tells them. The box is ticked in advance when the extension was reported as dangerous.
 - “Windsurf, Kiro, Zed…” in the window “Install”: the command for Windsurf, Kiro, Zed, Cline, Goose, Roo Code, Kilo Code, Warp and every other assistant that reads the shared folder `.agents/skills`, with what it does not get. Publishers can tick it too.
 - The page of the visits, for the administrators, shows week by week the way from the site to an install: visitors, home page, pages of extensions, clicks to install, installs.
 - A page compares the 16 assistants: which take skills, agents, commands, rules, automations and MCP servers, and in which folder each keeps its skills (`/compatibility`).
