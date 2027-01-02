@@ -8,9 +8,9 @@ export const GET: APIRoute = (context) =>
     Promise.resolve({
       kind: 'Agenteca',
       // The words of the home page.
-      title: t('Find the skill your {0}team is missing{1}', ['', '']),
+      title: t('Give your AI {0}new skills{1}', ['', '']),
       text: t(
-        'Ready-made skills for your AI assistant: Claude, Codex, GitHub Copilot, Cursor, Gemini and others. Their security is checked, and nothing is installed without your agreement.',
+        'Ready-made skills for Claude, Gemini and other AI assistants: rewrite a resume, plan a trip, answer a letter. Agenteca is free, checks their security, and adds nothing without your agreement.',
       ),
       note: plural(TOOLS.length, 'Works with {0} tool|Works with {0} tools'),
     }),

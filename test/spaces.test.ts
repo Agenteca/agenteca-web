@@ -585,6 +585,16 @@ describe('when anyone can create a private space', () => {
     const { status, doc, dom } = await page('/spaces');
     expect(status).toBe(200);
     expect(text(doc.querySelector('h1'))).toBe('The skills of your company, for your teams');
+    // The examples of the professions are on this side, those of everyday life on the other.
+    expect(text(doc.querySelector('#jobs-title'))).toBe('Find the skill your team is missing');
+    expect([...doc.querySelectorAll('.space-jobs [role="tab"]')].map(text)).toEqual([
+      'Legal',
+      'Marketing',
+      'Data',
+      'HR',
+      'Development',
+    ]);
+    expect(doc.querySelector('.space-jobs a.button')!.getAttribute('href')).toBe('/collections');
     // The side of the companies has neither the links nor the search of the public catalog in its bar.
     expect(side(doc)).toBe('Company');
     expect(doc.querySelector('.site-nav, .mini-search')).toBeNull();

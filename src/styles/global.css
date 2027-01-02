@@ -3326,6 +3326,15 @@ a.plain-link:hover {
 .hero-split .tool-picker {
   justify-content: flex-start;
 }
+.which-ai {
+  margin: 20px 0 0;
+  padding: 0 4px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.which-ai + .tool-picker {
+  margin-top: 8px;
+}
 /* Everyday tasks under the search field. */
 .starts {
   display: flex;
@@ -3500,6 +3509,11 @@ a.plain-link:hover {
   color: var(--text);
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 0.78rem;
+}
+/* The clear name of a skill, where the scenes speak to everyone. */
+.scene .using b.title {
+  font-family: inherit;
+  font-size: inherit;
 }
 .scene .spark {
   width: 18px;
@@ -6804,6 +6818,27 @@ fieldset.space-field > legend {
 .space-story > * + h2 {
   margin: 72px 0 16px;
 }
+/* What the public catalog has for the jobs of a company, with an example for each. */
+.space-jobs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 28px 72px;
+  align-items: center;
+  margin-bottom: 36px;
+}
+.space-jobs h2 {
+  margin: 0 0 12px;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.space-jobs p {
+  margin: 0 0 22px;
+  color: var(--muted);
+}
+.space-jobs .scene p,
+.space-jobs .scene small {
+  margin: 0;
+}
 .space-rule {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
@@ -6949,6 +6984,9 @@ fieldset.space-field > legend {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 28px;
     padding-bottom: 48px;
+  }
+  .space-jobs {
+    grid-template-columns: minmax(0, 1fr);
   }
   .space-path {
     grid-template-columns: minmax(0, 1fr);

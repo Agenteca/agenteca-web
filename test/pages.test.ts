@@ -366,7 +366,7 @@ function mockApi(): Promise<Server> {
           (!url.searchParams.get('fileFor') ||
             ('fileFor' in x && x.fileFor?.includes(url.searchParams.get('fileFor')!))),
       );
-      if (url.searchParams.get('featured') === 'true')
+      if (url.searchParams.get('featured') === 'true' || url.searchParams.get('fileFor') === 'claude-app')
         return send(200, { items: [...items, ...alsoFeatured], total: items.length, page, pageSize });
       return send(200, { items: items.slice(0, pageSize), total: items.length, page, pageSize });
     }
@@ -861,15 +861,35 @@ describe('page catalogue', () => {
       [...doc.querySelectorAll('.starts a')].map((a) => [text(a), a.getAttribute('href')]);
     expect(tasks((await page('/')).doc)).toEqual([]);
     alsoFeatured = [
-      { ...PACKAGES[0], id: 91, name: 'pdf' },
-      { ...PACKAGES[0], id: 92, name: 'legal' },
+      { ...PACKAGES[0], id: 91, name: 'trip-planning-brief', title: 'Préparer un voyage jour par jour' },
+      { ...PACKAGES[0], id: 92, name: 'resume-writer', title: 'Écrire ou améliorer son CV' },
+      { ...PACKAGES[0], id: 93, name: 'help-with-homework', title: 'Aider son enfant à faire ses devoirs' },
+      { ...PACKAGES[0], id: 94, name: 'language-tutor', title: 'Apprendre une langue' },
     ];
     try {
       const { doc, dom } = await page('/');
       expect(tasks(doc)).toEqual([
-        ['relire un contrat', '/packages/legal'],
-        ['remplir un PDF', '/packages/pdf'],
+        ['améliorer un CV', '/packages/resume-writer'],
+        ['préparer un voyage', '/packages/trip-planning-brief'],
       ]);
+      // The scenes are those of everyday life once their skills are there, and lead straight to them.
+      const scenes = doc.querySelector('[data-scenes]')!;
+      expect([...scenes.querySelectorAll('[role="tab"]')].map((b) => text(b))).toEqual([
+        'Emploi',
+        'Voyage',
+        'Devoirs',
+      ]);
+      expect(text(scenes.querySelector('.using'))).toBe('Utilise la compétence Écrire ou améliorer son CV');
+      expect(scenes.querySelector('[data-cta]')!.getAttribute('href')).toBe('/packages/resume-writer');
+      expect([...scenes.querySelectorAll('template')].map((x) => x.getAttribute('data-href'))).toEqual([
+        '/packages/resume-writer',
+        '/packages/trip-planning-brief',
+        '/packages/help-with-homework',
+      ]);
+      // One of use to everyone opens the selection, and is not there twice.
+      const good = [...doc.querySelectorAll('.feature-card')].map((x) => text(x));
+      expect(good[0]).toContain('Apprendre une langue');
+      expect(good.filter((x) => x.includes('Apprendre une langue'))).toHaveLength(1);
       expect(await a11y(dom)).toEqual([]);
       expect(tasks((await page('/?q=pdf')).doc)).toEqual([]);
     } finally {
@@ -882,22 +902,24 @@ describe('page catalogue', () => {
     expect(status).toBe(200);
     expect(doc.documentElement.lang).toBe('fr');
     expect(doc.title).toBe('Agenteca — Catalogue de compétences et d’extensions pour assistants IA');
-    expect(text(doc.querySelector('h1'))).toBe('Trouvez la compétence qui manque à votre équipe');
+    expect(text(doc.querySelector('h1'))).toBe('Donnez à votre IA de nouvelles compétences');
     const form = doc.querySelector('form.big-search')!;
     expect(form.getAttribute('method')).toBe('get');
     expect(doc.querySelector('label[for="q"]')).not.toBeNull();
     expect([...doc.querySelectorAll('.tool-picker a')].map((a) => [text(a), a.getAttribute('href')])).toEqual(
       [
         ['Tous 2', '/'],
+        // The app where a skill is added from a file, before the tools; Gemini takes none here.
+        ['Claude 1', '/skills/claude'],
         ['Claude Code 1', '/?tool=claude'],
         ['Codex 1', '/?tool=codex'],
         ['GitHub Copilot 0', '/?tool=copilot'],
         ['Cursor 1', '/?tool=cursor'],
-        ['Gemini CLI 0', '/?tool=gemini'],
         ['OpenCode 0', '/?tool=opencode'],
         ['Antigravity 0', '/?tool=antigravity'],
         ['CodeBuddy 0', '/?tool=codebuddy'],
         ['DeepSeek Harness 0', '/?tool=deepseek'],
+        ['Gemini CLI 0', '/?tool=gemini'],
         ['Junie (JetBrains) 0', '/?tool=junie'],
         ['Kimi Code 0', '/?tool=kimi'],
         ['Mistral Vibe 0', '/?tool=mistral'],
@@ -2005,13 +2027,13 @@ describe('langues', () => {
   it("answers in English by default, and in the browser's language otherwise", async () => {
     const en = await page('/', 'de-DE,de;q=0.9');
     expect(en.doc.documentElement.lang).toBe('en');
-    expect(text(en.doc.querySelector('h1'))).toBe('Find the skill your team is missing');
+    expect(text(en.doc.querySelector('h1'))).toBe('Give your AI new skills');
     expect(text(en.doc.querySelector('#results [role="status"]'))).toBe('2 extensions');
     expect(en.headers.get('content-language')).toBe('en');
 
     const es = await page('/', 'es-MX,es;q=0.9,en;q=0.8');
     expect(es.doc.documentElement.lang).toBe('es');
-    expect(text(es.doc.querySelector('h1'))).toBe('Encuentra la habilidad que le falta a tu equipo');
+    expect(text(es.doc.querySelector('h1'))).toBe('Dale a tu IA nuevas habilidades');
 
     const zh = await page('/packages/code-review?tab=files', 'zh-CN,zh;q=0.9');
     expect(zh.doc.documentElement.lang).toBe('zh-Hans');

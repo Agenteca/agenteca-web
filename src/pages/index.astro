@@ -24,13 +24,27 @@ const filtered = q !== '' || tool !== undefined || tag !== undefined;
 
 let result: PackagePage | undefined;
 let featured: PackageItem[] = [];
-/** Everyday tasks one touch away, for who does not know what to search: those whose extension is featured here. */
-const START: ReadonlyArray<[name: string, label: string]> = [
-  ['legal', t('review a contract')],
-  ['pptx', t('make a presentation')],
-  ['pdf', t('fill in a PDF')],
-  ['xlsx', t('fix a spreadsheet')],
-];
+/** The site of a company speaks to its teams; the public one to anybody, with the Claude or the Gemini app too. */
+const forAll = !Astro.locals.company;
+/** Everyday tasks one touch away, for who does not know what to search: those whose extension is here. */
+const START: ReadonlyArray<[name: string, label: string]> = forAll
+  ? [
+      ['resume-writer', t('improve a resume')],
+      ['trip-planning-brief', t('plan a trip')],
+      ['explain-legal-letter', t('understand an official letter')],
+      ['meal-and-grocery-planner', t('plan the meals')],
+    ]
+  : [
+      ['legal', t('review a contract')],
+      ['pptx', t('make a presentation')],
+      ['pdf', t('fill in a PDF')],
+      ['xlsx', t('fix a spreadsheet')],
+    ];
+/** The first ones of "Good to start with": of use to everyone, and ready for an app where nothing else is installed. */
+const FIRST = ['check-suspicious-message', 'language-tutor', 'job-interview-coaching'];
+/** The skills that the Claude app and Gemini take as files, and how many there are for each. */
+let simple: PackageItem[] = [];
+const appCounts: Array<[slug: string, name: string, count: number]> = [];
 let starts: Array<{ pkg: PackageItem; label: string }> = [];
 let tags: Array<{ tag: string; count: number }> = [];
 let collections: Collection[] = [];
@@ -47,13 +61,24 @@ try {
   total = all.total;
   TOOLS.forEach((name, i) => (toolCounts[name] = perTool[i]!.total));
   if (!filtered && page === 1) {
-    const [top, usage, sets] = await Promise.all([
+    const [top, usage, sets, claude, gemini] = await Promise.all([
       api.search({ featured: true, pageSize: 20, lang: locale }),
       api.tags(),
       api.collections().catch(() => ({ items: [] as Collection[] })),
+      ...(forAll
+        ? [api.search({ fileFor: 'claude-app', pageSize: 100, lang: locale }), api.search({ fileFor: 'gemini-app', pageSize: 1 })]
+        : []),
     ]);
-    featured = top.items.slice(0, 6);
-    starts = START.flatMap(([name, label]) => top.items.filter((p) => p.name === name).map((p) => ({ pkg: p, label })));
+    simple = claude?.items ?? [];
+    if (claude?.total) appCounts.push(['claude', 'Claude', claude.total]);
+    if (gemini?.total) appCounts.push(['gemini', 'Gemini', gemini.total]);
+    const named = (name: string) => [...simple, ...top.items].find((p) => p.name === name);
+    const first = forAll ? FIRST.flatMap((name) => named(name) ?? []) : [];
+    featured = [...first, ...top.items.filter((p) => !first.some((x) => x.id === p.id))].slice(0, 6);
+    starts = START.flatMap(([name, label]) => {
+      const pkg = named(name);
+      return pkg ? [{ pkg, label }] : [];
+    });
     tags = usage.items.slice(0, 6);
     collections = sets.items.filter((x) => x.choiceCount > 0);
   }
@@ -74,7 +99,11 @@ const choices = { q, ...(tool ? { tool } : {}), ...(tag ? { tag } : {}), sort };
 const link = (p: number) => `/${searchQuery({ ...choices, page: p })}#results`;
 // Five tools in the row (those most used where the visitor's language is spoken), the others in a menu.
 const mainTools: Tool[] =
-  locale === 'zh' ? ['claude', 'qwen', 'kimi', 'trae', 'codebuddy'] : ['claude', 'codex', 'copilot', 'cursor', 'gemini'];
+  locale === 'zh'
+    ? ['claude', 'qwen', 'kimi', 'trae', 'codebuddy']
+    : appCounts.length > 0
+      ? ['claude', 'codex', 'copilot']
+      : ['claude', 'codex', 'copilot', 'cursor', 'gemini'];
 const rowTools: Tool[] = tool && !mainTools.includes(tool) ? [...mainTools, tool] : mainTools;
 const moreTools = TOOLS.filter((name) => !rowTools.includes(name));
 const toolLink = (name?: (typeof TOOLS)[number]) => `/${searchQuery({ q, ...(name ? { tool: name } : {}), ...(tag ? { tag } : {}), sort })}`;
@@ -133,14 +162,20 @@ const crossed = q || tag ? 'nofollow' : undefined;
         {
           /* The list of a tool or of a use says so: sixteen pages with one heading look like one page. */
           !q && (tag || tool) ? title : (
-            <Fragment set:html={t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>'])} />
+            <Fragment
+              set:html={(forAll
+                ? t('Give your AI {0}new skills{1}', ['<span class="gradient-text">', '</span>'])
+                : t('Find the skill your {0}team is missing{1}', ['<span class="gradient-text">', '</span>']))}
+            />
           )
         }
       </h1>
       {
         showcase && (
           <p class="lead">
-            {t('Ready-made skills for your AI assistant: Claude, Codex, GitHub Copilot, Cursor, Gemini and others. Their security is checked, and nothing is installed without your agreement.')}
+            {forAll
+              ? t('Ready-made skills for Claude, Gemini and other AI assistants: rewrite a resume, plan a trip, answer a letter. Agenteca is free, checks their security, and adds nothing without your agreement.')
+              : t('Ready-made skills for your AI assistant: Claude, Codex, GitHub Copilot, Cursor, Gemini and others. Their security is checked, and nothing is installed without your agreement.')}
           </p>
         )
       }
@@ -150,7 +185,7 @@ const crossed = q || tag ? 'nofollow' : undefined;
           <path d="m20 20-3.5-3.5"></path>
         </svg>
         <label class="visually-hidden" for="q">{t('What are you looking for?')}</label>
-        <input type="search" id="q" name="q" value={q} maxlength="200" placeholder={t('What do you want to automate?')} autocomplete="off" />
+        <input type="search" id="q" name="q" value={q} maxlength="200" placeholder={forAll ? t('What do you need help with?') : t('What do you want to automate?')} autocomplete="off" />
         {tool && <input type="hidden" name="tool" value={tool} />}
         <button class="button" type="submit">{t('Search')}</button>
       </form>
@@ -168,13 +203,24 @@ const crossed = q || tag ? 'nofollow' : undefined;
           </div>
         )
       }
-      <nav aria-label={t('Compatible with')}>
+      <nav aria-label={appCounts.length > 0 ? t('Which AI do you use?') : t('Compatible with')}>
+        {appCounts.length > 0 && <p class="which-ai" aria-hidden="true">{t('Which AI do you use?')}</p>}
         <ul class="tool-picker">
           <li>
             <a href={toolLink()} aria-current={!tool ? 'true' : undefined}>
               {t('All')} <span class="count">{total}</span>
             </a>
           </li>
+          {
+            appCounts.map(([slug, name, count]) => (
+              <li>
+                <a href={`/skills/${slug}`}>
+                  <span class={`dot ${slug}`} aria-hidden="true" />
+                  {name} <span class="count">{count}</span>
+                </a>
+              </li>
+            ))
+          }
           {
             rowTools.map((name) => (
               <li>
@@ -205,7 +251,7 @@ const crossed = q || tag ? 'nofollow' : undefined;
         </ul>
       </nav>
     </div>
-    {showcase && <UseCaseScenes />}
+    {showcase && <UseCaseScenes skills={simple} />}
   </section>
 
   <div class="wrap">

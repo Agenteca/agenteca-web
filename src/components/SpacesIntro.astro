@@ -1,10 +1,12 @@
 ---
-import { cachedProviders } from '../lib/api';
+import { api, cachedProviders, type Collection } from '../lib/api';
 import { choiceHref } from '../lib/session';
 import { signInNames } from '../lib/ways';
+import CollectionGrid from './CollectionGrid.astro';
 import Glyph from './Glyph.astro';
 import PackageIcon from './PackageIcon.astro';
 import SpaceMark from './SpaceMark.astro';
+import UseCaseScenes from './UseCaseScenes.astro';
 
 /** What a private space is, for someone who is not signed in yet: first with the eyes of its people. */
 interface Props {
@@ -12,6 +14,13 @@ interface Props {
 }
 const { part } = Astro.props;
 const { t } = Astro.locals.i18n;
+/** The packs of the large professions: those of everyday life, and of who works alone, are on the public side. */
+const jobs: Collection[] =
+  part === 'page'
+    ? (await api.collections().catch(() => ({ items: [] as Collection[] }))).items
+        .filter((x) => x.choiceCount > 0 && x.family !== 'live' && x.slug !== 'small-business')
+        .slice(0, 8)
+    : [];
 const ways = signInNames(await cachedProviders(), Astro.locals.i18n);
 
 /** An example of space, looked at by three people. The words are those of the real pages. */
@@ -102,6 +111,16 @@ const steps = [
     </section>
   ) : (
     <div class="wrap space-story">
+      <section class="space-jobs" aria-labelledby="jobs-title">
+        <div>
+          <h2 id="jobs-title">{t('Find the skill your {0}team is missing{1}', ['', ''])}</h2>
+          <p>{t('The public catalog has packs for each job: a pack gives an assistant the skills of a profession, in one go. It is free, and you decide what your teams can install from it.')}</p>
+          <a class="button secondary" href="/collections">{t('See the packs by job')}</a>
+        </div>
+        <UseCaseScenes />
+      </section>
+      {jobs.length > 0 && <CollectionGrid collections={jobs} />}
+
       <h2>{t('From your repositories to your teams')}</h2>
       <ol class="space-path">
         {steps.map((step) => (
