@@ -1,5 +1,6 @@
 ---
 import FindingText from '../../components/FindingText.astro';
+import CommandLine from '../../components/CommandLine.astro';
 import GitHubStars from '../../components/GitHubStars.astro';
 import InstallCount from '../../components/InstallCount.astro';
 import InstallDialog from '../../components/InstallDialog.astro';
@@ -445,6 +446,9 @@ const ways =
                   {t('Install')}
                 </a>
                 <p class="install-fine">{t('Free. Nothing is installed without your agreement.')}</p>
+                <div data-tech-only hidden>
+                  <CommandLine id="tech-command" command={terminalCommand.replace(/^ahub /, 'npx -y @agenteca/cli ')} />
+                </div>
                 {isLatest && appLink && platform !== 'mac' && (
                   <div class="install-row app-row" data-app-zone>
                     <span>{t('Already have the app?')}</span>
@@ -808,7 +812,7 @@ const ways =
                   <article class="prose readme" set:html={readmeHtml} />
                 </details>
               )}
-              <details class="panel fold tech" id="technical" open={techOpen}>
+              <details class="panel fold tech" id="technical" open={techOpen} data-tech-open>
                 <summary>
                   <div>
                     <h2>{t('Technical information')}</h2>

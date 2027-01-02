@@ -19,7 +19,7 @@ interface Props {
   preview?: string;
   /** The way to this page, as shown on it: search engines give it in place of the address. */
   crumbs?: Array<{ name: string; path?: string }>;
-  current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms' | 'support';
+  current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms' | 'support' | 'tech';
 }
 const { t, plural, locale } = Astro.locals.i18n;
 const { user, theme, company } = Astro.locals;
@@ -141,6 +141,8 @@ const spaces = user ? user.spaces : providers?.spacesOpen;
 const counted = providers?.visits === true && !company && user?.role !== 'admin';
 /** Two sides: the public catalog, and what a company has for itself. Each has its own bar. */
 const business = company !== undefined || (spaces && current === 'spaces');
+/** The pages that belong to one side say so; on the others, the bar follows the choice of the visitor (`side.ts`). */
+const side = business ? 'company' : current === 'tech' ? 'tech' : hero && Astro.url.pathname === '/' && !Astro.url.search ? 'public' : '';
 /** The side of the companies has the same coloured band as the home page, by night. */
 const banded = hero || business;
 /** The bar holds what most visitors come for; the menu of a phone and the bottom of the page hold everything. */
@@ -275,8 +277,9 @@ const legalLinks = company
           }
           {
             spaces && !company && (
-              <nav class="views" aria-label={t('Catalog')}>
-                <a href="/" aria-current={business ? undefined : 'true'}><Glyph name="public" />{t('Public')}</a>
+              <nav class="views" aria-label={t('Catalog')} data-views={side}>
+                <a href="/" aria-current={business || side === 'tech' ? undefined : 'true'} data-side="public"><Glyph name="public" />{t('Public')}</a>
+                <a href="/tech" aria-current={side === 'tech' ? 'true' : undefined} data-side="tech"><Glyph name="terminal" />{t('Tech')}</a>
                 <a href="/spaces" aria-current={business ? 'true' : undefined}><Glyph name="company" />{t('Company')}</a>
               </nav>
             )
@@ -430,6 +433,7 @@ const legalLinks = company
     <p class="visually-hidden" role="status" aria-live="polite" data-selection-status data-full={t('A selection holds {0} extensions at most.', [SELECTION_MAX])}></p>
     <script>
       import '../scripts/selection';
+      import '../scripts/side';
       import '../scripts/theme';
       import '../scripts/menus';
     </script>

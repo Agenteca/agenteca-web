@@ -91,7 +91,7 @@ const pageUrl = `${siteUrl(Astro.request)}${Astro.url.pathname}${Astro.url.searc
     </div>
   )
 }
-<div class="install-terminal">
+<div class="install-terminal" data-terminal={t('In a terminal')}>
   <h3>{mac && !pack && byHand.length === 0 ? t('In a terminal') : t('Or in a terminal')}</h3>
   <CommandLine id="cmd-all" command={command} />
   <p class="hint">

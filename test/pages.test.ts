@@ -856,6 +856,22 @@ describe('page catalogue', () => {
     expect(search.doc.querySelector('.fan')).toBeNull();
   });
 
+  it('has a side for those at ease with a terminal: the commands, the tools and nothing hidden', async () => {
+    const { status, doc, dom } = await page('/tech');
+    expect(status).toBe(200);
+    expect(text(doc.querySelector('h1'))).toBe('Équipez vos agents en une commande');
+    expect([...doc.querySelectorAll('.tech-commands code')].map((x) => x.textContent)).toEqual([
+      'npm install -g @agenteca/cli',
+      'ahub add pdf --tool claude,codex',
+      'ahub add anthropics/skills',
+      'ahub update',
+      'ahub audit',
+    ]);
+    expect(doc.querySelectorAll('.tech-page .tool-picker a')).toHaveLength(16);
+    expect(await a11y(dom)).toEqual([]);
+    expect(await (await fetch(`${base}/sitemap.xml`)).text()).toContain('/tech</loc>');
+  });
+
   it('offers everyday tasks under the search, only those whose extension is there', async () => {
     const tasks = (doc: Document) =>
       [...doc.querySelectorAll('.starts a')].map((a) => [text(a), a.getAttribute('href')]);
@@ -1042,7 +1058,12 @@ describe('page paquet', () => {
     expect(card.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
       'agenteca://open?package=code-review%40agenteca',
     );
-    expect(card.querySelectorAll('.command')).toHaveLength(0);
+    // A command only for who chose the side Tech: the script shows it.
+    expect(card.querySelectorAll('.command')).toHaveLength(1);
+    expect(card.querySelector('.command')!.closest('[data-tech-only]')!.hasAttribute('hidden')).toBe(true);
+    expect(card.querySelector('.command code')!.textContent).toBe(
+      'npx -y @agenteca/cli add acme/code-review#v1.2.0',
+    );
     const window = doc.querySelector('dialog#install')!;
     expect(text(window.querySelector('h2'))).toBe('Installer « Relire du code avant de le partager »');
     expect([...window.querySelectorAll('[data-way]')].map((a) => a.getAttribute('href'))).toEqual(

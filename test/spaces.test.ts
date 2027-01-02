@@ -580,7 +580,7 @@ describe('when anyone can create a private space', () => {
   it('a visitor finds the page in the menu, and reads what it is before signing in', async () => {
     const home = await page('/');
     const side = (d: Document) => text(d.querySelector('.views a[aria-current]'));
-    expect([...home.doc.querySelectorAll('.views a')].map(text)).toEqual(['Public', 'Company']);
+    expect([...home.doc.querySelectorAll('.views a')].map(text)).toEqual(['Public', 'Tech', 'Company']);
     expect(side(home.doc)).toBe('Public');
     const { status, doc, dom } = await page('/spaces');
     expect(status).toBe(200);

@@ -1,3 +1,5 @@
+import { isTech } from './side-choice';
+
 /**
  * Progressive enhancement shared by the pages that install something: "Open in the app" and the
  * copy buttons. Without JavaScript the links work and the commands stay selectable.
@@ -157,6 +159,18 @@ export function setUpInstallDialog(): void {
   show(panels[0]?.dataset.panel ?? '');
   // The first time: the app, or an editor on a Mac, where the app does not exist. Neither needs a terminal.
   show(/Macintosh/.test(navigator.userAgent) ? 'editor' : 'app');
+  // At ease with a terminal: the command first, and the ways that need none at the end.
+  if (isTech()) {
+    const others = dialog.querySelector('[data-other-ways]');
+    for (const id of ['mcp', 'terminal']) {
+      const item = others?.querySelector(`[data-way="${id}"]`)?.closest('li');
+      if (item) others?.prepend(item);
+    }
+    dialog
+      .querySelector('.install-nav')
+      ?.prepend(...dialog.querySelectorAll('[data-other-title], [data-other-ways]'));
+    show('terminal');
+  }
   if (saved) show(saved);
   for (const a of links)
     a.addEventListener('click', (event) => {

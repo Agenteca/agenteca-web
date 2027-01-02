@@ -431,6 +431,15 @@ textarea {
 .views a[aria-current] .glyph {
   color: var(--accent);
 }
+/* Three sides hold on the line of the bar without their signs; on a phone they have a line of their own. */
+@media (min-width: 42.01em) {
+  .views .glyph {
+    display: none;
+  }
+  .views a {
+    padding: 0 12px;
+  }
+}
 .night .views {
   background: rgba(255, 255, 255, 0.09);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
@@ -6817,6 +6826,89 @@ fieldset.space-field > legend {
 }
 .space-story > * + h2 {
   margin: 72px 0 16px;
+}
+/* The side of those at ease with a terminal. */
+.tech-hero .command {
+  margin: 4px 0 18px;
+}
+.tech-screen {
+  min-width: 0;
+  margin: 0;
+}
+.tech-screen pre {
+  margin: 0;
+  padding: 20px 22px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--code-bg);
+  box-shadow: var(--shadow);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+.tech-screen b {
+  color: var(--accent);
+}
+.tech-screen figcaption {
+  margin: 12px 4px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.tech-page {
+  padding-top: 56px;
+  padding-bottom: 80px;
+}
+.tech-page section + section {
+  margin-top: 64px;
+}
+.tech-page h2 {
+  margin: 0 0 20px;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.tech-page .tool-picker {
+  justify-content: flex-start;
+  margin: 0;
+}
+.tech-commands,
+.tech-more {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tech-commands li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 56px;
+  align-items: center;
+  padding: 18px 0;
+}
+.tech-commands li + li,
+.tech-more li + li {
+  border-top: 1px solid var(--border);
+}
+.tech-commands h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.tech-commands p {
+  margin: 0;
+  color: var(--muted);
+}
+.tech-more li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 2px 32px;
+  padding: 14px 0;
+}
+.tech-more span {
+  color: var(--muted);
+}
+@media (max-width: 47.5em) {
+  .tech-commands li,
+  .tech-more li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 /* What the public catalog has for the jobs of a company, with an example for each. */
 .space-jobs {

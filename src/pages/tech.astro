@@ -1,0 +1,133 @@
+---
+import CollectionGrid from '../components/CollectionGrid.astro';
+import CommandLine from '../components/CommandLine.astro';
+import Base from '../layouts/Base.astro';
+import { api, type Collection, TOOLS } from '../lib/api';
+import { TOOL_LABELS } from '../lib/format';
+
+/** The home page of those at ease with a terminal: the commands first, and what they do exactly. */
+const { t } = Astro.locals.i18n;
+if (Astro.locals.company) return Astro.rewrite('/404');
+
+const PACKS = ['development', 'cloud', 'security', 'mobile', 'data', 'research', 'ecommerce', 'enterprise-apps'];
+const packs: Collection[] = (await api.collections().catch(() => ({ items: [] as Collection[] }))).items;
+const jobs = PACKS.flatMap((slug) => packs.find((x) => x.slug === slug && x.choiceCount > 0) ?? []);
+
+const commands = [
+  { id: 'cli', command: 'npm install -g @agenteca/cli', title: t('Install ahub, once'), text: t('It needs Node.js 22 or later, and Git.') },
+  { id: 'name', command: 'ahub add pdf --tool claude,codex', title: t('Add an extension of the catalog'), text: t('It lists the files before writing them, and waits for your yes. Add {0} to only look.', ['--dry-run']) },
+  { id: 'repo', command: 'ahub add anthropics/skills', title: t('Or any git repository'), text: t('The address is enough, even if it is not in the catalog. It gets the same security check.') },
+  { id: 'update', command: 'ahub update', title: t('Update everything'), text: t('The versions are fixed in {0}: your team gets the same ones with {1}.', ['apm.lock.yaml', 'ahub install']) },
+  { id: 'audit', command: 'ahub audit', title: t('Check what is installed'), text: t('Known traps, files changed since, extensions withdrawn from the catalog.') },
+];
+const REPO = 'https://github.com/Agenteca';
+const more = [
+  { href: '/mcp', label: t('The MCP server'), text: t('Your assistant searches the catalog and installs from the conversation.') },
+  { href: '/compatibility', label: t('What each assistant accepts'), text: t('Skills, agents, commands, rules, hooks and MCP servers, and the folder of each.') },
+  { href: '/publish', label: t('List your own repository'), text: t('It stays on GitHub: the catalog reads it again every day.') },
+  { href: `${REPO}/agenteca-server/blob/main/openapi.json`, label: t('The API'), text: t('Public to read, described with OpenAPI.') },
+  { href: REPO, label: t('The source code'), text: t('Open source, and you can host the whole site yourself.') },
+];
+---
+
+<Base
+  title={t('Skills, agents, hooks and MCP servers from the command line')}
+  description={t('Install skills, agents, commands, hooks and MCP servers in Claude Code, Codex, Cursor and {0} other tools with one command: lockfile, updates and a security check included.', [TOOLS.length - 3])}
+  hero
+  current="tech"
+>
+  <section class="hero wrap hero-split tech-hero" slot="band" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">
+        <Fragment set:html={t('Extend your agents {0}in one command{1}', ['<span class="gradient-text">', '</span>'])} />
+      </h1>
+      <p class="lead">
+        {t('Skills, agents, commands, hooks and MCP servers, from git repositories to the folders where your tools read them. With a lockfile, updates and a security check.')}
+      </p>
+      <CommandLine id="tech-try" command="npx -y @agenteca/cli add pdf" />
+      <form class="big-search" method="get" action="/" role="search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <label class="visually-hidden" for="q">{t('What are you looking for?')}</label>
+        <input type="search" id="q" name="q" maxlength="200" placeholder={t('Search the catalog')} autocomplete="off" />
+        <button class="button" type="submit">{t('Search')}</button>
+      </form>
+    </div>
+    <figure class="tech-screen">
+      <pre tabindex="0" role="region" aria-label={t('What ahub shows before writing')}><code><b>$ ahub add pdf --tool claude,codex</b>{`
+Scope: project — tools: claude, codex
+
+Packages
+  + pdf 719bc4d  github.com/anthropics/skills
+
+Files to write (24)
+  + .agents/skills/pdf/SKILL.md
+  + .agents/skills/pdf/scripts/fill_fillable_fields.py
+  + .claude/skills/pdf/SKILL.md
+  …
+
+Continue? [y/N]`}</code></pre>
+      <figcaption>{t('Shortened example. Nothing is written before your yes, and no code of an extension runs during the installation.')}</figcaption>
+    </figure>
+  </section>
+
+  <div class="wrap tech-page">
+    <section aria-labelledby="commands-title">
+      <h2 id="commands-title">{t('Five commands, and that is all')}</h2>
+      <ol class="tech-commands">
+        {commands.map((x) => (
+          <li>
+            <div>
+              <h3>{x.title}</h3>
+              <p>{x.text}</p>
+            </div>
+            <CommandLine id={`tech-${x.id}`} command={x.command} />
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section aria-labelledby="tools-title">
+      <h2 id="tools-title">{t('In the tools you already use')}</h2>
+      <ul class="tool-picker">
+        {TOOLS.map((name) => (
+          <li>
+            <a href={`/?tool=${name}`}>
+              <span class={`dot ${name}`} aria-hidden="true" />
+              {TOOL_LABELS[name]}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    {
+      jobs.length > 0 && (
+        <section aria-labelledby="packs-title">
+          <h2 id="packs-title">{t('Packs to start with')}</h2>
+          <CollectionGrid collections={jobs} />
+        </section>
+      )
+    }
+
+    <section aria-labelledby="more-title">
+      <h2 id="more-title">{t('To go further')}</h2>
+      <ul class="tech-more">
+        {more.map((x) => (
+          <li>
+            <a href={x.href}>{x.label}</a>
+            <span>{x.text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <p class="visually-hidden" role="status" aria-live="polite" data-copy-status data-copied={t('Command copied.')} data-failed={t('Could not copy: select the command by hand.')}></p>
+  </div>
+</Base>
+
+<script>
+  import { setUpCopyButtons } from '../scripts/install';
+  setUpCopyButtons();
+</script>

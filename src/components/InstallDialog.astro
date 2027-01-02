@@ -52,8 +52,8 @@ const folded = assistants.length > shown + 1 ? assistants.length - shown : 0;
         </>
       )
     }
-    <h3>{t('Another way')}</h3>
-    <ul>
+    <h3 data-other-title>{t('Another way')}</h3>
+    <ul data-other-ways>
       {
         others.map((w) => (
           <li>
