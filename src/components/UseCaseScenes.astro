@@ -219,6 +219,7 @@ const labels = [...new Set(scenes.map((s) => s.see))];
   if (root) {
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     const scenes = [...root.querySelectorAll<HTMLElement>('[data-scene]')];
+    const strip = root.querySelector<HTMLElement>('[role="tablist"]')!;
     const chat = root.querySelector<HTMLElement>('[data-chat]')!;
     const cta = root.querySelector<HTMLAnchorElement>('[data-cta]')!;
     const pause = root.querySelector<HTMLButtonElement>('[data-pause]')!;
@@ -243,6 +244,9 @@ const labels = [...new Set(scenes.map((s) => s.see))];
         tab.setAttribute('aria-selected', String(k === i));
         tab.tabIndex = k === i ? 0 : -1;
       });
+      // On a narrow screen the row of tabs slides, and only it: scrollIntoView would move the page too.
+      const tab = tabs[i]!;
+      strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: reduce ? 'instant' : 'smooth' });
       chat.setAttribute('aria-labelledby', tabs[i]!.id);
       const scene = scenes[i]!;
       const parts = scene.cloneNode(true) as HTMLElement;

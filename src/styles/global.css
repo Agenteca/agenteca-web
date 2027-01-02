@@ -3426,6 +3426,7 @@ a.plain-link:hover {
   border-bottom: 1px solid var(--border);
 }
 .scene-trades {
+  position: relative;
   display: flex;
   gap: 2px;
   flex: 1;
