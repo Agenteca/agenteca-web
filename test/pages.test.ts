@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Contents } from '../src/lib/api.js';
+import { firstWays, platformOf } from '../src/lib/platform.js';
 
 /**
  * Runs the built site (dist/) against a fake API, then checks the HTML
@@ -2450,6 +2451,20 @@ describe('download page', () => {
       'Avec VS Code',
       'Avec le serveur MCP',
     ]);
+  });
+
+  it('starts with the Claude app where the app of Agenteca does not exist', async () => {
+    expect([WINDOWS, LINUX, MAC, PHONE].map((ua) => firstWays(platformOf(ua)))).toEqual([
+      ['app'],
+      ['app'],
+      ['claude-app', 'editor'],
+      ['claude-app', 'app'],
+    ]);
+    // Nothing on a phone opens the links of the app.
+    const card = async (userAgent: string) =>
+      (await page('/packages/code-review', 'fr', { userAgent })).doc.querySelector('.panel.install')!;
+    expect((await card(PHONE)).querySelector('[data-app-open]')).toBeNull();
+    expect((await card(WINDOWS)).querySelector('[data-app-open]')).not.toBeNull();
   });
 
   it('keeps the extension that was being installed, to open it in the app from here', async () => {

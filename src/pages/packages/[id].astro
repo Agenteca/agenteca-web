@@ -449,7 +449,7 @@ const ways =
                 <div class="tech-only">
                   <CommandLine id="tech-command" command={terminalCommand.replace(/^ahub /, 'npx -y @agenteca/cli ')} />
                 </div>
-                {isLatest && appLink && platform !== 'mac' && (
+                {isLatest && appLink && platform !== 'mac' && platform !== 'phone' && (
                   <div class="install-row app-row" data-app-zone>
                     <span>{t('Already have the app?')}</span>
                     <a href={appLink} data-app-open>

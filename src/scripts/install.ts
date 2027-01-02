@@ -1,3 +1,4 @@
+import { firstWays, platformOf } from '../lib/platform';
 import { isTech } from './side-choice';
 
 /**
@@ -157,8 +158,8 @@ export function setUpInstallDialog(): void {
     });
   }
   show(panels[0]?.dataset.panel ?? '');
-  // The first time: the app, or an editor on a Mac, where the app does not exist. Neither needs a terminal.
-  show(/Macintosh/.test(navigator.userAgent) ? 'editor' : 'app');
+  const first = firstWays(platformOf(navigator.userAgent));
+  show(first.find((id) => panels.some((p) => p.dataset.panel === id)) ?? '');
   // At ease with a terminal: the command first, and the ways that need none at the end.
   if (isTech()) {
     const others = dialog.querySelector('[data-other-ways]');

@@ -11,3 +11,12 @@ export function platformOf(userAgent: string | null): Platform {
   if (/Linux|X11/.test(ua)) return 'linux';
   return 'other';
 }
+
+/**
+ * The ways to install shown first to someone who never chose one, by order of preference: none needs a
+ * terminal. The app, where it exists; on a Mac or a phone, the file for Claude when there is one.
+ */
+export function firstWays(platform: Platform): string[] {
+  if (platform === 'mac') return ['claude-app', 'editor'];
+  return platform === 'phone' ? ['claude-app', 'app'] : ['app'];
+}
