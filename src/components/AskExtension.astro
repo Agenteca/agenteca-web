@@ -14,6 +14,7 @@ const { t } = Astro.locals.i18n;
   <button class="button secondary" type="button" data-ask-send>{t('Ask for this extension')}</button>
   <p class="muted" data-ask-says>{t('Agenteca receives the words of your search, not your name.')}</p>
   <p role="status" data-ask-answer data-thanks={t('Thank you. Your request helps to choose the next extensions.')} data-failed={t('Your request could not be sent. Try again later.')}></p>
+  <p data-ask-more hidden><a href="/requests">{t('See what others ask for')}</a></p>
 </div>
 
 <script>
@@ -42,6 +43,7 @@ const { t } = Astro.locals.i18n;
       }
       button.hidden = true;
       says.hidden = true;
+      ask.querySelector<HTMLElement>('[data-ask-more]')!.hidden = false;
     });
   }
 </script>

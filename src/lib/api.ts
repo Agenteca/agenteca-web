@@ -375,6 +375,19 @@ export interface CollectionDetail extends Collection {
   packages: Array<{ id: number; name: string }>;
 }
 
+/** What someone would like their assistant to help with, in their own words. */
+export interface Wish {
+  id: number;
+  words: string;
+  language: Locale;
+  votes: number;
+  day: string;
+  /** The packages that answer it: none while it has no answer. */
+  packages: Array<{ id: number; name: string; title: string | null }>;
+}
+/** The same for the catalog team. `waiting`: nobody else sees it yet. */
+export type TeamWish = Wish & { waiting: boolean };
+
 export interface CollectionInput {
   title: string;
   description: string;
@@ -709,6 +722,15 @@ export const api = {
   ): Promise<unknown> => call(`/api/v1/reviews/${reviewId}/reports`, { method: 'POST', token, body }),
   setReviewHidden: (token: string, reviewId: number, hidden: boolean): Promise<Review> =>
     call(`/api/v1/reviews/${reviewId}`, { method: 'PATCH', token, body: { hidden } }),
+
+  wishes: (lang: string): Promise<{ items: Wish[] }> =>
+    call(`/api/v1/wishes${lang === 'en' ? '' : `?lang=${lang}`}`),
+  allWishes: (token: string): Promise<{ items: TeamWish[] }> => call('/api/v1/wishes/all', { token }),
+  /** Shows it to everybody, with the packages that answer it. */
+  showWish: (token: string, id: number, body: { words: string; packages: string[] }): Promise<TeamWish> =>
+    call(`/api/v1/wishes/${id}`, { method: 'PUT', token, body }),
+  eraseWish: (token: string, id: number): Promise<unknown> =>
+    call(`/api/v1/wishes/${id}`, { method: 'DELETE', token }),
 
   collections: (): Promise<{ items: Collection[] }> => call('/api/v1/collections'),
   collection: (slug: string, token?: string): Promise<CollectionDetail> =>

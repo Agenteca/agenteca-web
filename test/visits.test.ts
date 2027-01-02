@@ -105,6 +105,9 @@ const REPORT = {
 };
 let counting = true;
 const asked: string[] = [];
+/** What people would like, and what the team does of it. */
+let shownWishes: Array<{ id: number; words: string }> = [];
+const wishWrites: unknown[][] = [];
 let api: Server;
 const sites: ChildProcess[] = [];
 
@@ -136,7 +139,7 @@ let on = '';
 let off = '';
 
 beforeAll(async () => {
-  api = createServer((req, res) => {
+  api = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     const send = (status: number, body: unknown): void => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -149,6 +152,16 @@ beforeAll(async () => {
         ...{ password: true, spaces: true, spacesOpen: true, visits: counting },
       });
     if (url.pathname === '/api/v1/me' && user) return send(200, user);
+    if (url.pathname.startsWith('/api/v1/wishes')) {
+      if (req.method !== 'GET') {
+        let raw = '';
+        for await (const chunk of req) raw += chunk;
+        wishWrites.push([req.method!, url.pathname, raw ? JSON.parse(raw) : undefined]);
+        return send(200, {});
+      }
+      const team = url.pathname.endsWith('/all');
+      return send(200, { items: shownWishes.map((w) => (team ? { ...w, waiting: w.id === 1 } : w)) });
+    }
     if (url.pathname === '/api/v1/visits') {
       asked.push(url.search);
       return send(200, REPORT);
@@ -302,6 +315,82 @@ describe('a search that finds nothing', () => {
     expect([languageCode('fr-CA'), languageCode('EN'), languageCode('fil'), languageCode(undefined)]).toEqual(
       ['fr', 'en', undefined, undefined],
     );
+  });
+});
+
+describe('the page where people say what they would like', () => {
+  const wishes = [
+    { id: 1, words: 'Préparer un déménagement', language: 'fr', votes: 4, day: '2027-01-02', packages: [] },
+    { id: 2, words: 'Help <b>me</b> plan a trip', language: 'en', votes: 1, day: '2027-01-02', packages: [] },
+    {
+      id: 3,
+      words: 'Check a contract before I sign',
+      language: 'en',
+      votes: 2,
+      day: '2027-01-01',
+      packages: [{ id: 9, name: 'contract-analyzer', title: 'Understand a contract' }],
+    },
+  ];
+  const lines = (dom: JSDOM, id: string) =>
+    [...dom.window.document.querySelectorAll(`[aria-labelledby=${id}] li`)].map((li) =>
+      li.textContent.replace(/\s+/g, ' ').trim(),
+    );
+
+  it('shows what waits, those of the visitor first, and what has an answer', async () => {
+    shownWishes = wishes;
+    const { status, dom } = await page(`${on}/requests`);
+    expect(status).toBe(200);
+    const { document } = dom.window;
+    expect(lines(dom, 'open-title')).toEqual([
+      'Help <b>me</b> plan a trip Me too 1',
+      'Préparer un déménagement Français Me too 4',
+    ]);
+    expect(document.querySelector('[aria-labelledby=open-title] p[lang=fr]')).not.toBeNull();
+    expect(lines(dom, 'answered-title')).toEqual(['Check a contract before I sign Understand a contract']);
+    expect(document.querySelector('.wish-answer a')!.getAttribute('href')).toBe(
+      '/packages/contract-analyzer',
+    );
+    // Shown by their script: without one, they could do nothing.
+    expect(document.querySelector<HTMLFormElement>('form[data-wish]')!.hidden).toBe(true);
+    expect(document.querySelector('a[href="/requests"]')!.textContent.trim()).toBe('Ask for a skill');
+    dom.window.eval(axe.source);
+    const found = await (dom.window as unknown as { axe: typeof axe }).axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(found.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  });
+
+  it('does not exist where nothing is counted', async () => {
+    expect((await page(`${off}/requests`)).status).toBe(404);
+    expect((await page(off)).dom.window.document.querySelector('a[href="/requests"]')).toBeNull();
+  });
+
+  it('is read, answered and emptied by the administrators alone', async () => {
+    shownWishes = wishes;
+    expect((await page(`${on}/moderation/requests`, 'octo')).status).toBe(403);
+    expect((await page(`${on}/moderation/requests`)).location).toContain('/auth/');
+    const { status, dom } = await page(`${on}/moderation/requests`, 'root');
+    expect(status).toBe(200);
+    const forms = [...dom.window.document.querySelectorAll('main form')];
+    expect(forms).toHaveLength(3);
+    expect(forms[0]!.textContent).toContain('Not read yet');
+    expect(forms[2]!.querySelector<HTMLInputElement>('input[name=packages]')!.value).toBe(
+      'contract-analyzer',
+    );
+    const post = (body: Record<string, string>) =>
+      fetch(`${on}/moderation/requests`, {
+        method: 'POST',
+        headers: { cookie: 'agenteca_session=root', origin: on },
+        body: new URLSearchParams(body),
+      });
+    wishWrites.length = 0;
+    await post({ id: '2', action: 'show', words: 'Plan a trip', packages: 'trip-plan, packing-list' });
+    await post({ id: '1', action: 'erase', words: 'x', packages: '' });
+    expect(wishWrites).toEqual([
+      ['PUT', '/api/v1/wishes/2', { words: 'Plan a trip', packages: ['trip-plan', 'packing-list'] }],
+      ['DELETE', '/api/v1/wishes/1', undefined],
+    ]);
   });
 });
 

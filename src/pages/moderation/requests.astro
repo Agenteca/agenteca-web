@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+import { api, type TeamWish } from '../../lib/api';
+import { failureSentence, formatDate, refusalSentence } from '../../lib/format';
+import { HTML_LANG, LOCALE_NAMES } from '../../lib/i18n';
+import { signInHref } from '../../lib/session';
+
+/** The requests as people wrote them: the team shows, answers or erases each one. */
+const i18n = Astro.locals.i18n;
+const { t, plural, locale } = i18n;
+const { token, user } = Astro.locals;
+if (!token) return Astro.redirect(signInHref('/moderation/requests'), 303);
+
+let notice: { tone: 'ok' | 'danger'; text: string } | undefined;
+if (user?.role === 'admin' && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id'));
+  try {
+    if (form.get('action') === 'erase') {
+      await api.eraseWish(token, id);
+      notice = { tone: 'ok', text: t('Request erased.') };
+    } else {
+      const packages = String(form.get('packages') ?? '').split(/[\s,]+/).filter(Boolean);
+      await api.showWish(token, id, { words: String(form.get('words') ?? '').trim(), packages });
+      notice = { tone: 'ok', text: t('Request shown to everyone.') };
+    }
+  } catch (e) {
+    notice = { tone: 'danger', text: refusalSentence(e, i18n) };
+  }
+}
+let wishes: TeamWish[] = [];
+let failure: string | undefined;
+if (user?.role !== 'admin') {
+  Astro.response.status = 403;
+} else {
+  try {
+    wishes = (await api.allWishes(token)).items;
+  } catch (e) {
+    failure = failureSentence(e, i18n);
+    Astro.response.status = 502;
+  }
+}
+---
+
+<Base title={t('Requests to read')} current="moderation">
+  <div class="wrap page-head">
+    <h1>{t('Requests to read')}</h1>
+    <p>{t('Take out what says who wrote it, then show it, with the names of the extensions that answer when there are some.')}</p>
+  </div>
+  <div class="wrap">
+    {user?.role !== 'admin' && <div class="notice danger" role="alert"><p>{t('This page is for the catalog team.')}</p></div>}
+    {notice && <div class={`notice ${notice.tone}`} role="status"><p>{notice.text}</p></div>}
+    {failure && <div class="notice danger" role="alert"><p>{failure}</p></div>}
+    {user?.role === 'admin' && !failure && wishes.length === 0 && <div class="empty"><p>{t('No request yet.')}</p></div>}
+    <ul class="status-list">
+      {
+        wishes.map((w) => (
+          <li class="panel wish-read">
+            <form method="post">
+              <input type="hidden" name="id" value={w.id} />
+              <p class="muted">
+                {w.waiting && <strong>{t('Not read yet')} · </strong>}
+                {LOCALE_NAMES[w.language]} · {formatDate(w.day, locale)} · {plural(w.votes, '{0} person|{0} people')}
+              </p>
+              <div class="field">
+                <label for={`words-${w.id}`}>{t('Request')}</label>
+                <textarea id={`words-${w.id}`} name="words" rows="2" minlength="4" maxlength="200" required lang={HTML_LANG[w.language]}>{w.words}</textarea>
+              </div>
+              <div class="field">
+                <label for={`packages-${w.id}`}>{t('Extensions that answer, by name')}</label>
+                <input type="text" id={`packages-${w.id}`} name="packages" value={w.packages.map((p) => p.name).join(', ')} />
+              </div>
+              <div class="row-actions">
+                <button class="button small" type="submit" name="action" value="show">
+                  {w.waiting ? t('Show to everyone') : t('Save')}
+                </button>
+                <button class="button danger small" type="submit" name="action" value="erase" formnovalidate>
+                  {t('Erase')}
+                </button>
+              </div>
+            </form>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>

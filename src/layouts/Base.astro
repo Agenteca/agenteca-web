@@ -19,7 +19,7 @@ interface Props {
   preview?: string;
   /** The way to this page, as shown on it: search engines give it in place of the address. */
   crumbs?: Array<{ name: string; path?: string }>;
-  current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms' | 'support' | 'tech';
+  current?: 'explore' | 'publish' | 'guide' | 'download' | 'mine' | 'spaces' | 'moderation' | 'privacy' | 'legal' | 'terms' | 'support' | 'tech' | 'requests';
 }
 const { t, plural, locale } = Astro.locals.i18n;
 const { user, theme, company } = Astro.locals;
@@ -154,7 +154,9 @@ const nav = [
 const catalogLinks = [nav[0]!, { key: 'packs', href: '/collections', label: t('Packs') }, { key: 'compatibility', href: '/compatibility', label: t('Compatible assistants') }, nav[2]!];
 /** The public extensions that are added by hand to an application: a company has its own. */
 const fileLinks = company ? [] : ['Claude', 'Gemini'].map((name) => ({ key: `skills-${name.toLowerCase()}`, href: `/skills/${name.toLowerCase()}`, label: t('Skills for {0}', [name]) }));
-const makeLinks = [nav[1]!, { key: 'publish', href: '/publish', label: t('Publish an extension') }];
+/** Where the site counts its visits, people can say what they would like, too. */
+const asking = providers?.visits && !company ? [{ key: 'requests', href: '/requests', label: t('Ask for a skill') }] : [];
+const makeLinks = [nav[1]!, ...asking, { key: 'publish', href: '/publish', label: t('Publish an extension') }];
 const aboutLinks = [
   ...(spaces ? [{ key: 'spaces', href: '/spaces', label: t('Private spaces for companies') }] : []),
 ];

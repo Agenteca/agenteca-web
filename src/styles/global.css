@@ -6910,6 +6910,111 @@ fieldset.space-field > legend {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* What people would like help with. */
+.wishes {
+  padding-bottom: 80px;
+}
+.wishes section {
+  margin-top: 56px;
+}
+.wishes h2 {
+  margin: 0 0 8px;
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+}
+.wish-form label {
+  font-weight: 600;
+}
+.wish-form textarea {
+  min-height: 84px;
+  margin-top: 8px;
+  padding: 14px 18px;
+  font-size: 1.05rem;
+}
+.wish-send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 14px;
+}
+.wish-send p,
+.wish-more,
+.wish-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.wish-found {
+  margin-top: 32px;
+}
+.wish-found:focus {
+  outline: none;
+}
+.wish-found ul,
+.wish-list {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.wish-found li,
+.wish-list li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.wish-found li span {
+  display: block;
+  color: var(--muted);
+}
+.wish-says {
+  margin: 18px 0 0;
+  font-weight: 600;
+}
+.wish-says:empty {
+  display: none;
+}
+.wish-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.wish-list li > p {
+  flex: 1 1 320px;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.wish-language {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.wish-answer {
+  display: flex;
+  flex: 0 1 46%;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.wish-list [data-votes] {
+  color: var(--muted);
+}
+.wish-note {
+  margin-top: 56px;
+}
+.wish-read {
+  padding: 18px;
+}
+.wish-read .field {
+  margin-top: 12px;
+}
+.wish-read .row-actions {
+  justify-content: flex-start;
+  margin-top: 14px;
+}
+@media (max-width: 47.5em) {
+  .wish-answer {
+    flex-basis: 100%;
+  }
+}
 /* What the public catalog has for the jobs of a company, with an example for each. */
 .space-jobs {
   display: grid;

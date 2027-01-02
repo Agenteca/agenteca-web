@@ -48,7 +48,7 @@ if (user?.role !== 'admin') {
   <div class="wrap page-head">
     <h1>{t('Moderation')}</h1>
     <p>{t('Reports sent by visitors. Taking an extension down hides it from the catalog; its maintainer sees the reason.')}</p>
-    {user?.role === 'admin' && <p class="actions"><a class="button secondary small" href="/moderation/collections">{t('Manage the collections')}</a> <a class="button secondary small" href="/moderation/visits">{t('See the visits')}</a></p>}
+    {user?.role === 'admin' && <p class="actions"><a class="button secondary small" href="/moderation/collections">{t('Manage the collections')}</a> <a class="button secondary small" href="/moderation/visits">{t('See the visits')}</a> <a class="button secondary small" href="/moderation/requests">{t('Read the requests')}</a></p>}
   </div>
   <div class="wrap">
     {user?.role !== 'admin' && <div class="notice danger" role="alert"><p>{t('This page is for the catalog team.')}</p></div>}

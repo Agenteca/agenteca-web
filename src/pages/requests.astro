@@ -1,0 +1,145 @@
+---
+import Base from '../layouts/Base.astro';
+import { api, cachedProviders, type PackageItem, type Wish } from '../lib/api';
+import { displayName, failureSentence, packagePath } from '../lib/format';
+import { HTML_LANG, LOCALE_NAMES } from '../lib/i18n';
+
+/** What people would like their assistant to help with, and the skills that answer. */
+const i18n = Astro.locals.i18n;
+const { t, locale } = i18n;
+if (Astro.locals.company || !(await cachedProviders())?.visits) return Astro.rewrite('/404');
+
+const CONTACT = 'agenteca@proton.me';
+/** Needs that already have a skill, for whoever does not know what to ask. */
+const EXAMPLES = 6;
+let wishes: Wish[] = [];
+let failure: string | undefined;
+const [listed, everyday] = await Promise.allSettled([
+  api.wishes(locale),
+  api.search({ collection: 'everyday-life', choices: 'all', pageSize: 40, lang: locale }),
+]);
+if (listed.status === 'fulfilled') {
+  // Those that the visitor can read come first; the order is otherwise that of the catalog.
+  const mine = (w: Wish): number => (w.language === locale ? 0 : 1);
+  wishes = listed.value.items.toSorted((a, b) => mine(a) - mine(b));
+} else {
+  failure = failureSentence(listed.reason, i18n);
+  Astro.response.status = 502;
+}
+const open = wishes.filter((w) => w.packages.length === 0);
+const answered = wishes.filter((w) => w.packages.length > 0);
+const examples: PackageItem[] =
+  everyday.status === 'fulfilled' ? everyday.value.items.filter((p) => p.examples?.[0] && p.choice?.kind !== 'app').slice(0, EXAMPLES) : [];
+---
+
+<Base
+  title={t('Ask for a skill')}
+  description={t('Say in one sentence what you would like your AI assistant to help with: see what others ask for, and the skills that answer.')}
+  current="requests"
+>
+  <div class="wrap page-head">
+    <h1>{t('What would you like your AI to help with?')}</h1>
+    <p>{t('Say it in one sentence. We look for a skill that does it, and the answer appears on this page.')}</p>
+  </div>
+  <div class="wrap wishes">
+    <form
+      class="wish-form"
+      hidden
+      data-wish
+      data-language={locale}
+      data-thanks={t('Thank you. Your request will appear here once we have read it.')}
+      data-refused={t('Say it in one sentence, without a name, an address, a link or a number.')}
+      data-many={t('That is a lot of requests for today. Come back tomorrow.')}
+      data-failed={t('Your request could not be sent. Try again later.')}
+    >
+      <div class="field">
+        <label for="wish">{t('Your request')}</label>
+        <textarea id="wish" name="words" rows="2" minlength="4" maxlength="200" required aria-describedby="wish-note" placeholder={t('For example: help me prepare a house move')}></textarea>
+      </div>
+      <div class="wish-send">
+        <button class="button" type="submit">{t('Send my request')}</button>
+        <p id="wish-note">{t('Everyone will be able to read it, without your name. Write nothing that says who you are.')}</p>
+      </div>
+      <div class="wish-found" data-found hidden tabindex="-1" role="group" aria-labelledby="found-title">
+        <h2 id="found-title">{t('One of these may already do it')}</h2>
+        <ul></ul>
+        <button class="button secondary" type="button" data-anyway>{t('None of them: send my request')}</button>
+      </div>
+      <p class="wish-says" role="status" data-says></p>
+    </form>
+
+    {
+      failure && (
+        <div class="notice danger" role="alert">
+          <p>{failure}</p>
+        </div>
+      )
+    }
+    {
+      open.length > 0 && (
+        <section aria-labelledby="open-title">
+          <h2 id="open-title">{t('Waiting for an answer')}</h2>
+          <ul class="wish-list">
+            {open.map((w) => (
+              <li>
+                <p lang={HTML_LANG[w.language]}>{w.words}</p>
+                {w.language !== locale && <span class="wish-language">{LOCALE_NAMES[w.language]}</span>}
+                <button class="button secondary small" type="button" hidden data-support={w.id}>
+                  {t('Me too')} <span data-votes>{w.votes}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    {
+      answered.length > 0 && (
+        <section aria-labelledby="answered-title">
+          <h2 id="answered-title">{t('Answered')}</h2>
+          <ul class="wish-list">
+            {answered.map((w) => (
+              <li>
+                <p lang={HTML_LANG[w.language]}>{w.words}</p>
+                {w.language !== locale && <span class="wish-language">{LOCALE_NAMES[w.language]}</span>}
+                <span class="wish-answer">
+                  {w.packages.map((p) => (
+                    <a href={`/packages/${p.name}`}>{p.title ?? p.name}</a>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    {
+      examples.length > 0 && (
+        <section aria-labelledby="examples-title">
+          <h2 id="examples-title">{t('These already have a skill')}</h2>
+          <ul class="wish-list">
+            {examples.map((p) => (
+              <li>
+                <p>{p.examples![0]}</p>
+                <span class="wish-answer">
+                  <a href={packagePath(p)}>{p.choice?.label || displayName(p)}</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="wish-more">
+            <a href="/collections">{t('See all the packs')}</a>
+          </p>
+        </section>
+      )
+    }
+    <p class="wish-note">
+      {t('We read each request before it appears, and keep it one year at most. Something should not be here?')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+    </p>
+  </div>
+</Base>
+
+<script>
+  import { setUpWishes } from '../scripts/wishes';
+  setUpWishes();
+</script>

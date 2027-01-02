@@ -113,7 +113,9 @@ const showcase = !filtered && page === 1;
 const create = `/guide?${new URLSearchParams({ with: 'assistant', task: q })}`;
 /** Nothing found, or nothing that has all the words: the site counts it, without the words. */
 const missed = q !== '' && page === 1 && result !== undefined && (result.total === 0 || result.partial === true);
-const ask = missed && askable(q) && (await cachedProviders())?.visits === true;
+/** Where the site counts its visits, people can say what they would like, too. */
+const asking = (await cachedProviders())?.visits === true;
+const ask = missed && askable(q) && asking;
 const heading = q
   ? t('Results for "{0}"', [result?.corrected ?? q])
   : tag
@@ -435,6 +437,11 @@ const crossed = q || tag ? 'nofollow' : undefined;
                 </a>
               )}
             </nav>
+          )}
+          {asking && !filtered && (
+            <p class="not-found">
+              <Fragment set:html={t('Not what you were looking for? {0}Ask for a skill{1}.', ['<a href="/requests">', '</a>'])} />
+            </p>
           )}
         </section>
       )
