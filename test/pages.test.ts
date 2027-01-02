@@ -842,10 +842,15 @@ describe('page catalogue', () => {
       'Relis ce contrat de prestation et dis-moi quelles clauses posent problème pour nous.',
     );
     expect(text(scenes.querySelector('.using'))).toBe('Utilise la compétence legal');
-    expect(scenes.querySelectorAll('.msg.bot li')).toHaveLength(3);
+    expect(scenes.querySelectorAll('[data-chat] .msg.bot li')).toHaveLength(3);
     expect(text(scenes.querySelector('.scene-foot small'))).toContain('Exemple');
     expect(scenes.querySelector('[data-cta]')!.getAttribute('href')).toBe('/?q=legal#results');
-    expect(scenes.querySelectorAll('template[data-scene]')).toHaveLength(5);
+    // Each scene keeps its room under the one that plays, hidden from everyone: the page does not move.
+    const rooms = [...scenes.querySelectorAll('.scene-stage > [data-scene]')];
+    expect(rooms).toHaveLength(5);
+    expect(rooms.every((x) => x.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(rooms.every((x) => x.classList.contains('scene-room'))).toBe(true);
+    expect(scenes.querySelectorAll('.scene-foot .scene-room')).toHaveLength(5);
     const fan = doc.querySelector('.fan svg')!;
     expect(fan.getAttribute('aria-label')).toBe('Une extension au centre, reliée aux 16 outils compatibles');
     expect(fan.querySelectorAll('.fan-node')).toHaveLength(16);
@@ -897,7 +902,7 @@ describe('page catalogue', () => {
       ]);
       expect(text(scenes.querySelector('.using'))).toBe('Utilise la compétence Écrire ou améliorer son CV');
       expect(scenes.querySelector('[data-cta]')!.getAttribute('href')).toBe('/packages/resume-writer');
-      expect([...scenes.querySelectorAll('template')].map((x) => x.getAttribute('data-href'))).toEqual([
+      expect([...scenes.querySelectorAll('[data-scene]')].map((x) => x.getAttribute('data-href'))).toEqual([
         '/packages/resume-writer',
         '/packages/trip-planning-brief',
         '/packages/help-with-homework',

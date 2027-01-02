@@ -3461,6 +3461,18 @@ a.plain-link:hover {
   place-items: center;
   font-size: 0.75rem;
 }
+.scene-stage {
+  display: grid;
+}
+.scene-stage > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* Takes the place of a scene without showing it. */
+.scene-room {
+  visibility: hidden;
+  pointer-events: none;
+}
 .scene-chat {
   padding: 18px 18px 8px;
   min-height: 320px;
@@ -3537,6 +3549,9 @@ a.plain-link:hover {
     transform: scale(0.8);
     box-shadow: 0 0 4px var(--accent);
   }
+}
+.scene .scene-room .spark {
+  animation: none;
 }
 .scene .caret::after {
   content: '▍';
