@@ -350,8 +350,14 @@ describe('the page where people say what they would like', () => {
     expect(document.querySelector('.wish-answer a')!.getAttribute('href')).toBe(
       '/packages/contract-analyzer',
     );
-    // Shown by their script: without one, they could do nothing.
-    expect(document.querySelector<HTMLFormElement>('form[data-wish]')!.hidden).toBe(true);
+    // Shown where there is JavaScript, from the first drawing; asleep until their script is there.
+    const form = document.querySelector<HTMLFormElement>('form[data-wish]')!;
+    expect(form.classList.contains('js-only')).toBe(true);
+    expect(form.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-support]')) {
+      expect(button.classList.contains('js-only')).toBe(true);
+      expect(button.disabled).toBe(true);
+    }
     expect(document.querySelector('a[href="/requests"]')!.textContent.trim()).toBe('Ask for a skill');
     dom.window.eval(axe.source);
     const found = await (dom.window as unknown as { axe: typeof axe }).axe.run(document, {

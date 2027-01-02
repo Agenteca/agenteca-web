@@ -13,7 +13,7 @@ if (isTech()) {
     for (const link of views.querySelectorAll<HTMLAnchorElement>('a[data-side]'))
       if (link.dataset.side === 'tech') link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
-  for (const only of document.querySelectorAll<HTMLElement>('[data-tech-only]')) only.hidden = false;
+  document.documentElement.classList.add('side-tech');
   for (const details of document.querySelectorAll<HTMLDetailsElement>('details[data-tech-open]'))
     details.open = true;
   // A pack: the command before the windows.

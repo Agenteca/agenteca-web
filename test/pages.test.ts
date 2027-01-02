@@ -1063,9 +1063,22 @@ describe('page paquet', () => {
     expect(card.querySelector('[data-app-open]')!.getAttribute('href')).toBe(
       'agenteca://open?package=code-review%40agenteca',
     );
-    // A command only for who chose the side Tech: the script shows it.
+    // A command only for who chose the side Tech.
     expect(card.querySelectorAll('.command')).toHaveLength(1);
-    expect(card.querySelector('.command')!.closest('[data-tech-only]')!.hasAttribute('hidden')).toBe(true);
+    // Only on the side Tech, and decided before the first drawing: the page does not move once read.
+    expect(card.querySelector('.command')!.closest('.tech-only')).not.toBeNull();
+    const first = doc.querySelector('head script:not([type]):not([src])')!.textContent;
+    const classes = (side: string | null) => {
+      const added: string[] = [];
+      new Function('document', 'localStorage', first)(
+        { documentElement: { classList: { add: (c: string) => added.push(c) } } },
+        { getItem: (key: string) => (key === 'agenteca-side' ? side : null) },
+      );
+      return added;
+    };
+    expect(classes(null)).toEqual(['js']);
+    expect(classes('public')).toEqual(['js']);
+    expect(classes('tech')).toEqual(['js', 'side-tech']);
     expect(card.querySelector('.command code')!.textContent).toBe(
       'npx -y @agenteca/cli add acme/code-review#v1.2.0',
     );

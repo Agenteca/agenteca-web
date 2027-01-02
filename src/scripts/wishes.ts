@@ -83,7 +83,8 @@ function setUpForm(form: HTMLFormElement): void {
     found.hidden = true;
     say('');
   });
-  form.hidden = false;
+  // Written in the page, but not sent before this program is there: a plain form would do nothing.
+  button.disabled = false;
 }
 
 function setUpSupport(buttons: NodeListOf<HTMLButtonElement>): void {
@@ -101,7 +102,7 @@ function setUpSupport(buttons: NodeListOf<HTMLButtonElement>): void {
       button.setAttribute('aria-pressed', 'true');
     };
     if (seen.includes(id)) done();
-    button.hidden = false;
+    else button.disabled = false;
     button.addEventListener('click', async () => {
       button.disabled = true;
       const res = await send(`/api/v1/wishes/${id}/votes`);

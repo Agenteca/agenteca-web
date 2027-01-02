@@ -43,8 +43,7 @@ const examples: PackageItem[] =
   </div>
   <div class="wrap wishes">
     <form
-      class="wish-form"
-      hidden
+      class="wish-form js-only"
       data-wish
       data-language={locale}
       data-thanks={t('Thank you. Your request will appear here once we have read it.')}
@@ -57,7 +56,7 @@ const examples: PackageItem[] =
         <textarea id="wish" name="words" rows="2" minlength="4" maxlength="200" required aria-describedby="wish-note" placeholder={t('For example: help me prepare a house move')}></textarea>
       </div>
       <div class="wish-send">
-        <button class="button" type="submit">{t('Send my request')}</button>
+        <button class="button" type="submit" disabled>{t('Send my request')}</button>
         <p id="wish-note">{t('Everyone will be able to read it, without your name. Write nothing that says who you are.')}</p>
       </div>
       <div class="wish-found" data-found hidden tabindex="-1" role="group" aria-labelledby="found-title">
@@ -84,7 +83,7 @@ const examples: PackageItem[] =
               <li>
                 <p lang={HTML_LANG[w.language]}>{w.words}</p>
                 {w.language !== locale && <span class="wish-language">{LOCALE_NAMES[w.language]}</span>}
-                <button class="button secondary small" type="button" hidden data-support={w.id}>
+                <button class="button secondary small js-only" type="button" disabled data-support={w.id}>
                   {t('Me too')} <span data-votes>{w.votes}</span>
                 </button>
               </li>

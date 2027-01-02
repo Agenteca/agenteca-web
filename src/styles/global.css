@@ -4983,6 +4983,7 @@ html:not(.js) .install-dialog:not(:has(.install-way:target)) .install-way:first-
 
 /* Create a skill ------------------------------------------------------- */
 html:not(.js) .js-only,
+html:not(.side-tech) .tech-only,
 .js .no-js {
   display: none !important;
 }

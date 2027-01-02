@@ -446,7 +446,7 @@ const ways =
                   {t('Install')}
                 </a>
                 <p class="install-fine">{t('Free. Nothing is installed without your agreement.')}</p>
-                <div data-tech-only hidden>
+                <div class="tech-only">
                   <CommandLine id="tech-command" command={terminalCommand.replace(/^ahub /, 'npx -y @agenteca/cli ')} />
                 </div>
                 {isLatest && appLink && platform !== 'mac' && (
