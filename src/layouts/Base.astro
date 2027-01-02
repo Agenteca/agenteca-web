@@ -151,7 +151,7 @@ const nav = [
   { key: 'guide', href: '/guide', label: t('Create a skill') },
   { key: 'download', href: '/download', label: t('Download') },
 ];
-const catalogLinks = [nav[0]!, { key: 'packs', href: '/collections', label: t('For your job') }, { key: 'compatibility', href: '/compatibility', label: t('Compatible assistants') }, nav[2]!];
+const catalogLinks = [nav[0]!, { key: 'packs', href: '/collections', label: t('Packs') }, { key: 'compatibility', href: '/compatibility', label: t('Compatible assistants') }, nav[2]!];
 /** The public extensions that are added by hand to an application: a company has its own. */
 const fileLinks = company ? [] : ['Claude', 'Gemini'].map((name) => ({ key: `skills-${name.toLowerCase()}`, href: `/skills/${name.toLowerCase()}`, label: t('Skills for {0}', [name]) }));
 const makeLinks = [nav[1]!, { key: 'publish', href: '/publish', label: t('Publish an extension') }];

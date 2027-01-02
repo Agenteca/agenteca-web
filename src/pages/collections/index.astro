@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { api, type Collection } from '../../lib/api';
 import { collectionFamilies, failureSentence } from '../../lib/format';
 
-/** Every collection: the way into the catalog for those who know their job, not the tools. */
+/** Every collection: the way into the catalog for those who know what they want to do, not the tools. */
 const i18n = Astro.locals.i18n;
 const { t } = i18n;
 let collections: Collection[] = [];
@@ -18,9 +18,9 @@ try {
 const families = collectionFamilies(collections, i18n);
 ---
 
-<Base title={t('Skills for AI assistants, by profession')} description={t('Ready-made selections of extensions by profession: human resources, legal, marketing, finance and more.')} current="explore">
+<Base title={t('Skills for your AI assistant, for work and for everyday life')} description={t('Ready-made packs of skills: find a job, travel, home, human resources, legal, marketing, finance and more.')} current="explore">
   <div class="wrap page-head">
-    <h1>{t('For your job')}</h1>
+    <h1>{t('For your job and for yourself')}</h1>
     <p>{t('Say what you want to do and which software you use: your assistant gets it all in one go.')}</p>
   </div>
   <div class="wrap">
